@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* BertoOS design tokens — calm, premium, furniture-catalog feel (bertoos-ui § Design direction).
+   Warm neutrals, one bronze accent taken from the Ciao Berto wordmark, generous whitespace.
+   System fonts only (CSP: no external fonts). */
+@theme {
+  --color-ivory: #f7f4ef;
+  --color-paper: #fdfcfa;
+  --color-sand: #ece5da;
+  --color-line: #e2d9cc;
+  --color-stone: #7a7166;
+  --color-ink: #1f1c19;
+  --color-bronze: #a8834e;
+  --color-bronze-dark: #8a6a3c;
+  --color-moss: #5f7358;
+  --color-amber: #b07a2a;
+  --color-rust: #a4513c;
+
+  --font-sans: "Century Gothic", Futura, "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --font-body: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  --radius-card: 0.25rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-sans);
+    font-weight: 400;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-bronze);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-family: var(--font-sans);
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    font-size: 0.72rem;
+    color: var(--color-stone);
+  }
+  .display {
+    font-family: var(--font-sans);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+}

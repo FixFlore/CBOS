@@ -1,0 +1,351 @@
+# Decisions (ADR log)
+
+Format: `ADR-NNN — Title` · Status (`proposed` | `accepted` | `superseded by ADR-x`) · Date.
+Accepted ADRs override skills and other docs (see conflict order in `CLAUDE.md`).
+Never edit an accepted ADR's decision text; supersede it with a new ADR. Status lines and
+"extended by" notes may be updated.
+
+---
+
+### ADR-001 — Local-first, no cloud infrastructure · accepted · 2026-09-29
+**Decision:** BertoOS runs on one company machine. No Supabase, Firebase, hosted DBs, cloud
+storage, or SaaS backends. The Claude API is the only external service.
+**Why:** Owner requirement; low cost; data stays in the company.
+**Consequence:** We own backups and uptime; external client access needs ADR-006.
+
+### ADR-002 — Next.js + TypeScript + SQLite (Drizzle) · accepted · 2026-09-29
+**Decision:** Next.js App Router, TypeScript strict, SQLite via `better-sqlite3`, Drizzle ORM +
+drizzle-kit migrations, Zod validation.
+**Why:** One deployable process, typed end-to-end, SQLite is ample for a single company's
+showroom load.
+**Revisit if:** many concurrent writers or multiple sites → PostgreSQL (self-hosted).
+**Confirmed 2026-09-29 (A0):** Drizzle ORM remains the ORM for BertoOS V1. Do not switch to Prisma.
+
+### ADR-003 — Money as integer cents, EUR · superseded by ADR-010 · 2026-09-29
+**Decision:** All amounts `INTEGER` cents; percentages in basis points; rounding only in
+`lib/shared/money.ts`.
+
+### ADR-004 — Immutable offers via revisions · accepted · extended by ADR-013 · 2026-09-29
+**Decision:** A sent offer revision is frozen; edits create a new revision; prices are snapshotted.
+**Why:** What the client saw must be reproducible.
+
+### ADR-005 — Stock as an append-only ledger · accepted · extended by ADR-014 · 2026-09-29
+**Decision:** Quantity = SUM of `stock_movements`; no mutable quantity column.
+
+### ADR-006 — How clients reach their offer · accepted · 2026-09-29
+**Decision:** V1: **PDF only** — sales deliver the final offer PDF themselves (email, print,
+messaging). BertoOS is never reachable from the public internet in V1.
+**Rejected:** exposing the main application through a tunnel / reverse proxy (server actions
+and framework routes cannot be reliably limited to a public path).
+**Future option:** a separate, minimal, read-only public server fed by exported offer documents
+— requires its own ADR.
+**Consequence:** no `client` principal and no share links in V1 (design notes kept in
+`permissions.md` for the future).
+
+### ADR-007 — Claude API for AI drafts · superseded by ADR-019 · 2026-09-29
+**Decision:** Official `@anthropic-ai/sdk`, server-side only, default model `claude-opus-5`
+(changing the model is an owner decision recorded here). Human review required before saving
+or sending. Owner-only data (costs, margins) never sent to the API.
+
+### ADR-008 — Auth: local accounts + DB sessions · proposed · 2026-09-29
+**Decision:** Owner/sales accounts with argon2id password hashes; session token in a
+`__Host-` prefixed, `Secure`, `HttpOnly`, `SameSite=Lax` cookie (requires ADR-011 HTTPS);
+sessions table stores token hashes; idle and absolute timeouts from settings; login rate
+limiting per account + IP; sessions revoked on deactivation, role change and password change.
+Owner resets sales passwords; owner recovery via a local CLI script run on the server.
+No third-party identity provider. Library choice decided in Phase 1.
+
+### ADR-009 — Tooling baseline · accepted · 2026-09-29
+**Decision:** Tailwind CSS (styling), Vitest (unit/integration), Playwright (e2e), ESLint +
+Prettier. All run locally.
+**Why:** Standard with Next.js, no services required. Any addition beyond these follows ADR-020.
+
+### ADR-010 — Money, currency and quantities · accepted · extended by ADR-022 · 2026-09-29
+**Decision:**
+- Money is always a pair: `amount_minor INTEGER` + `currency TEXT` (ISO 4217). Minor-unit digits
+  come from the `currencies` table (EUR = 2).
+- **No silent conversion.** Arithmetic across currencies throws. V1 performs no conversions.
+  Future conversion stores source amount, source currency, rate, rate date and rate source —
+  never only the converted result.
+- Supplier costs keep their source currency. Price lists and offers each have one currency.
+  V1 allowed offer currencies: setting `offer_currencies` (initially `["EUR"]`).
+- Percentages in basis points (`*_bp`, 10000 = 100%).
+- Quantities: `qty_milli INTEGER` (thousandths). Each unit (`piece`, `m`, `m2`, `set`, `hour`,
+  `km`, `lump_sum`, …) defines `max_decimals`.
+- All rounding: half-up, only in `lib/shared/money.ts`, only at the points listed in
+  `product-model.md § Totals`.
+**Why:** Suppliers invoice in other currencies; kitchens/worktops/services are sold by metre, m², hour.
+
+### ADR-011 — HTTPS on the LAN, no public exposure · accepted · 2026-09-29
+**Decision:** Showroom Wi-Fi is untrusted. Next.js listens on `127.0.0.1` only. A local TLS
+terminator (**Caddy** with its internal CA, installed on the server) is the only listener on the
+LAN (443; 80 redirects to 443). Each staff device trusts the local root CA once. The server
+firewall accepts 443 only from the LAN subnet; no router port forwarding.
+HSTS is enabled for the LAN hostname. A separate staff network/VLAN is strongly recommended.
+**Rejected:** plain HTTP on the LAN; Next.js custom HTTPS server (loses framework optimisations,
+harder certificate handling).
+
+### ADR-012 — Authorized use-case layer is the only path to data · accepted · 2026-09-29
+**Decision:** All reads and writes go through `src/server/usecases/**` functions of the form
+`(ctx, input) → DTO`. Each one authorizes (`authorize(ctx, permission, resource)`), applies row
+scoping inside the query (e.g. sales → own offers), validates input, runs domain logic, and
+maps to a role-safe DTO. Repositories are importable **only** from use cases (enforced by an
+ESLint `no-restricted-imports` rule). Server actions, route handlers and server components are
+thin callers; their own checks are defence in depth, not the control.
+
+### ADR-013 — Offer documents are immutable snapshots; approval bound to content hash · accepted · 2026-09-29
+**Decision:**
+- Every offer line stores a full snapshot (code, name, description text, dimensions text, unit,
+  option codes + labels + deltas, qty, prices, discounts, line totals, price-source ids).
+  Every revision stores client, company, locale, currency, tax mode, VAT, validity, delivery
+  terms, texts and totals.
+- **Send** freezes the revision: writes `document_json` (the complete render input, versioned
+  schema), renders the final PDF from it, stores the PDF file and its SHA-256. Historical
+  documents are reproduced from `document_json`/stored PDF only — never from live catalog data.
+- `content_hash` = SHA-256 of the canonical client-visible content. An approval is valid only
+  while `approval.content_hash == revision.content_hash`. Any material change (anything that
+  appears on the document) invalidates approval automatically.
+- Approvals never carry over. A revision created from a revision that was approved always
+  requires a fresh approval.
+- Anything not sent (draft, pending approval) renders only as a **DRAFT-watermarked** PDF.
+
+### ADR-014 — Stock reservations on offer acceptance · accepted · 2026-09-29
+**Decision:** The ledger has two buckets: `on_hand` and `reserved`; available = on_hand −
+reserved. Accepting an offer inserts `reserve` movements for stock-tracked items (bundles
+expanded into components) at the default reservation location, referencing the offer revision.
+Cancelling an accepted offer (owner) inserts `release` movements. Acceptance is never blocked
+by insufficient stock — shortfall is shown as backorder. Made-to-order, service and custom lines
+create no movements. Future delivery/order workflows add `issue` movements (+ `release`) with
+new `source_type` values; no schema change needed.
+
+### ADR-015 — Custom lines require owner approval · superseded by ADR-023 · 2026-09-29
+**Decision:** Sales may create custom lines (free text + free price). A revision authored or
+changed by sales that contains any custom line requires owner approval (ADR-013 mechanism).
+Catalog lines (variants, bundles, services) always use the resolved list price; sales can only
+discount them — price overrides are custom lines.
+**Rejected:** configurable price floors — needs a floor per service/unit, is gameable via
+quantity/description, and adds a second control mechanism. Approval reuses one mechanism.
+
+### ADR-016 — Single source of cost price · accepted · 2026-09-29
+**Decision:** Authoritative cost = `supplier_item_costs` (dated, append-only, in the supplier's
+currency) for the variant's **preferred** supplier item. There is no `cost` price list.
+Purchase-order lines snapshot the unit cost at order time as a historical fact, not as the
+authority. Margins are computed only when cost and sale currencies match; otherwise shown as
+"not comparable" (ADR-010).
+
+### ADR-017 — Unified sellables with dated price history · superseded by ADR-021 · 2026-09-29
+**Decision:** Variants, bundles and services are all `sellables` (one code namespace). Sell
+prices live in `price_list_items` per `(price_list, sellable, valid_from)`; option deltas in
+`option_prices` per `(price_list, option_value, scope_sellable?, valid_from)`. Rows whose
+`valid_from` has passed are immutable; only not-yet-effective rows may be deleted. A missing
+option price for a price list means the option is **unavailable** on that list (explicit 0
+required). Bundle lines use only bundle-scoped option prices.
+
+### ADR-018 — Clients: individuals and companies · accepted · 2026-09-29
+**Decision:** `clients.type` = `individual | company`. Companies carry company name, tax number,
+address, country, contact person and default delivery terms (optional Incoterm code + text).
+The revision snapshots the client and the delivery terms.
+
+### ADR-019 — Claude API for AI drafts (v2) · accepted · 2026-09-29 · supersedes ADR-007
+**Decision:** Official `@anthropic-ai/sdk`, server-side only. Default model `claude-opus-5`;
+changing it requires a new ADR. Human review before any AI text is saved or used.
+Never sent to the API: cost/margin/supplier data, client names or contact data (offer texts use
+placeholders such as `{client_name}` substituted locally after review). Generated text must not
+contain commitments (prices, dates, delivery times, discounts, warranties) unless supplied as
+input facts. Spend is limited in estimated money per month (setting), reserved before each
+call. The actual `response.model` and `stop_reason` are logged.
+
+### ADR-020 — Dependency policy and local version control · accepted · 2026-09-29
+**Decision:** Runtime dependencies beyond the ADR-002/ADR-009 baseline need one line in the
+Dependencies table below. Dev-only tooling for the baseline needs none. The project uses a
+**local git repository** (no hosted remote required); "change summary" replaces "PR" wording.
+
+### ADR-021 — Product identity: internal IDs, source codes preserved · accepted · 2026-09-29 · supersedes ADR-017
+**Context:** real catalogs reuse codes across different products and prices, use leading zeros and
+words as codes, and have no codes at all for several categories (`product-validation.md` F1–F3).
+**Decision:**
+- Every product and sellable has an **immutable internal ID** (SQLite `INTEGER PRIMARY KEY
+  AUTOINCREMENT`, never reused, never shown as a business code). This is the only identity.
+- `source_code` is stored **exactly as printed** (text, leading zeros and spaces kept), is
+  **nullable** and **not unique**. A normalized copy exists only for search.
+- Every imported catalog fact keeps its source reference (document, edition, page).
+- A future human-readable internal code, if wanted, is a **separate** nullable unique field
+  (`internal_code`); it never replaces or rewrites `source_code`.
+- Product names are not unique; display always pairs name with category, image and code.
+- Offer lines snapshot the exact `display_code` shown at that time (may be empty).
+- Kept from ADR-017: variants, bundles/sets and services are sellables; dated, append-only price
+  history per price list; dated option prices per list with optional sellable scope; missing
+  price ⇒ unavailable; bundle lines use only bundle-scoped option prices.
+
+### ADR-022 — Quantity representation · accepted · 2026-09-29 · extends ADR-010
+**Decision:** quantities are stored as `qty_milli INTEGER` (1 unit = 1000). Each unit defines
+`max_decimals` (0–3); stored values must be multiples of `10^(3 − max_decimals)`. Users never see
+scaled integers. Invalid precision is **rejected, never rounded**. Full rules:
+`product-model.md § Quantities`.
+**Why one fixed scale:** one integer type for every unit keeps SQL sums, comparisons and stock
+arithmetic exact and simple; per-row scales or decimal text would need conversions everywhere.
+Piece quantities stay simple because the domain API is `Quantity.of(2, "piece")` and the UI shows `2`.
+
+### ADR-023 — Explicit approval; export offers owner-approved · accepted · 2026-09-29 · supersedes ADR-015
+**Decision:**
+- Approval is always an **explicit, separate command** (`approve`) by an owner, recorded with
+  approver, timestamp, revision and content hash. It is never a side effect of saving, sending,
+  or of the owner's role. Owners may edit any offer, but their edits invalidate approval exactly
+  like anyone else's; the owner then approves explicitly.
+- Approval requirement does **not** depend on who edited. Reasons: effective discount above the
+  limit, any custom line, export offer, revision based on an approved revision.
+- The audit trail records distinct events: `edited`, `submitted_for_approval`, `approved`,
+  `approval_rejected`, `approval_invalidated`, `sent`, `accepted`, `rejected` (client declined),
+  `cancelled`, plus `created`, `revised`, `superseded`, `discarded`.
+- **V1 business rule — export offers:** sales may prepare export offers; only the owner may
+  approve them; every export revision requires explicit owner approval regardless of discount.
+  **Why (business, not security):** export offers carry project-level volumes and amounts (the
+  2026-06-25 export offer totals ~€2.56M), net pricing without VAT, delivery/payment terms and
+  production-time commitments that bind the company; the owner decides these in V1.
+- Custom lines (free text + free price) are allowed for sales and always require approval
+  (price floors rejected, as in ADR-015).
+
+### ADR-024 — Offer sections and commercial terms · proposed · 2026-09-29
+**Context:** the real export offer (`product-validation.md` F9) groups lines into sections with a
+section quantity, shows per-section unit totals, subtotals per line category, total quantity,
+payment method, delivery date, production-time text and signature blocks.
+**Proposal:** offers have optional **sections** (title, section quantity, position); a line's
+effective quantity = line qty × section qty; lines carry an optional `subtotal_group` label for
+category subtotals; revisions carry payment terms, delivery date/lead-time text and signature
+block data, all snapshotted. Needs owner confirmation that this format is used for V1 offers.
+
+### ADR-025 — Media library independent of products; immutable originals · accepted · 2026-09-29
+**Context:** owner requirement to bulk-ingest the existing image library before products exist.
+Sample scan: exact duplicates across product folders, reused file names, EXIF incl. GPS, originals
+up to ~33 MP (`media-library.md § Evidence`).
+**Decision:**
+- Images are **assets** with their own internal IDs, independent of products. Product/variant/set/
+  option links are optional, many-to-many, and can be added any time.
+- Originals are stored **byte-for-byte**, content-addressed by SHA-256, write-once, read-only;
+  nothing ever alters them. Display uses separate, regenerable, metadata-stripped renditions.
+- Post-ready images are never auto-altered; every change is a new derived asset needing review.
+- Exact duplicates are stored once with every source location recorded; near duplicates are only
+  flagged for human review — never merged or deleted automatically.
+- Metadata (technical + EXIF/IPTC/XMP) is extracted and kept; location data is owner-only and
+  never propagated.
+- Bulk ingestion runs as an idempotent, resumable admin job with a batch report; folder names are
+  suggestions, not links. Human review queue with append-only decisions. No hard delete in V1.
+- Media ingestion does **not** depend on the product-model gate (Phase 1.5); it can be built right
+  after Phase 1.
+**Supersedes:** the upload rule "re-encode uploads" in the security skill — re-encoding now applies
+to renditions only; originals are validated but kept intact.
+
+### ADR-026 — AI image operations (tagging, enhancement) · proposed · 2026-09-29
+**Context:** AI enhancement is an optional, secondary operation. ADR-019 limits AI features to two
+text features and the Claude API as the only external service. The Claude API can analyse images
+(tags, descriptions, quality notes) but does not edit or generate images.
+**Proposal:**
+- *Tagging/description* via Claude vision: suggestions only, human-accepted; opt-in per ADR;
+  client photos and images with location data excluded by default; originals never sent if a
+  metadata-free rendition suffices.
+- *Enhancement* always produces a derived asset (`proposed` → human accept/reject), never touches
+  the original, records tool/operation/parameters. The tool is **undecided (M4)**: a local
+  non-AI image tool (allowed today) or a different AI provider/local model (would require
+  superseding ADR-001/019).
+
+### ADR-027 — Index existing images in place (referenced originals) · accepted · 2026-09-29 · extends ADR-025
+**Context:** owner instruction for Phase 1: the system must support a large existing library and
+should index existing files before requiring a full duplicate copy.
+**Decision:** each asset has `storage_mode`:
+- `referenced` (default for bulk ingestion): the original stays where it is; BertoOS opens it
+  **read-only**, records path, size, mtime and SHA-256, and never writes to it. Re-scans detect
+  `missing` or `changed` sources; changed content becomes a new asset, the old record stays.
+- `managed`: the original is copied into the write-once content-addressed store (read-only file,
+  hash-verified). Referenced assets can be promoted to managed later.
+**Consequence:** BertoOS cannot guarantee the immutability or backup of referenced originals —
+it can only detect changes. Their protection remains with the existing library's storage and
+backups until they are promoted to `managed` (M10).
+
+---
+
+## Dependencies (runtime, beyond baseline)
+
+| Dependency | Why | Alternative rejected |
+|---|---|---|
+| Caddy (system service) | LAN HTTPS with internal CA (ADR-011) | Next custom HTTPS server |
+| `@anthropic-ai/sdk` | Claude API (ADR-019) | raw fetch |
+| PDF engine — **to decide in Phase 1** | offer/catalog PDFs, must embed fonts with ë/ç | — |
+| `sharp` | decode/validate images, renditions, fingerprints; never writes originals | jimp (slow, fewer formats) |
+| `exifr` | EXIF/IPTC/XMP/GPS extraction (read-only) | sharp raw EXIF buffer (no parser) |
+| `@node-rs/argon2` | argon2id password hashing, prebuilt binaries (ADR-008) | `argon2` (needs node-gyp), bcrypt |
+| Backup encryption — Node `crypto` (AES-256-GCM), no dependency | encrypted backups | external tools |
+| `server-only` | build-time guard that server modules never reach the browser | convention only |
+| PDF engine — **to decide in Phase 3** | offer/catalog PDFs, must embed fonts with ë/ç | — |
+
+---
+
+## Open questions (owner must answer — do not guess)
+
+Answered 2026-09-29: stock on acceptance (ADR-014), custom lines (ADR-015 → ADR-023), network
+(ADR-011), service lines, decimal quantities (ADR-010/022), company clients (ADR-018), approvals
+(ADR-013/023), cost source (ADR-016), option/bundle pricing and identity (ADR-021), currency
+(ADR-010), client access (ADR-006), duplicate codes (ADR-021 — allowed, not cleaned up).
+
+`(was Qn)` = number in the previous list. **Blocks** = earliest phase that cannot start without it.
+
+### A. BLOCKERS — must be resolved before database schema design
+
+| ID | Question | Blocks | Evidence |
+|---|---|---|---|
+| ~~A0~~ | **RESOLVED 2026-09-29:** Drizzle ORM remains the ORM for BertoOS V1. Do not switch to Prisma. (ADR-002 confirmed) | — | ADR-002 |
+| A1 | Per category: which choices are **options** (price delta, same item) vs **variants** (own code/SKU/stock)? Are corner **modules** priced and combinable individually? (was Q7) | **Phase 2** | validation F4, F5 |
+| A2 | How are kitchens priced — showroom kitchens and project kitchens (per configuration, per metre, per module, per project type)? (was Q2) | **Phase 2** | F8 |
+| A3 | Where do prices come from for categories whose catalogs print none (sofas, beds/bedrooms, dining, coffee tables, armchairs)? Per piece, per set, or both? What changes the price (fabric group, size, top material, legs)? | **Phase 2** | F6 |
+| A4 | Offer structure for V1: sections with section quantity, subtotal groups, payment/delivery/lead-time fields, signature blocks (ADR-024)? | Phase 3 | F9 |
+
+### B. DATA VALIDATION — answered by inspecting real Ciao Berto products/catalogs (round 2)
+
+| ID | Question | Needed by |
+|---|---|---|
+| B1 | Fill every UNKNOWN in `product-validation.md` for the 15 dataset products | **Phase 2** |
+| B2 | Meaning of colliding / near-identical codes: `023`, `1100`, `050`, `4661`, `9187`, `9227`; are `0049` / `00049` / `049` the same door? (was Q8, reframed) | **Phase 2** (import) |
+| B3 | Confirm local prices are VAT-inclusive at 18% and export prices are net (observed export = local ÷ 1.18); when the two lists disagree, which one is right? (was Q1, part) | **Phase 2** (import) |
+| B4 | Dimension conventions per category (axis order of `76x90x175`, sofa W/H only, corner `290x290`) | **Phase 2** |
+| B5 | Stock behaviour per category: stocked, made to order, display pieces (was Q6, part) | Phase 3 |
+| B6 | Sources not yet inspected: Magniflex, TV units, kids bedrooms, `Katallogu.pdf`, bedroom price source | **Phase 2** |
+| B7 | What does the existing offer number `REG - 7515 - 4` encode (sequence, revision)? | Phase 3 |
+| M1 | Where is the full image library, how many files, how large? Which folders count as "the library"? | **Phase 1.6** |
+| M3 | Which file formats exist (JPEG/PNG only, or also WebP, TIFF, HEIC, RAW, PSD, video)? | **Phase 1.6** |
+
+### C. V1 BUSINESS DECISIONS — resolve before the relevant phase
+
+| ID | Question | Before |
+|---|---|---|
+| C1 | Staff Wi-Fi/VLAN separate from guest Wi-Fi? (was Q15) | Phase 1 |
+| C2 | Off-site backup: who rotates the drive, how often? (was Q13) | Phase 1 |
+| C3 | VAT rate(s) setting and export VAT wording on documents (was Q1, part) | Phase 3 |
+| C4 | Sales discount limit value (was Q3) | Phase 3 |
+| C5 | Can sales see other salespeople's offers? Default: own only (was Q4) | Phase 3 |
+| C6 | Default validity days; may an expired offer be accepted? Default: no (was Q5) | Phase 3 |
+| C7 | Stock locations and default reservation location (was Q6, part) | Phase 3 |
+| C8 | Discontinued items with stock in new offers? Default: no (was Q9) | Phase 3 |
+| C9 | Fixed-amount discounts, or percentages only? Default: percentages (was Q10) | Phase 3 |
+| C10 | Company legal details, bank accounts, standard terms text (was Q14) | Phase 3 |
+| C11 | Export offers: currencies other than EUR? Incoterms required? (was Q16) | Phase 3 |
+| C12 | Continue the existing offer numbering or start `OF-YYYY-NNNN`? | Phase 3 |
+| C13 | Offer attachments (e.g. material specification annex) in V1? | Phase 3 |
+| C14 | Retention period for offers and client data; anonymisation scope (was Q11) | Phase 3 |
+| C15 | Monthly AI budget in EUR; confirm `claude-opus-5` (was Q12) | Phase 5 |
+| M2 | How is "post-ready" recognised today (folder, file name, person)? Default: every ingested image `unknown` until a person marks it | Phase 1.6 |
+| M4 | AI enhancement: which operations, and which tool — local non-AI tool, or another AI provider (requires superseding ADR-001/019)? | Phase 5 |
+| M5 | May images be sent to the Claude API for tagging/descriptions? Which categories are excluded? | Phase 5 |
+| M6 | Who may ingest, review and link images — owner only, or a new "content" role? Default: owner only | Phase 1.6 |
+| M7 | Rights and consent: client photos (`Foto nga Klienti`), photographer/renders copyright — may they be used in offers/catalogs? Default: ingest, but `do_not_use` for client photos until confirmed | Phase 1.6 |
+| M8 | Near-duplicate handling: which version is preferred by default (largest, newest, post-ready)? Default: none — person decides | Phase 1.6 |
+| M9 | Server disk capacity for originals + renditions + backups | Phase 1 |
+| M10 | Referenced originals (ADR-027): who backs up the existing library? Should post-ready images be promoted to the managed store? | Phase 2 |
+
+### D. FUTURE — intentionally deferred (each needs its own ADR)
+
+D1 client online access (ADR-006 future option) · D2 currency conversion · D3 delivery/order
+workflow with `issue` movements · D4 internal human-readable codes (ADR-021) · D5 kitchen/corner
+configurator engine (only if A1/A2 require it) · D6 owner dashboards and accounting export.
+
+**Phase 2 is blocked by: A1, A2, A3, B1, B2, B3, B4, B6.** Answers are collected with
+`business-data-interview.md`.
+**Phase 1.6 (media library) is blocked by: M1, M3** (M2, M6, M7, M8 have safe defaults).

@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import {
+  add,
+  CurrencyMismatchError,
+  money,
+  multiplyByQuantity,
+  percentOf,
+} from "@/lib/shared/money";
+import { format, fromMilli, of, parse, QuantityError, type UnitSpec } from "@/lib/shared/quantity";
+
+// Units here are TEST fixtures only; the real unit list is a pending business decision.
+const piece: UnitSpec = { code: "piece", maxDecimals: 0 };
+const metre: UnitSpec = { code: "m", maxDecimals: 2, label: "m" };
+const sqm: UnitSpec = { code: "m2", maxDecimals: 2, label: "m²" };
+
+describe("money", () => {
+  it("never mixes currencies", () => {
+    expect(() => add(money(100, "EUR"), money(100, "USD"))).toThrow(CurrencyMismatchError);
+  });
+  it("rounds half-up at the line formula", () => {
+    // 2,360.40 € × 123 (real export offer line) = 290,329.20 €
+    expect(multiplyByQuantity(money(236_040, "EUR"), 123_000).amountMinor).toBe(29_032_920);
+    // 0.05 € × 1.5 = 0.075 → 0.08
+    expect(multiplyByQuantity(money(5, "EUR"), 1_500).amountMinor).toBe(8);
+    expect(percentOf(money(10_001, "EUR"), 1_000).amountMinor).toBe(1_000); // 1000.1 → 1000
+    expect(percentOf(money(10_005, "EUR"), 1_000).amountMinor).toBe(1_001); // 1000.5 → 1001
+  });
+  it("rejects unsafe amounts", () => {
+    expect(() => money(Number.MAX_SAFE_INTEGER + 2, "EUR")).toThrow(RangeError);
+  });
+});
+
+describe("quantity (thousandths)", () => {
+  it("stores 1 piece = 1000, 1.5 m = 1500, 2.25 m² = 2250", () => {
+    expect(of(1, piece).milli).toBe(1000);
+    expect(parse("1,5", metre, "sq").milli).toBe(1500);
+    expect(parse("2.25", sqm, "en").milli).toBe(2250);
+  });
+  it("rejects — never rounds — precision the unit does not allow", () => {
+    expect(() => parse("1,5", piece, "sq")).toThrow(QuantityError);
+    expect(() => parse("1,255", metre, "sq")).toThrow(QuantityError);
+    expect(() => fromMilli(1500, piece)).toThrow(QuantityError);
+  });
+  it("rejects ambiguous separators and invalid values", () => {
+    expect(() => parse("1.500", metre, "sq")).toThrow(QuantityError);
+    expect(() => parse("1,5", metre, "en")).toThrow(QuantityError);
+    expect(() => parse("0", piece, "sq")).toThrow(QuantityError);
+    expect(() => parse("-2", piece, "sq")).toThrow(QuantityError);
+  });
+  it("formats without ever showing the scaled integer", () => {
+    expect(format(of(2, piece), "sq")).toBe("2");
+    expect(format(parse("1,5", metre, "sq"), "sq")).toBe("1,5 m");
+    expect(format(parse("2,25", sqm, "sq"), "sq")).toBe("2,25 m²");
+    expect(format(parse("2.25", sqm, "en"), "en")).toBe("2.25 m²");
+  });
+});

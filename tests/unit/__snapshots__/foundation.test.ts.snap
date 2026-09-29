@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`permission matrix > matches docs/permissions.md for implemented features 1`] = `
+[
+  "audit.read",
+  "media.archive",
+  "media.ingest",
+  "media.link",
+  "media.location.read",
+  "media.original.download",
+  "media.read",
+  "media.review",
+  "user.manage",
+]
+`;

@@ -1,0 +1,50 @@
+import type Database from "better-sqlite3";
+
+// Every trigger created by drizzle/*_invariants.sql. SQLite table rebuilds silently drop
+// triggers, so migrations are verified against this list (docs/database.md § Migrations).
+export const EXPECTED_TRIGGERS = [
+  "users_no_delete",
+  "audit_log_no_update",
+  "audit_log_no_delete",
+  "media_assets_no_delete",
+  "media_assets_immutable_facts",
+  "media_assets_storage_promotion_only",
+  "media_sources_no_delete",
+  "media_sources_provenance_immutable",
+  "media_rejections_no_update",
+  "media_rejections_no_delete",
+  "media_review_events_no_update",
+  "media_review_events_no_delete",
+  "media_dup_no_delete",
+  "media_dup_pair_immutable",
+] as const;
+
+export type InvariantReport = {
+  missingTriggers: string[];
+  foreignKeyViolations: number;
+  integrity: string;
+};
+
+export function checkInvariants(sqlite: Database.Database): InvariantReport {
+  const present = new Set(
+    (
+      sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'").all() as {
+        name: string;
+      }[]
+    ).map((r) => r.name),
+  );
+  const missingTriggers = EXPECTED_TRIGGERS.filter((t) => !present.has(t));
+  const foreignKeyViolations = sqlite.prepare("PRAGMA foreign_key_check").all().length;
+  const integrity = (sqlite.prepare("PRAGMA quick_check").get() as { quick_check: string })
+    .quick_check;
+  return { missingTriggers, foreignKeyViolations, integrity };
+}
+
+export function assertInvariants(sqlite: Database.Database): void {
+  const r = checkInvariants(sqlite);
+  const problems: string[] = [];
+  if (r.missingTriggers.length) problems.push(`missing triggers: ${r.missingTriggers.join(", ")}`);
+  if (r.foreignKeyViolations) problems.push(`${r.foreignKeyViolations} foreign key violations`);
+  if (r.integrity !== "ok") problems.push(`integrity: ${r.integrity}`);
+  if (problems.length) throw new Error(`Database invariants violated — ${problems.join("; ")}`);
+}

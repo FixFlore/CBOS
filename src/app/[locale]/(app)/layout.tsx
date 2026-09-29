@@ -1,0 +1,122 @@
+import { headers } from "next/headers";
+import type { ReactNode } from "react";
+import { Wordmark } from "@/components/ui/primitives";
+import { getDictionary, isLocale, t, type Dictionary, type Locale } from "@/lib/shared/i18n";
+import { logoutAction } from "@/server/actions/auth";
+import { can } from "@/server/auth/permissions";
+import { requirePrincipal } from "@/server/auth/request-context";
+import type { Principal } from "@/server/context";
+
+// Application shell: sidebar on desktop, compact top bar + disclosure menu on tablet/phone.
+// Only implemented areas appear in the navigation; nothing implies features that do not exist.
+
+function navItems(locale: Locale, dict: Dictionary, principal: Principal) {
+  return [
+    { href: `/${locale}`, label: t(dict, "nav.home") },
+    ...(can(principal.role, "media.read")
+      ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }]
+      : []),
+    ...(can(principal.role, "media.review")
+      ? [{ href: `/${locale}/media/review`, label: t(dict, "nav.review") }]
+      : []),
+  ];
+}
+
+export default async function AppLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale: raw } = await params;
+  const locale: Locale = isLocale(raw) ? raw : "sq";
+  const { principal } = await requirePrincipal(locale);
+  const dict = getDictionary(locale);
+  const pathname = (await headers()).get("x-pathname") ?? `/${locale}`;
+  const items = navItems(locale, dict, principal);
+  const otherLocale: Locale = locale === "sq" ? "en" : "sq";
+  const switchHref = pathname.replace(/^\/(sq|en)(?=\/|$)/, `/${otherLocale}`);
+  const isActive = (href: string) =>
+    href === `/${locale}`
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
+  // The review link is nested under /media; make only the most specific match active.
+  const active = items
+    .filter((i) => isActive(i.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
+  const nav = (
+    <ul className="flex flex-col gap-1">
+      {items.map((i) => (
+        <li key={i.href}>
+          <a
+            href={i.href}
+            aria-current={active === i.href ? "page" : undefined}
+            className="flex min-h-11 items-center rounded-[var(--radius-card)] px-3 text-sm text-stone transition-colors hover:text-ink aria-[current=page]:bg-sand aria-[current=page]:text-ink"
+          >
+            {i.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const account = (
+    <div className="flex flex-col gap-3 border-t border-line pt-4 text-sm">
+      <div>
+        <p className="truncate">{principal.name}</p>
+        <p className="eyebrow mt-1">{t(dict, `roles.${principal.role}`)}</p>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <a
+          href={switchHref}
+          className="text-xs tracking-wide text-stone hover:text-ink"
+          aria-label={t(dict, "nav.language")}
+        >
+          {otherLocale.toUpperCase()}
+        </a>
+        <form action={logoutAction}>
+          <input type="hidden" name="locale" value={locale} />
+          <button
+            type="submit"
+            className="min-h-11 text-xs tracking-wide text-stone hover:text-rust"
+          >
+            {t(dict, "nav.logout")}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+      <aside className="sticky top-0 hidden h-dvh flex-col justify-between border-r border-line bg-paper px-5 py-8 lg:flex">
+        <div>
+          <a href={`/${locale}`} className="mb-10 block text-xl">
+            <Wordmark />
+          </a>
+          <nav aria-label={t(dict, "nav.menu")}>{nav}</nav>
+        </div>
+        {account}
+      </aside>
+
+      <header className="sticky top-0 z-10 border-b border-line bg-paper/95 backdrop-blur lg:hidden">
+        <details className="group">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4">
+            <Wordmark className="text-lg" />
+            <span className="eyebrow">{t(dict, "nav.menu")}</span>
+          </summary>
+          <div className="flex flex-col gap-4 px-4 pb-4">
+            <nav aria-label={t(dict, "nav.menu")}>{nav}</nav>
+            {account}
+          </div>
+        </details>
+      </header>
+
+      <main className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 lg:px-12 lg:py-12">
+        {children}
+      </main>
+    </div>
+  );
+}

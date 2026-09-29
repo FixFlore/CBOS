@@ -1,0 +1,125 @@
+{
+  "app": {
+    "name": "BertoOS",
+    "tagline": "Sistemi i brendshëm i Ciao Berto",
+    "slogan": "Italian Design with Balkan Heart"
+  },
+  "nav": {
+    "home": "Ballina",
+    "media": "Biblioteka e imazheve",
+    "review": "Rishikimi",
+    "logout": "Dil",
+    "menu": "Menyja",
+    "language": "Gjuha"
+  },
+  "roles": {
+    "owner": "Pronar",
+    "sales": "Shitje"
+  },
+  "login": {
+    "title": "Hyrje",
+    "email": "Email",
+    "password": "Fjalëkalimi",
+    "submit": "Hyr",
+    "error_invalid": "Email ose fjalëkalim i pasaktë.",
+    "error_rate_limited": "Shumë tentime. Provoni përsëri pas pak minutash.",
+    "error_generic": "Hyrja dështoi. Provoni përsëri."
+  },
+  "home": {
+    "greeting": "Mirë se vini",
+    "library_total": "Imazhe në bibliotekë",
+    "new_for_review": "Të reja për rishikim",
+    "pending_duplicates": "Dublikata për vendim",
+    "location_flagged": "Me të dhëna vendndodhjeje",
+    "open_library": "Hap bibliotekën",
+    "open_review": "Hap rishikimin"
+  },
+  "media": {
+    "title": "Biblioteka e imazheve",
+    "subtitle": "Imazhet ekzistojnë të pavarura nga produktet. Origjinalet nuk ndryshohen kurrë.",
+    "search": "Kërko sipas emrit të skedarit ose dosjes",
+    "search_submit": "Kërko",
+    "filter_all": "Të gjitha",
+    "filter_new": "Të reja",
+    "filter_reviewed": "Të rishikuara",
+    "empty": "Ende nuk ka imazhe.",
+    "empty_hint_owner": "Pronari mund të indeksojë bibliotekën ekzistuese në server me: npm run media:ingest",
+    "results": "{count} imazhe",
+    "previous": "Mbrapa",
+    "next": "Para",
+    "back": "Kthehu te biblioteka",
+    "details": "Detajet",
+    "dimensions": "Dimensionet",
+    "format": "Formati",
+    "size": "Madhësia",
+    "captured": "Data e fotografimit",
+    "storage": "Ruajtja",
+    "storage_referenced": "Indeksuar në vend (origjinali mbetet në dosjen ekzistuese)",
+    "storage_managed": "Kopje e menaxhuar, vetëm për lexim",
+    "metadata": "Metadata",
+    "no_metadata": "Pa metadata.",
+    "location_warning": "Ky imazh përmban të dhëna vendndodhjeje (GPS). Ato nuk shfaqen në pamje, PDF apo për stafin e shitjes.",
+    "sources": "Vendndodhjet e skedarit",
+    "duplicates": "Dublikata të mundshme",
+    "links": "Lidhjet me produkte",
+    "links_none": "Nuk ka lidhje. Lidhja me produkte shtohet në fazën e katalogut.",
+    "history": "Historiku i rishikimit",
+    "title_label": "Titulli",
+    "save": "Ruaj",
+    "mark_reviewed": "Shëno si të rishikuar",
+    "archive": "Fshih nga biblioteka",
+    "usage": "Statusi i përdorimit",
+    "review_status": "Rishikimi"
+  },
+  "usage": {
+    "unknown": "E panjohur",
+    "post_ready": "Gati për publikim",
+    "needs_work": "Kërkon punë",
+    "do_not_use": "Mos përdor"
+  },
+  "review_status": {
+    "new": "E re",
+    "reviewed": "E rishikuar"
+  },
+  "source_status": {
+    "present": "Prezent",
+    "missing": "Mungon",
+    "changed": "Ndryshuar"
+  },
+  "review": {
+    "title": "Rishikimi",
+    "subtitle": "Vendimet merren gjithmonë nga një person. Asgjë nuk bashkohet apo fshihet automatikisht.",
+    "pending_duplicates": "Dublikata të mundshme",
+    "distance": "Dallimi vizual: {distance}",
+    "same": "I njëjti imazh",
+    "keep_both": "Mbaji të dyja",
+    "prefer_a": "Prefero A",
+    "prefer_b": "Prefero B",
+    "new_assets": "Imazhe të reja",
+    "problem_sources": "Skedarë të ndryshuar ose që mungojnë",
+    "batches": "Indeksimet e fundit",
+    "rejections": "Skedarë të refuzuar",
+    "none": "Asgjë për momentin.",
+    "batch_line": "{files} skedarë · {new} të rinj · {dups} dublikata të sakta · {near} të ngjashme · {rejected} të refuzuar"
+  },
+  "errors": {
+    "title": "Diçka shkoi keq",
+    "retry": "Provo përsëri",
+    "not_found": "Faqja nuk u gjet",
+    "forbidden": "Nuk keni leje për këtë veprim.",
+    "conflict": "Të dhënat u ndryshuan nga dikush tjetër. Rifreskoni faqen."
+  },
+  "batch_status": {
+    "running": "Në proces",
+    "completed": "Përfunduar",
+    "failed": "Dështoi",
+    "interrupted": "Ndërprerë"
+  },
+  "rejection": {
+    "unsupported_format": "Format i pambështetur",
+    "too_large": "Skedar shumë i madh",
+    "too_many_pixels": "Shumë piksela",
+    "decode_failed": "Nuk mund të lexohet si imazh",
+    "read_failed": "Nuk mund të lexohet"
+  }
+}

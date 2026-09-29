@@ -1,0 +1,18 @@
+# BertoOS — local HTTPS on the showroom LAN (ADR-011). EXAMPLE ONLY — not deployed in Phase 1.
+# - Caddy is the ONLY listener on the LAN; Next.js listens on 127.0.0.1:3000 only.
+# - `tls internal` creates a local CA; install its root certificate once on each staff device.
+# - Firewall: allow 443 from the LAN subnet only. NO router port forwarding (never public).
+{
+	# No automatic public certificates; everything stays local.
+	auto_https disable_redirects
+}
+
+bertoos.lan {
+	tls internal
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+http://bertoos.lan {
+	redir https://bertoos.lan{uri} permanent
+}

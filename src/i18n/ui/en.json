@@ -1,0 +1,125 @@
+{
+  "app": {
+    "name": "BertoOS",
+    "tagline": "Ciao Berto internal system",
+    "slogan": "Italian Design with Balkan Heart"
+  },
+  "nav": {
+    "home": "Home",
+    "media": "Image library",
+    "review": "Review",
+    "logout": "Sign out",
+    "menu": "Menu",
+    "language": "Language"
+  },
+  "roles": {
+    "owner": "Owner",
+    "sales": "Sales"
+  },
+  "login": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "error_invalid": "Invalid email or password.",
+    "error_rate_limited": "Too many attempts. Try again in a few minutes.",
+    "error_generic": "Sign-in failed. Please try again."
+  },
+  "home": {
+    "greeting": "Welcome",
+    "library_total": "Images in library",
+    "new_for_review": "New, awaiting review",
+    "pending_duplicates": "Duplicates to decide",
+    "location_flagged": "With location data",
+    "open_library": "Open library",
+    "open_review": "Open review"
+  },
+  "media": {
+    "title": "Image library",
+    "subtitle": "Images exist independently of products. Originals are never modified.",
+    "search": "Search by file or folder name",
+    "search_submit": "Search",
+    "filter_all": "All",
+    "filter_new": "New",
+    "filter_reviewed": "Reviewed",
+    "empty": "No images yet.",
+    "empty_hint_owner": "The owner can index the existing library on the server with: npm run media:ingest",
+    "results": "{count} images",
+    "previous": "Previous",
+    "next": "Next",
+    "back": "Back to library",
+    "details": "Details",
+    "dimensions": "Dimensions",
+    "format": "Format",
+    "size": "Size",
+    "captured": "Captured",
+    "storage": "Storage",
+    "storage_referenced": "Indexed in place (original stays in the existing folder)",
+    "storage_managed": "Managed copy, read-only",
+    "metadata": "Metadata",
+    "no_metadata": "No metadata.",
+    "location_warning": "This image contains location (GPS) data. It is never shown in previews, PDFs or to sales staff.",
+    "sources": "File locations",
+    "duplicates": "Possible duplicates",
+    "links": "Product links",
+    "links_none": "No links. Linking to products arrives with the catalog phase.",
+    "history": "Review history",
+    "title_label": "Title",
+    "save": "Save",
+    "mark_reviewed": "Mark as reviewed",
+    "archive": "Hide from library",
+    "usage": "Usage status",
+    "review_status": "Review"
+  },
+  "usage": {
+    "unknown": "Unknown",
+    "post_ready": "Post-ready",
+    "needs_work": "Needs work",
+    "do_not_use": "Do not use"
+  },
+  "review_status": {
+    "new": "New",
+    "reviewed": "Reviewed"
+  },
+  "source_status": {
+    "present": "Present",
+    "missing": "Missing",
+    "changed": "Changed"
+  },
+  "review": {
+    "title": "Review",
+    "subtitle": "Decisions are always made by a person. Nothing is merged or deleted automatically.",
+    "pending_duplicates": "Possible duplicates",
+    "distance": "Visual difference: {distance}",
+    "same": "Same image",
+    "keep_both": "Keep both",
+    "prefer_a": "Prefer A",
+    "prefer_b": "Prefer B",
+    "new_assets": "New images",
+    "problem_sources": "Changed or missing files",
+    "batches": "Recent indexing runs",
+    "rejections": "Rejected files",
+    "none": "Nothing right now.",
+    "batch_line": "{files} files · {new} new · {dups} exact duplicates · {near} similar · {rejected} rejected"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "retry": "Try again",
+    "not_found": "Page not found",
+    "forbidden": "You don't have permission for this action.",
+    "conflict": "The data was changed by someone else. Reload the page."
+  },
+  "batch_status": {
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "interrupted": "Interrupted"
+  },
+  "rejection": {
+    "unsupported_format": "Unsupported format",
+    "too_large": "File too large",
+    "too_many_pixels": "Too many pixels",
+    "decode_failed": "Could not be decoded",
+    "read_failed": "Could not be read"
+  }
+}

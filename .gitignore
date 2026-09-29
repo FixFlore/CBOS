@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+# runtime data: database, media renditions/managed originals, backups, logs
+/data/
+# secrets
+.env
+.env.local
+.env.*.local

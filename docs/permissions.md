@@ -1,0 +1,77 @@
+# Permissions
+
+V1 principals: authenticated **users** with role `owner` or `sales`. Clients have **no access to
+the application** in V1 — they receive the final offer PDF (ADR-006).
+
+Deny by default. Every check happens in the **use-case layer** (ADR-012):
+`authorize(ctx, permission, resource)` plus row scoping inside the query. UI hiding and
+entry-point checks are defence in depth only.
+
+## Matrix
+
+"own" = offers where `offers.salesperson_id = ctx.user.id`.
+
+| Area | Permission | owner | sales |
+|---|---|---|---|
+| Catalog | `catalog.read` (products, variants, bundles, services, images) | ✅ | ✅ |
+| | `catalog.write` (incl. service catalog, options, bundles, media) | ✅ | ❌ |
+| Prices | `price.read.local` (`retail_local` list) | ✅ | ✅ |
+| | `price.read.export` (`export` list) | ✅ | ✅ only inside **own export offers** (no export price-list browsing) |
+| | `price.write` (list items, option prices, bundle prices) | ✅ | ❌ |
+| Cost | `cost.read`, `margin.read`, `supplier.*`, `purchase_order.*` | ✅ | ❌ |
+| Clients | `client.read`, `client.create`, `client.edit` | ✅ | ✅ |
+| | `client.anonymize` | ✅ | ❌ |
+| Offers | `offer.read` | ✅ all | ✅ own (C5) |
+| | `offer.create`, `offer.edit_draft`, `offer.revise`, `offer.discard_draft` | ✅ all | ✅ own |
+| | `offer.line.catalog` (variant / bundle / service at list price) | ✅ | ✅ own drafts |
+| | `offer.line.custom` — create/edit custom lines | ✅ → **requires approval** | ✅ own drafts → **requires approval** |
+| | `offer.discount` (line + offer %) | ✅ any, above limit → approval | ✅ any, above limit → approval |
+| | `offer.export.prepare` (create/edit export offers) | ✅ | ✅ own |
+| | `offer.submit_for_approval` | ✅ | ✅ own |
+| | `offer.refresh_prices` | ✅ | ✅ own drafts |
+| | `offer.approve` / `offer.reject_approval` — explicit command, incl. export offers and own edits | ✅ | ❌ |
+| | `offer.send` (freeze + final PDF) | ✅ | ✅ own, only if approval not required or valid |
+| | `offer.pdf.draft` (watermarked) | ✅ | ✅ own |
+| | `offer.pdf.final` (download stored PDF) | ✅ | ✅ own |
+| | `offer.mark_accepted`, `offer.mark_rejected` | ✅ | ✅ own |
+| | `offer.cancel_accepted` (releases reservations) | ✅ | ❌ |
+| Media | `media.read` (library search, renditions) | ✅ | ✅ assets not `do_not_use`/archived |
+| | `media.ingest` (bulk and single) | ✅ | ❌ (M6) |
+| | `media.review` (usage status, tags, titles, duplicate decisions) | ✅ | ❌ (M6) |
+| | `media.link` (associate with products) | ✅ | ❌ (M6) |
+| | `media.original.download`, `media.location.read` (GPS etc.) | ✅ | ❌ |
+| | `media.archive` (hide; no hard delete in V1) | ✅ | ❌ |
+| | `media.ai.request` / `media.ai.accept` (ADR-026, when accepted) | ✅ | ❌ |
+| Stock | `stock.read` (on hand, reserved, available) | ✅ | ✅ |
+| | `stock.adjust`, `stock.transfer` | ✅ | ❌ |
+| AI | `ai.generate` | ✅ | ✅ |
+| | `ai.accept.product_content` | ✅ | ❌ |
+| | `ai.accept.offer_text` (into own draft) | ✅ | ✅ own |
+| Admin | `user.manage`, `settings.write`, `document_texts.write`, `audit.read` | ✅ | ❌ |
+
+Question IDs (C5 …) refer to `decisions.md`; the stated default applies until answered.
+
+## Approval rules (summary — authoritative text in `product-model.md § Approval`)
+
+- Approval is required by **content**, not by author: effective discount above limit, any custom
+  line, any export offer, or a revision based on an approved revision.
+- Approval is always an **explicit owner command** recording approver, time, revision and content
+  hash. The owner role never implies approval; owner edits invalidate approval like any other edit.
+- **Export offers (V1 business rule):** sales may prepare them; only the owner approves them;
+  every export revision requires approval.
+- Any material change invalidates approval; send requires `not_required` or a valid approval.
+
+## Field-level rules
+
+- Role-safe DTOs per audience (`OwnerOfferDto`, `SalesOfferDto`, …). Sales DTO types do not
+  contain cost, margin, supplier or export-list fields at all (export prices appear only as
+  snapshotted line prices inside own export offers).
+- Queries for sales never select cost tables.
+
+## Future: client access (not V1)
+
+If a later ADR adds a separate public read-only server (ADR-006 future option), client access uses
+share tokens with: 32 random bytes, stored hashed, bound to one sent revision, expiring, revocable;
+token exchanged on first request for a short-lived `HttpOnly` cookie and redirected to a clean URL;
+`Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Robots-Tag: noindex`; no third-party
+resources; token paths redacted in all logs; invalid tokens return 404.
