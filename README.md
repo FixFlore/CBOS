@@ -81,6 +81,7 @@ Put `caddy.exe` (Windows amd64, from caddyserver.com) in `tools\`, then as admin
 powershell -ExecutionPolicy Bypass -File deploy\windows\install-server.ps1 -Hosts "localhost, <LAN IP>"
 ```
 
+- PowerShell blocking `npm` ("running scripts is disabled")? Use `npm.cmd` instead.
 - Staff devices open `https://<LAN IP>` after installing `dataertoos-root-ca.crt` as a trusted root.
 - The LAN IP must not change: reserve it in the router (DHCP reservation).
 - The network must be set to **Private** in Windows, otherwise the firewall rule does not apply.

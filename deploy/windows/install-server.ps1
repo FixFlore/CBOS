@@ -18,15 +18,17 @@ $sys = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -Ru
 $keep = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable `
   -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $boot = New-ScheduledTaskTrigger -AtStartup
-function Task($name, $cmd, $trigger, $settings) {
-  $action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c $cmd" -WorkingDirectory $root
-  Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Principal $sys `
-    -Settings $settings -Force | Out-Null
+# The .cmd files are run directly (not via "cmd /c"), which mangles more than two quotes.
+function Task($name, $script, $arguments, $trigger, $settings) {
+  $a = @{ Execute = "$w\$script"; WorkingDirectory = $root }
+  if ($arguments) { $a.Argument = $arguments }
+  Register-ScheduledTask -TaskName $name -Action (New-ScheduledTaskAction @a) -Trigger $trigger `
+    -Principal $sys -Settings $settings -Force | Out-Null
   Write-Host "Task $name registered"
 }
-Task "BertoOS-App" "`"$w\run-server.cmd`"" $boot $keep
-Task "BertoOS-Caddy" "`"$w\run-caddy.cmd`" `"$Hosts`"" $boot $keep
-Task "BertoOS-Backup" "`"$w\run-backup.cmd`"" (New-ScheduledTaskTrigger -Daily -At "21:00") `
+Task "BertoOS-App" "run-server.cmd" $null $boot $keep
+Task "BertoOS-Caddy" "run-caddy.cmd" "`"$Hosts`"" $boot $keep
+Task "BertoOS-Backup" "run-backup.cmd" $null (New-ScheduledTaskTrigger -Daily -At "21:00") `
   (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries)
 
 Get-NetFirewallRule -DisplayName "BertoOS HTTPS (LAN only)" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
