@@ -35,6 +35,7 @@ entry-point checks are defence in depth only.
 | | `offer.pdf.final` (download stored PDF) | ✅ | ✅ own |
 | | `offer.mark_accepted`, `offer.mark_rejected` | ✅ | ✅ own |
 | | `offer.cancel_accepted` (releases reservations) | ✅ | ❌ |
+| Catalog | `catalog.read` (design prototype: photo folders + verified facts, no prices beyond printed list prices) | ✅ | ✅ photos not `do_not_use` |
 | Media | `media.read` (library search, renditions) | ✅ | ✅ assets not `do_not_use`/archived |
 | | `media.ingest` (bulk and single) | ✅ | ❌ (M6) |
 | | `media.review` (usage status, tags, titles, duplicate decisions) | ✅ | ❌ (M6) |

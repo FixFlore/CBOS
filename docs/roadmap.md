@@ -44,6 +44,13 @@ because images do not depend on products (ADR-025).
 - Library search (text, filters, find similar).
 - Product linking UI arrives with Phase 2 (links are optional and can be added later).
 
+## Catalog design prototype ✅ (2026-09-29) — not Phase 2
+Staff showroom catalog in the CB2 style (category grid → product page with gallery, variant picker,
+options, details, related products). Read-only, built from photo folders plus a small hand-checked
+fact list (`src/server/prototype/catalog-data.ts`); unknown data shows "awaiting data"; every page
+carries a PROTOTYPE banner; "Add to offer" is disabled. **No catalog tables.** It is replaced by
+real Phase 2 data once the Phase 1.5 gate closes.
+
 ## Phase 1.5 — Product model validation (gate before any catalog schema) ⏳
 Required before Phase 2. Can run in parallel with Phase 1. **No catalog/pricing schema, migration
 or import code may be written until this gate closes.**

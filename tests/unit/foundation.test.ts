@@ -12,6 +12,8 @@ describe("permission matrix", () => {
   });
   it("matches docs/permissions.md for implemented features", () => {
     expect(can("sales", "media.read")).toBe(true);
+    expect(can("sales", "catalog.read")).toBe(true);
+    expect(can("owner", "catalog.read")).toBe(true);
     for (const p of [
       "media.ingest",
       "media.review",

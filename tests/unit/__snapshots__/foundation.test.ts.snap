@@ -3,6 +3,7 @@
 exports[`permission matrix > matches docs/permissions.md for implemented features 1`] = `
 [
   "audit.read",
+  "catalog.read",
   "media.archive",
   "media.ingest",
   "media.link",

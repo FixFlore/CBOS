@@ -13,6 +13,9 @@ import type { Principal } from "@/server/context";
 function navItems(locale: Locale, dict: Dictionary, principal: Principal) {
   return [
     { href: `/${locale}`, label: t(dict, "nav.home") },
+    ...(can(principal.role, "catalog.read")
+      ? [{ href: `/${locale}/catalog`, label: t(dict, "nav.catalog") }]
+      : []),
     ...(can(principal.role, "media.read")
       ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }]
       : []),

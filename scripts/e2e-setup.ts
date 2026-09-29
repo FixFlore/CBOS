@@ -54,8 +54,8 @@ fs.copyFileSync(
   path.join(libDir, "Door", "Bella", "25252.jpg"),
   path.join(libDir, "Door", "Merano", "25252.jpg"),
 );
-await makeJpeg(path.join(libDir, "Sofa", "Astana", "front.jpg"), { seed: 2, exif: true });
-await makeJpeg(path.join(libDir, "Sofa", "Astana", "front-small.jpg"), {
+await makeJpeg(path.join(libDir, "Sofa", "Astana Sofa", "front.jpg"), { seed: 2, exif: true });
+await makeJpeg(path.join(libDir, "Sofa", "Astana Sofa", "front-small.jpg"), {
   seed: 2,
   width: 320,
   height: 240,

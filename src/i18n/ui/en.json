@@ -12,7 +12,8 @@
     "menu": "Menu",
     "language": "Language",
     "users": "Users",
-    "account": "My account"
+    "account": "My account",
+    "catalog": "Catalog"
   },
   "roles": {
     "owner": "Owner",
@@ -188,5 +189,37 @@
     "rate_limited": "Too many attempts. Try again in a few minutes.",
     "forbidden": "You don't have permission for this action.",
     "internal": "Something went wrong. Please try again."
+  },
+  "catalog": {
+    "title": "Catalog",
+    "prototype_banner": "PROTOTYPE — design preview. Photos are real; product data comes only from Ciao Berto’s verified catalogs. The full catalog is built after the questionnaire answers.",
+    "products_count": "{count} products",
+    "photos_count": "{count} photos",
+    "price_from": "from {price}",
+    "price_awaiting": "Price: awaiting data",
+    "code": "Code",
+    "step_variant": "Step 1 · Variant",
+    "step_options": "Step 2 · Options",
+    "options_prices_unknown": "Options as shown in the catalog — effect on price not yet known.",
+    "options_awaiting": "Options (fabric, colour, size…) will be added once Ciao Berto confirms how they work (questions 2A–2C).",
+    "dimensions": "Dimensions",
+    "width": "Width",
+    "height": "Height",
+    "depth": "Depth",
+    "dims_as_printed": "As printed in the catalog (axis order not yet confirmed)",
+    "dims_awaiting": "Dimensions: awaiting data",
+    "details": "Details",
+    "details_awaiting": "The product description will be added later.",
+    "notes": "Notes for staff",
+    "source": "Data source",
+    "set": "Set",
+    "add_to_offer": "Add to offer",
+    "add_to_offer_soon": "Coming with the offers module (Phase 3)",
+    "vat_note": "Printed local catalog price; whether it includes VAT is not yet confirmed.",
+    "related": "From the same category",
+    "empty": "No products with photos in this category yet. Import the image library.",
+    "all_categories": "All categories",
+    "gallery": "Photo gallery",
+    "photo": "Photo {n}"
   }
 }

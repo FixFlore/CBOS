@@ -506,3 +506,52 @@ export function tagCounts(db: Pick<Db, "all">, excludeUsage: UsageStatus[], limi
         GROUP BY t.tag ORDER BY n DESC, t.tag LIMIT ${limit}`,
   );
 }
+
+// ---- prototype catalog (photo folders) ----------------------------------------------------
+
+/** Photo folders under a top-level folder, with a cover image and photo count. */
+export function listFolderGroups(
+  db: Pick<Db, "all">,
+  topFolder: string,
+  excludeUsage: UsageStatus[],
+) {
+  const hidden = excludeUsage.length
+    ? sql` AND a.usage_status NOT IN (${sql.join(
+        excludeUsage.map((u) => sql`${u}`),
+        sql`, `,
+      )})`
+    : sql``;
+  const escaped = topFolder.replace(/[\\%_]/g, (c) => `\\${c}`);
+  return db.all<{ folder: string; photos: number; coverId: number }>(
+    sql`SELECT s.folder_hint AS folder, count(DISTINCT a.id) AS photos,
+          (SELECT a2.id FROM media_sources s2 JOIN media_assets a2 ON a2.id = s2.asset_id
+            WHERE s2.folder_hint = s.folder_hint AND s2.status = 'present' AND a2.archived_at IS NULL
+            ORDER BY (a2.usage_status = 'post_ready') DESC, a2.id LIMIT 1) AS coverId
+        FROM media_sources s JOIN media_assets a ON a.id = s.asset_id
+        WHERE s.status = 'present' AND a.archived_at IS NULL
+          AND s.folder_hint LIKE ${escaped + "/%"} ESCAPE '\\'${hidden}
+        GROUP BY s.folder_hint ORDER BY s.folder_hint`,
+  );
+}
+
+/** Visible asset ids stored in exactly this folder (post-ready first). */
+export function listFolderAssetIds(
+  db: Pick<Db, "all">,
+  folder: string,
+  excludeUsage: UsageStatus[],
+) {
+  const hidden = excludeUsage.length
+    ? sql` AND a.usage_status NOT IN (${sql.join(
+        excludeUsage.map((u) => sql`${u}`),
+        sql`, `,
+      )})`
+    : sql``;
+  return db
+    .all<{ id: number }>(
+      sql`SELECT DISTINCT a.id AS id, (a.usage_status = 'post_ready') AS pr
+          FROM media_sources s JOIN media_assets a ON a.id = s.asset_id
+          WHERE s.folder_hint = ${folder} AND s.status = 'present' AND a.archived_at IS NULL${hidden}
+          ORDER BY pr DESC, a.id`,
+    )
+    .map((r) => r.id);
+}
