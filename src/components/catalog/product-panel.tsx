@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cx } from "@/components/ui/primitives";
+import { DimensionSketch, type Sketch } from "./dimension-sketch";
 
 export type PanelVariant = {
   label: string;
@@ -9,6 +10,8 @@ export type PanelVariant = {
   price: string | null; // already formatted
   dims: { label: string; value: string }[]; // already formatted, may be empty
   dimsNote: string | null;
+  sketch: Sketch | null; // sofas/armchairs with printed sizes
+  sketchLabel: string; // accessible description of the sketch
 };
 
 type Labels = {
@@ -18,6 +21,7 @@ type Labels = {
   dimsAwaiting: string;
   priceAwaiting: string;
   vatNote: string;
+  sketchNote: string;
 };
 
 /** Variant picker: choosing a variant updates code, price and dimensions (like CB2 "Step 1"). */
@@ -76,6 +80,12 @@ export function ProductPanel({ variants, labels }: { variants: PanelVariant[]; l
           </>
         ) : (
           <p className="text-sm text-stone">{labels.dimsAwaiting}</p>
+        )}
+        {v?.sketch && (
+          <figure className="mt-4 border border-line bg-paper p-2">
+            <DimensionSketch key={i} sketch={v.sketch} ariaLabel={v.sketchLabel} />
+            <figcaption className="px-2 pb-1 text-xs text-stone">{labels.sketchNote}</figcaption>
+          </figure>
         )}
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Gallery } from "@/components/catalog/gallery";
+import type { Sketch } from "@/components/catalog/dimension-sketch";
 import { ProductPanel, type PanelVariant } from "@/components/catalog/product-panel";
 import { Breadcrumb, PrototypeBanner, ProductTile } from "@/components/catalog/shared";
 import { Button, SectionTitle } from "@/components/ui/primitives";
@@ -28,6 +29,8 @@ export default async function ProductPage({
   const eur = (v: number) => formatMoney(money(v * 100, "EUR"), 2, locale);
   const cm = (v: number) => `${v} cm`;
   const facts = p.facts;
+  const sketchable = p.category.key === "sofa" || p.category.key === "armchair";
+  const q = (v: number | undefined) => (v === undefined ? "?" : cm(v));
 
   const variants: PanelVariant[] = (
     facts?.variants ?? [{ label: { sq: "", en: "" }, code: null }]
@@ -38,12 +41,26 @@ export default async function ProductPage({
       v.depthCm !== undefined && { label: t(dict, "catalog.depth"), value: cm(v.depthCm) },
     ].filter((d): d is { label: string; value: string } => !!d);
     if (!dims.length && v.dimensionsText) dims.push({ label: "cm", value: v.dimensionsText });
+    const corner = v.dimensionsText?.match(/^(\d+)\s*x\s*(\d+)$/);
+    const sketch: Sketch | null = !sketchable
+      ? null
+      : v.widthCm !== undefined && v.heightCm !== undefined
+        ? { kind: "straight", w: v.widthCm, h: v.heightCm, d: v.depthCm ?? null }
+        : corner
+          ? { kind: "corner", a: Number(corner[1]), b: Number(corner[2]), h: v.heightCm ?? null }
+          : null;
     return {
       label: v.label[locale],
       code: v.code,
       price: v.priceEur !== undefined ? eur(v.priceEur) : null,
       dims,
       dimsNote: v.dimensionsText && !v.widthCm ? t(dict, "catalog.dims_as_printed") : null,
+      sketch,
+      sketchLabel: `${t(dict, "catalog.sketch")}: ${
+        sketch?.kind === "corner"
+          ? `${sketch.a} × ${sketch.b} cm`
+          : `${t(dict, "catalog.width")} ${q(v.widthCm)}, ${t(dict, "catalog.height")} ${q(v.heightCm)}, ${t(dict, "catalog.depth")} ${q(v.depthCm)}`
+      }`,
     };
   });
 
@@ -83,6 +100,7 @@ export default async function ProductPage({
               dimsAwaiting: t(dict, "catalog.dims_awaiting"),
               priceAwaiting: t(dict, "catalog.price_awaiting"),
               vatNote: t(dict, "catalog.vat_note"),
+              sketchNote: t(dict, "catalog.sketch_note"),
             }}
           />
 

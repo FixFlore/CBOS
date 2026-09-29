@@ -71,8 +71,116 @@ export const FACTS: Record<string, ProductFacts> = {
       },
       { label: piece("Kolltuk", "Armchair"), code: "9227", widthCm: 80, heightCm: 85 },
     ],
-    notes: [piece("Kodi 9227 shfaqet edhe te ORANGE.", "Code 9227 also appears under ORANGE.")],
+    notes: [piece("Kodi 9227 shfaqet edhe te NILA.", "Code 9227 also appears under NILA.")],
     source: "Sofa Price LIST.pdf, p. 8",
+  },
+  // Sizes below were matched to their model by position on the page (heading → codes → sizes).
+  "Sofa/Calvaro Sofa": {
+    set: "4+3+1",
+    variants: [
+      { label: piece("3-vendëshe", "3-seat"), code: "F21160", widthCm: 250, heightCm: 103 },
+      { label: piece("Kolltuk", "Armchair"), code: "F21161", widthCm: 115, heightCm: 103 },
+    ],
+    notes: [
+      piece(
+        "Katalogu shënon setin 4+3+1, por pjesët janë të etiketuara “3 SEAT”.",
+        "The catalog prints set 4+3+1, but the pieces are labelled “3 SEAT”.",
+      ),
+    ],
+    source: "Sofa Price LIST.pdf, p. 5",
+  },
+  "Sofa/Hudson Sofa": {
+    set: "3+3+1",
+    variants: [
+      { label: piece("3-vendëshe", "3-seat"), code: null, widthCm: 250, heightCm: 103 },
+      { label: piece("Kolltuk", "Armchair"), code: null, widthCm: 115, heightCm: 103 },
+    ],
+    notes: [
+      piece(
+        "Në katalog quhet “HUDSON L”; kodet nuk janë të shtypura.",
+        "Named “HUDSON L” in the catalog; no codes printed.",
+      ),
+      piece(
+        "Përmasat janë identike me CALVARO në të njëjtën faqe — të konfirmohen.",
+        "Sizes are identical to CALVARO on the same page — to be confirmed.",
+      ),
+    ],
+    source: "Sofa Price LIST.pdf, p. 5",
+  },
+  "Sofa/Milano Sofa": {
+    set: "4+3+1",
+    variants: [
+      { label: piece("4-vendëshe", "4-seat"), code: "F21136", widthCm: 290, heightCm: 100 },
+      { label: piece("3-vendëshe", "3-seat"), code: "9549", widthCm: 240, heightCm: 100 },
+      { label: piece("Kolltuk", "Armchair"), code: "9871", widthCm: 120, heightCm: 100 },
+    ],
+    source: "Sofa Price LIST.pdf, p. 6",
+  },
+  "Sofa/Nila Sofa": {
+    set: "3+3+1",
+    variants: [
+      { label: piece("3-vendëshe", "3-seat"), code: "F21126", widthCm: 240, heightCm: 100 },
+      { label: piece("Kolltuk", "Armchair"), code: "9227", widthCm: 100, heightCm: 90 },
+    ],
+    notes: [
+      piece(
+        "Kodi 9227 shfaqet edhe si kolltuku i DENVER.",
+        "Code 9227 also appears as the DENVER armchair.",
+      ),
+    ],
+    source: "Sofa Price LIST.pdf, p. 6",
+  },
+  "Sofa/Orange Sofa": {
+    set: "3+3+1",
+    variants: [
+      { label: piece("3-vendëshe", "3-seat"), code: "9190", widthCm: 248, heightCm: 110 },
+      { label: piece("Kolltuk", "Armchair"), code: "9189", widthCm: 72, heightCm: 100 },
+    ],
+    source: "Sofa Price LIST.pdf, p. 6",
+  },
+  "Sofa/Nila Corner": {
+    variants: [{ label: piece("Kënd", "Corner"), code: "F21109" }],
+    details: [
+      piece(
+        "Struktura: dru ahu, i ngjyrosur, i mbuluar me eko-lëkurë",
+        "Structure: beech wood, stained, covered with eco-leather",
+      ),
+      piece(
+        "Ulësja: sungjer ekologjik me pambuk Lijo",
+        "Seat: ecological foam wrapped in Lijo cotton",
+      ),
+      piece("Mbështetësja: sungjer i fortë me memoform", "Back: firm foam with memory foam"),
+      piece("Mekanizëm: mbështetësja lëviz 20 cm mbrapa", "Mechanism: back moves 20 cm backwards"),
+      piece(
+        "Këmbë standarde: 16 cm metal (e zezë ose krom); edhe dru (arrë ose bung)",
+        "Standard legs: 16 cm metal (black or chrome); also wood (walnut or oak colour)",
+      ),
+      piece(
+        "Module standarde: 115, 80, 25 (anësore) dhe 175 cm",
+        "Standard modules: 115, 80, 25 (arm) and 175 cm",
+      ),
+    ],
+    options: [
+      {
+        group: piece("Materiali", "Material"),
+        values: [
+          piece("Shtof", "Fabric"),
+          piece("Plish", "Plush"),
+          piece("Mikrofibër", "Microfiber"),
+        ],
+      },
+    ],
+    notes: [
+      piece(
+        "Eko-lëkura realizohet vetëm në anësore.",
+        "Eco-leather is only available on the arms.",
+      ),
+      piece(
+        "Përmasat totale nuk janë të shtypura (varen nga modulet).",
+        "Overall size not printed (depends on modules).",
+      ),
+    ],
+    source: "infogram per garnitura Nila copy.pdf",
   },
   "Sofa/Petra Corner": {
     variants: [{ label: piece("Kënd", "Corner"), code: "9187", dimensionsText: "290x290" }],

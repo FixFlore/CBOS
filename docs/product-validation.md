@@ -66,8 +66,12 @@ exists in the sources.
 | Option → different SKU? | — | **yes for stamp** (different code) | UNKNOWN |
 | MTO / stocked | UNKNOWN | UNKNOWN | UNKNOWN |
 
-Also observed: `9227` appears as the armchair code of both DENVER and ORANGE (text extraction,
-not visually verified). CORNER `4661` is printed for **MARTA** (325x295x90) in S-SOFA1 and for
+Also observed: `9227` is printed as the armchair code of both DENVER (p.8) and **NILA** (p.6).
+Verified 2026-09-29 by text position (heading → codes → sizes); the earlier "ORANGE" reading was a
+text-ordering error. Same method, S-SOFA1 p.5–6 (W × H cm): CALVARO F21160 250×103, F21161 115×103
+(set printed 4+3+1, pieces labelled 3 SEAT); HUDSON L 250×103, 115×103, no codes (identical to
+CALVARO — confirm); MILANO F21136 290×100, 9549 240×100, 9871 120×100; NILA F21126 240×100, 9227
+100×90; ORANGE 9190 248×110, 9189 72×100. NILA corner `F21109`: no overall size (S-NILA). CORNER `4661` is printed for **MARTA** (325x295x90) in S-SOFA1 and for
 **CRAFT** (325x350x90) in S-SOFA2. In 3+3+1 sets the 3-seat code is printed twice (two units).
 
 ### Beds / bedrooms

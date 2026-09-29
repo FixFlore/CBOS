@@ -26,7 +26,7 @@ beforeEach(async () => {
   const lib = path.join(env.dir, "Produkts");
   await makeJpeg(path.join(lib, "Sofa", "Astana Sofa", "a1.jpg"), { seed: 31 });
   await makeJpeg(path.join(lib, "Sofa", "Astana Sofa", "a2.jpg"), { seed: 32 });
-  await makeJpeg(path.join(lib, "Sofa", "Orange Sofa", "o1.jpg"), { seed: 33 });
+  await makeJpeg(path.join(lib, "Sofa", "Zeta Sofa", "o1.jpg"), { seed: 33 });
   await makeJpeg(path.join(lib, "Door", "Aspen", "d1.jpg"), { seed: 34 });
   await ingestFolder(owner(), { rootPath: lib });
 });
@@ -41,11 +41,11 @@ describe("prototype catalog (photo folders + verified facts)", () => {
     const sofas = listCatalogCategory(owner(), "sofa").products;
     expect(sofas.map((p) => [p.name, p.photos, p.variantCount])).toEqual([
       ["Astana Sofa", 2, 3],
-      ["Orange Sofa", 1, 0],
+      ["Zeta Sofa", 1, 0],
     ]);
     const door = listCatalogCategory(owner(), "door").products[0]!;
     expect(door).toMatchObject({ name: "Aspen", code: "021", priceEur: 590 });
-    // No facts known for Orange → nothing invented.
+    // No facts known for Zeta → nothing invented.
     expect(sofas[1]).toMatchObject({ code: null, priceEur: null });
   });
 
@@ -54,7 +54,7 @@ describe("prototype catalog (photo folders + verified facts)", () => {
     expect(p.name).toBe("Astana Sofa");
     expect(p.photoIds).toHaveLength(2);
     expect(p.facts?.variants?.map((v) => v.code)).toEqual(["30288", "30289", "30290"]);
-    expect(p.related.map((r) => r.slug)).toEqual(["orange-sofa"]);
+    expect(p.related.map((r) => r.slug)).toEqual(["zeta-sofa"]);
     expect(() => getCatalogProduct(owner(), "sofa", "nope")).toThrow(
       expect.objectContaining({ code: "not_found" }),
     );
@@ -64,14 +64,14 @@ describe("prototype catalog (photo folders + verified facts)", () => {
   });
 
   it("hides do-not-use photos from sales and requires sign-in", () => {
-    const orange = env.db
+    const zeta = env.db
       .select()
       .from(mediaAssets)
       .all()
-      .find((a) => getCatalogProduct(owner(), "sofa", "orange-sofa").photoIds.includes(a.id))!;
+      .find((a) => getCatalogProduct(owner(), "sofa", "zeta-sofa").photoIds.includes(a.id))!;
     setUsageStatus(owner(), {
-      assetId: orange.id,
-      version: orange.version,
+      assetId: zeta.id,
+      version: zeta.version,
       usageStatus: "do_not_use",
     });
     expect(listCatalogCategory(sales(), "sofa").products.map((p) => p.slug)).toEqual([

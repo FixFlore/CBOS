@@ -208,6 +208,8 @@
     "depth": "Thellësia",
     "dims_as_printed": "Siç është shtypur në katalog (renditja e boshteve ende e pakonfirmuar)",
     "dims_awaiting": "Dimensionet: në pritje të të dhënave",
+    "sketch": "Skicë me përmasa",
+    "sketch_note": "Skicë ilustruese. Vetëm numrat janë të dhëna nga katalogu; “?” = në pritje të të dhënave. Te këndet, anët janë siç janë shtypur (majtas/djathtas e pakonfirmuar).",
     "details": "Detajet",
     "details_awaiting": "Përshkrimi i produktit do të shtohet më vonë.",
     "notes": "Shënime për stafin",

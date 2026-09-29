@@ -208,6 +208,8 @@
     "depth": "Depth",
     "dims_as_printed": "As printed in the catalog (axis order not yet confirmed)",
     "dims_awaiting": "Dimensions: awaiting data",
+    "sketch": "Dimension sketch",
+    "sketch_note": "Illustrative sketch. Only the numbers are catalog data; “?” = awaiting data. For corners, sides are as printed (left/right not confirmed).",
     "details": "Details",
     "details_awaiting": "The product description will be added later.",
     "notes": "Notes for staff",
