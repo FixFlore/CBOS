@@ -48,6 +48,7 @@ entry-point checks are defence in depth only.
 | | `ai.accept.product_content` | ✅ | ❌ |
 | | `ai.accept.offer_text` (into own draft) | ✅ | ✅ own |
 | Admin | `user.manage`, `settings.write`, `document_texts.write`, `audit.read` | ✅ | ❌ |
+| Account | view own account, change own password (current password required; all own sessions end) | ✅ | ✅ |
 
 Question IDs (C5 …) refer to `decisions.md`; the stated default applies until answered.
 
@@ -75,3 +76,11 @@ share tokens with: 32 random bytes, stored hashed, bound to one sent revision, e
 token exchanged on first request for a short-lived `HttpOnly` cookie and redirected to a clean URL;
 `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Robots-Tag: noindex`; no third-party
 resources; token paths redacted in all logs; invalid tokens return 404.
+
+## User management rules (implemented 2026-09-29)
+
+- Owners create users (owner or sales) with an initial password (≥ 12 characters), change roles,
+  reset passwords, and activate/deactivate. Users are never deleted.
+- Every role, password or active change ends all of that user's sessions.
+- At least one active owner must always remain; an owner cannot deactivate their own account.
+- Own password change requires the current password; wrong attempts count toward the login lockout.

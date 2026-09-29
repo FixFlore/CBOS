@@ -5,8 +5,15 @@ import { getDictionary, isLocale, t } from "@/lib/shared/i18n";
 import { getRequestContext } from "@/server/auth/request-context";
 import { LoginForm } from "./login-form";
 
-export default async function LoginPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function LoginPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ changed?: string }>;
+}) {
   const { locale: raw } = await params;
+  const { changed } = await searchParams;
   const locale = isLocale(raw) ? raw : "sq";
   const ctx = await getRequestContext();
   if (ctx.principal) redirect(`/${locale}`);
@@ -27,6 +34,14 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
           <Wordmark className="mb-10 block text-2xl md:hidden" />
           <p className="eyebrow mb-2">{t(dict, "app.name")}</p>
           <h1 className="display mb-8 text-2xl">{t(dict, "login.title")}</h1>
+          {changed === "1" && (
+            <p
+              role="status"
+              className="mb-6 rounded-[var(--radius-card)] bg-moss/10 px-4 py-3 text-sm text-moss"
+            >
+              {t(dict, "login.password_changed")}
+            </p>
+          )}
           <LoginForm
             locale={locale}
             labels={{

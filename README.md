@@ -21,6 +21,12 @@ npm run user:create-owner -- --name "Full Name" --email owner@example.com   # pr
 npm run dev                       # http://127.0.0.1:3000 (bound to localhost only)
 ```
 
+## Users
+
+The first owner is created with `npm run user:create-owner`. After that the owner adds sales staff
+(and further owners) in the app under **Përdoruesit / Users**. Everyone changes their own password
+under **Llogaria ime / My account**.
+
 ## Image library
 
 Index an existing folder **in place** (originals are opened read-only and never modified):

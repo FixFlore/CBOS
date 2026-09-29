@@ -12,6 +12,7 @@ export function assertPasswordPolicy(password: string): void {
   if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
     throw new ValidationError(
       `Password must be ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters`,
+      { reason: "password_policy" },
     );
   }
 }

@@ -13,7 +13,9 @@ use-case layer with ESLint layer rules, auth (argon2id, sessions, rate limiting,
 owner bootstrap/recovery), permissions, errors, logging with redaction, audit, encrypted
 backup/restore, security headers + nonce CSP, app shell (sq/en), money/quantity libraries,
 Vitest + Playwright suites. Open from this phase: Caddy/HTTPS on the real server and Windows Task
-Scheduler for backups (deployment, not started), password-change UI for users, user-management UI.
+Scheduler for backups (deployment, not started).
+Follow-up ✅ (2026-09-29): user management UI (create, role, reset password, activate/deactivate)
+and own password change.
 Prerequisites were: C1, C2. (A0 resolved: Drizzle.)
 Not blocked by product validation — it builds nothing product-specific.
 - Local git repository (ADR-020); `.gitignore` for `data/`, `.env.local`.

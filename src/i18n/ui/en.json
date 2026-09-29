@@ -10,7 +10,9 @@
     "review": "Review",
     "logout": "Sign out",
     "menu": "Menu",
-    "language": "Language"
+    "language": "Language",
+    "users": "Users",
+    "account": "My account"
   },
   "roles": {
     "owner": "Owner",
@@ -23,7 +25,8 @@
     "submit": "Sign in",
     "error_invalid": "Invalid email or password.",
     "error_rate_limited": "Too many attempts. Try again in a few minutes.",
-    "error_generic": "Sign-in failed. Please try again."
+    "error_generic": "Sign-in failed. Please try again.",
+    "password_changed": "Password changed. Sign in again with your new password."
   },
   "home": {
     "greeting": "Welcome",
@@ -121,5 +124,52 @@
     "too_many_pixels": "Too many pixels",
     "decode_failed": "Could not be decoded",
     "read_failed": "Could not be read"
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Staff with access to BertoOS. Users are never deleted — they are deactivated.",
+    "create_title": "Add user",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "password": "Initial password",
+    "password_hint": "At least 12 characters. Give it to the person securely; they can change it under “My account”.",
+    "create_submit": "Add user",
+    "list_title": "All users",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "you": "you",
+    "save_role": "Save role",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "reset_password": "New password",
+    "reset_submit": "Set",
+    "ok_created": "User added.",
+    "ok_updated": "Change saved. The user's sessions were ended.",
+    "ok_password_reset": "Password set. The user's sessions were ended."
+  },
+  "account": {
+    "title": "My account",
+    "subtitle": "After a password change all your sessions end and you sign in again.",
+    "change_password": "Change password",
+    "current_password": "Current password",
+    "new_password": "New password",
+    "repeat_password": "Repeat new password",
+    "submit": "Change password"
+  },
+  "user_errors": {
+    "invalid": "Invalid input. Please check the fields.",
+    "password_policy": "Password must be 12 to 256 characters.",
+    "email_taken": "This email is already in use.",
+    "conflict": "The data was changed by someone else. Reload the page.",
+    "last_owner": "At least one active owner must remain.",
+    "self_deactivate": "You cannot deactivate your own account.",
+    "wrong_current": "The current password is incorrect.",
+    "mismatch": "The new passwords do not match.",
+    "same_password": "The new password must differ from the current one.",
+    "rate_limited": "Too many attempts. Try again in a few minutes.",
+    "forbidden": "You don't have permission for this action.",
+    "internal": "Something went wrong. Please try again."
   }
 }

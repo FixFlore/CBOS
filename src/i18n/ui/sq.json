@@ -10,7 +10,9 @@
     "review": "Rishikimi",
     "logout": "Dil",
     "menu": "Menyja",
-    "language": "Gjuha"
+    "language": "Gjuha",
+    "users": "Përdoruesit",
+    "account": "Llogaria ime"
   },
   "roles": {
     "owner": "Pronar",
@@ -23,7 +25,8 @@
     "submit": "Hyr",
     "error_invalid": "Email ose fjalëkalim i pasaktë.",
     "error_rate_limited": "Shumë tentime. Provoni përsëri pas pak minutash.",
-    "error_generic": "Hyrja dështoi. Provoni përsëri."
+    "error_generic": "Hyrja dështoi. Provoni përsëri.",
+    "password_changed": "Fjalëkalimi u ndryshua. Hyni përsëri me fjalëkalimin e ri."
   },
   "home": {
     "greeting": "Mirë se vini",
@@ -121,5 +124,52 @@
     "too_many_pixels": "Shumë piksela",
     "decode_failed": "Nuk mund të lexohet si imazh",
     "read_failed": "Nuk mund të lexohet"
+  },
+  "users": {
+    "title": "Përdoruesit",
+    "subtitle": "Stafi që ka qasje në BertoOS. Përdoruesit nuk fshihen kurrë — çaktivizohen.",
+    "create_title": "Shto përdorues",
+    "name": "Emri",
+    "email": "Email",
+    "role": "Roli",
+    "password": "Fjalëkalimi fillestar",
+    "password_hint": "Të paktën 12 karaktere. Jepjani personit në mënyrë të sigurt; ai mund ta ndryshojë te “Llogaria ime”.",
+    "create_submit": "Shto përdoruesin",
+    "list_title": "Të gjithë përdoruesit",
+    "status": "Statusi",
+    "active": "Aktiv",
+    "inactive": "Joaktiv",
+    "you": "ju",
+    "save_role": "Ruaj rolin",
+    "deactivate": "Çaktivizo",
+    "activate": "Aktivizo",
+    "reset_password": "Fjalëkalim i ri",
+    "reset_submit": "Vendos",
+    "ok_created": "Përdoruesi u shtua.",
+    "ok_updated": "Ndryshimi u ruajt. Seancat e përdoruesit u mbyllën.",
+    "ok_password_reset": "Fjalëkalimi u vendos. Seancat e përdoruesit u mbyllën."
+  },
+  "account": {
+    "title": "Llogaria ime",
+    "subtitle": "Pas ndryshimit të fjalëkalimit, të gjitha seancat tuaja mbyllen dhe duhet të hyni përsëri.",
+    "change_password": "Ndrysho fjalëkalimin",
+    "current_password": "Fjalëkalimi aktual",
+    "new_password": "Fjalëkalimi i ri",
+    "repeat_password": "Përsërit fjalëkalimin e ri",
+    "submit": "Ndrysho fjalëkalimin"
+  },
+  "user_errors": {
+    "invalid": "Të dhëna të pavlefshme. Kontrolloni fushat.",
+    "password_policy": "Fjalëkalimi duhet të ketë 12 deri në 256 karaktere.",
+    "email_taken": "Ky email përdoret tashmë.",
+    "conflict": "Të dhënat u ndryshuan nga dikush tjetër. Rifreskoni faqen.",
+    "last_owner": "Duhet të mbetet të paktën një pronar aktiv.",
+    "self_deactivate": "Nuk mund ta çaktivizoni llogarinë tuaj.",
+    "wrong_current": "Fjalëkalimi aktual është i pasaktë.",
+    "mismatch": "Fjalëkalimet e reja nuk përputhen.",
+    "same_password": "Fjalëkalimi i ri duhet të jetë i ndryshëm nga ai aktual.",
+    "rate_limited": "Shumë tentime. Provoni përsëri pas pak minutash.",
+    "forbidden": "Nuk keni leje për këtë veprim.",
+    "internal": "Diçka shkoi keq. Provoni përsëri."
   }
 }

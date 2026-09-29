@@ -1,4 +1,4 @@
-import { and, count, eq, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { sessions, users, type Role } from "../db/schema";
 
@@ -63,4 +63,9 @@ export function updateUser(
 
 export function deleteSessionsForUser(db: Tx, userId: number): number {
   return db.delete(sessions).where(eq(sessions.userId, userId)).run().changes;
+}
+
+/** All users, active first, then by name. The table is small (showroom staff). */
+export function listAllUsers(db: Tx) {
+  return db.select().from(users).orderBy(desc(users.active), asc(users.name)).all();
 }

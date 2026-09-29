@@ -19,6 +19,9 @@ function navItems(locale: Locale, dict: Dictionary, principal: Principal) {
     ...(can(principal.role, "media.review")
       ? [{ href: `/${locale}/media/review`, label: t(dict, "nav.review") }]
       : []),
+    ...(can(principal.role, "user.manage")
+      ? [{ href: `/${locale}/users`, label: t(dict, "nav.users") }]
+      : []),
   ];
 }
 
@@ -64,10 +67,17 @@ export default async function AppLayout({
 
   const account = (
     <div className="flex flex-col gap-3 border-t border-line pt-4 text-sm">
-      <div>
+      <a
+        href={`/${locale}/account`}
+        aria-current={pathname === `/${locale}/account` ? "page" : undefined}
+        className="-mx-3 block rounded-[var(--radius-card)] px-3 py-2 hover:bg-sand aria-[current=page]:bg-sand"
+        title={t(dict, "nav.account")}
+      >
         <p className="truncate">{principal.name}</p>
-        <p className="eyebrow mt-1">{t(dict, `roles.${principal.role}`)}</p>
-      </div>
+        <p className="eyebrow mt-1">
+          {t(dict, `roles.${principal.role}`)} · {t(dict, "nav.account")}
+        </p>
+      </a>
       <div className="flex items-center justify-between gap-2">
         <a
           href={switchHref}

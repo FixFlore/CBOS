@@ -169,13 +169,22 @@ describe("authentication foundation", () => {
 
   it("never leaves the system without an active owner", async () => {
     const { ownerP, owner } = await seedUsers(env.db, config);
+    // The only owner demoting themselves would leave no owner.
+    expect(() =>
+      changeRole(ctxFor(env.db, config, ownerP), {
+        userId: owner.id,
+        version: owner.version,
+        role: "sales",
+      }),
+    ).toThrow(expect.objectContaining({ details: { reason: "last_owner" } }));
+    // Self-deactivation is refused separately (see users.test.ts).
     expect(() =>
       setUserActive(ctxFor(env.db, config, ownerP), {
         userId: owner.id,
         version: owner.version,
         active: false,
       }),
-    ).toThrow(/active owner/);
+    ).toThrow(expect.objectContaining({ details: { reason: "self_deactivate" } }));
   });
 
   it("allows the first-owner bootstrap only once and enforces the password policy", async () => {
