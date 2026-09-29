@@ -72,7 +72,12 @@
     "mark_reviewed": "Shëno si të rishikuar",
     "archive": "Fshih nga biblioteka",
     "usage": "Statusi i përdorimit",
-    "review_status": "Rishikimi"
+    "review_status": "Rishikimi",
+    "tags": "Etiketat",
+    "tags_hint": "Ndajini me presje, p.sh. divan, sallon, gati për katalog",
+    "tags_none": "Pa etiketa",
+    "download_original": "Shkarko origjinalin",
+    "filter_tags": "Filtro sipas etiketës"
   },
   "usage": {
     "unknown": "E panjohur",
@@ -103,7 +108,19 @@
     "batches": "Indeksimet e fundit",
     "rejections": "Skedarë të refuzuar",
     "none": "Asgjë për momentin.",
-    "batch_line": "{files} skedarë · {new} të rinj · {dups} dublikata të sakta · {near} të ngjashme · {rejected} të refuzuar"
+    "batch_line": "{files} skedarë · {new} të rinj · {dups} dublikata të sakta · {near} të ngjashme · {rejected} të refuzuar",
+    "import_title": "Importo një dosje me imazhe",
+    "import_path": "Shtegu i dosjes në server",
+    "import_path_hint": "P.sh. D:\\Ciao Berto\\Produkts. Origjinalet vetëm lexohen — nuk ndryshohen, nuk zhvendosen dhe nuk fshihen kurrë.",
+    "import_mode": "Mënyra",
+    "mode_reference": "Indekso në vend (rekomandohet)",
+    "mode_copy": "Indekso dhe ruaj një kopje vetëm për lexim",
+    "import_submit": "Fillo importin",
+    "import_running": "Një import po vazhdon — kjo faqe rifreskohet vetë.",
+    "import_started": "Importi filloi. Ecuria shfaqet te “Indeksimet e fundit”.",
+    "import_error_conflict": "Një import tjetër po vazhdon. Prisni derisa të përfundojë.",
+    "import_error_validation": "Dosja nuk u gjet ose nuk mund të importohet.",
+    "import_error_other": "Importi nuk mund të fillonte."
   },
   "errors": {
     "title": "Diçka shkoi keq",

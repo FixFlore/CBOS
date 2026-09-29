@@ -15,6 +15,13 @@
       "when": 1790671314923,
       "tag": "0001_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790686023641,
+      "tag": "0002_media_tags",
+      "breakpoints": true
     }
   ]
 }

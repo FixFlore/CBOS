@@ -123,9 +123,9 @@ Migrations `drizzle/0000_foundation.sql` (generated) and `drizzle/0001_invariant
 listed in `src/server/db/invariants.ts`). Tables: `users`, `sessions`, `login_attempts`,
 `audit_log`, and the media tables `media_ingest_batches`, `media_assets`, `media_sources`,
 `media_ingest_rejections`, `media_renditions`, `media_links` (target types not fixed — registry in
-code, empty until Phase 2), `media_duplicate_candidates`, `media_review_events`.
+code, empty until Phase 2), `media_duplicate_candidates`, `media_review_events`, `media_asset_tags` (migration 0002: free-form lower-case tags, one row per image × tag).
 Not yet created (deferred to the phase that uses them): settings, currencies, units, document_texts,
-media tags, FTS index — and all catalog/pricing/offer/inventory tables (blocked by A1–A3).
+FTS index — and all catalog/pricing/offer/inventory tables (blocked by A1–A3).
 
 Approval state (`not_required | required | pending | approved | rejected`) is **derived** from
 reasons, `offer_events` (`submitted_for_approval` with hash) and `offer_approvals`; not stored as a

@@ -30,6 +30,7 @@ export default defineConfig([
     "drizzle/**",
     "playwright-report/**",
     "test-results/**",
+    "docs/**",
   ]),
   {
     files: ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],

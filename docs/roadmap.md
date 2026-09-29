@@ -33,8 +33,9 @@ Not blocked by product validation — it builds nothing product-specific.
 ## Phase 1.6 — Media library (before product creation) — foundation ✅ (2026-09-29)
 Done: in-place indexing (ADR-027) + optional managed copies, fingerprints, exact/near duplicates,
 metadata extraction, renditions, source tracking, review queue, empty link-target registry.
-Remaining: tags, full-text search (FTS5), ingestion trigger in the UI, skip re-reporting of
-unchanged rejected files, M1/M3 answers for the full library.
+Step 2 ✅ (2026-09-29): "Import folder" in the UI (background, one at a time), tags with
+search/filter, owner-only original download, rejected files reported once.
+Remaining: M1/M3 answers for the full library; FTS5 search only if LIKE search becomes slow.
 Prerequisites: Phase 1, M1, M3 (M2, M6, M7, M8 use their defaults). Not blocked by Phase 1.5,
 because images do not depend on products (ADR-025).
 - Media tables, content-addressed original store, renditions, metadata extraction, fingerprints.

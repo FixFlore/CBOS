@@ -10,9 +10,11 @@ import {
   archiveAsset,
   decideDuplicate,
   markReviewed,
+  setTags,
   setTitle,
   setUsageStatus,
 } from "../usecases/media/review";
+import { startImportInBackground } from "../usecases/media/ingest";
 
 // Thin adapters: parse the form, call the use case (which authorizes and validates), redirect.
 
@@ -73,4 +75,28 @@ export async function decideDuplicateAction(formData: FormData) {
   await run(formData, (ctx) =>
     decideDuplicate(ctx, { candidateId, decision: formData.get("decision") }),
   );
+}
+
+export async function setTagsAction(formData: FormData) {
+  const { assetId } = common(formData);
+  const tags = String(formData.get("tags") ?? "").split(",");
+  await run(formData, (ctx) => setTags(ctx, { assetId, tags }));
+}
+
+/** Starts a folder import in the background; the review page shows its progress. */
+export async function startImportAction(formData: FormData) {
+  const { locale } = common(formData);
+  const ctx = await getRequestContext();
+  let result = "ok=import_started";
+  try {
+    await startImportInBackground(ctx, {
+      rootPath: String(formData.get("rootPath") ?? "").trim(),
+      mode: formData.get("mode") === "copy" ? "copy" : "reference",
+    });
+  } catch (e) {
+    if (!isAppError(e)) logger.error("import start failed", { requestId: ctx.requestId, error: e });
+    result = `error=${isAppError(e) ? e.code : "internal"}`;
+  }
+  revalidatePath(`/${locale}/media`, "layout");
+  redirect(`/${locale}/media/review?${result}`);
 }

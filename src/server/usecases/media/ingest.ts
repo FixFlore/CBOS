@@ -12,7 +12,7 @@ import {
   sniffFormat,
   type RejectionReason,
 } from "../../domain/media/formats";
-import { ValidationError } from "../../errors";
+import { ConflictError, ValidationError } from "../../errors";
 import { logger } from "../../logger";
 import {
   computeDhash,
@@ -37,6 +37,7 @@ import {
   findAssetBySha,
   findPresentSourceByPath,
   findSource,
+  hasRejection,
   insertAsset,
   insertBatch,
   insertDuplicateCandidate,
@@ -85,22 +86,68 @@ function emptyCounters(): Counters {
   };
 }
 
+// ponytail: in-process guard — one import at a time per server process. A CLI import running in a
+// separate process at the same time is not detected; add a DB lease if that ever matters.
+let importRunning = false;
+
+export function isImportRunning(): boolean {
+  return importRunning;
+}
+
+type Job = { ctx: Context; actorId: number; root: string; mode: "reference" | "copy" };
+
+/** Authorizes, validates and claims the import slot. Throws before any work starts. */
+async function prepareImport(ctx: Context, raw: unknown): Promise<Job> {
+  const actor = authorize(ctx, "media.ingest");
+  const parsed = input.safeParse(raw);
+  if (!parsed.success) throw new ValidationError("Invalid ingestion input");
+  if (importRunning) throw new ConflictError("An import is already running");
+  importRunning = true; // claimed synchronously, before the first await
+  try {
+    const root = path.resolve(parsed.data.rootPath);
+    const stat = await fs.promises.stat(root).catch(() => null);
+    if (!stat?.isDirectory()) throw new ValidationError("Folder not found or not a directory");
+    if (isInside(root, ctx.config.dataDir))
+      throw new ValidationError("Cannot ingest BertoOS's own data directory");
+    return { ctx, actorId: actor.userId, root, mode: parsed.data.mode };
+  } catch (e) {
+    importRunning = false;
+    throw e;
+  }
+}
+
 export async function ingestFolder(
   ctx: Context,
   raw: unknown,
   opts: { onProgress?: (c: Counters) => void } = {},
 ): Promise<IngestSummary> {
-  const actor = authorize(ctx, "media.ingest");
-  const parsed = input.safeParse(raw);
-  if (!parsed.success) throw new ValidationError("Invalid ingestion input");
-  const root = path.resolve(parsed.data.rootPath);
-  const mode = parsed.data.mode;
+  const job = await prepareImport(ctx, raw);
+  try {
+    return await runImport(job, opts);
+  } finally {
+    importRunning = false;
+  }
+}
 
-  const stat = await fs.promises.stat(root).catch(() => null);
-  if (!stat?.isDirectory()) throw new ValidationError("Folder not found or not a directory");
-  if (isInside(root, ctx.config.dataDir))
-    throw new ValidationError("Cannot ingest BertoOS's own data directory");
+/**
+ * For the web UI: validates synchronously (errors reach the user), then runs the import in the
+ * background of the server process. Progress is visible through the batch record.
+ */
+export async function startImportInBackground(ctx: Context, raw: unknown): Promise<void> {
+  const job = await prepareImport(ctx, raw);
+  void runImport(job, {})
+    .catch((e) => logger.error("background import failed", { error: e }))
+    .finally(() => {
+      importRunning = false;
+    });
+}
 
+async function runImport(
+  job: Job,
+  opts: { onProgress?: (c: Counters) => void },
+): Promise<IngestSummary> {
+  const { ctx, root, mode } = job;
+  const actor = { userId: job.actorId };
   const { db, config } = ctx;
   const dirs = mediaDirs(config.dataDir);
   const limits = config.media;
@@ -121,6 +168,8 @@ export async function ingestFolder(
 
   const reject = (file: ScannedFile, reason: RejectionReason, detail?: string) => {
     c.rejected++;
+    // Report each rejected file once; re-scans do not list it again.
+    if (hasRejection(db, file.absPath, reason)) return;
     insertRejection(db, {
       batchId: batch.id,
       sourcePath: file.absPath,

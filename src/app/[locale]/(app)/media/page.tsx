@@ -2,7 +2,7 @@ import { AssetThumb } from "@/components/ui/asset-thumb";
 import { Badge, Button, EmptyState, PageHeader, inputClass } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { requirePrincipal } from "@/server/auth/request-context";
-import { listLibrary } from "@/server/usecases/media/library";
+import { listLibrary, listTags } from "@/server/usecases/media/library";
 
 const usageTone = {
   unknown: "neutral",
@@ -26,7 +26,9 @@ export default async function MediaLibraryPage({
   const reviewStatus = sp.review === "new" || sp.review === "reviewed" ? sp.review : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
   const q = sp.q?.slice(0, 120) ?? "";
-  const lib = listLibrary(ctx, { reviewStatus, q: q || undefined, page });
+  const tag = sp.tag?.slice(0, 40).toLowerCase() || undefined;
+  const lib = listLibrary(ctx, { reviewStatus, q: q || undefined, tag, page });
+  const tags = listTags(ctx);
   const pages = Math.max(1, Math.ceil(lib.total / lib.pageSize));
 
   const hrefWith = (over: Record<string, string | number | undefined>) => {
@@ -34,6 +36,7 @@ export default async function MediaLibraryPage({
     const merged = {
       review: reviewStatus,
       q: q || undefined,
+      tag,
       page: undefined as number | undefined,
       ...over,
     };
@@ -67,6 +70,7 @@ export default async function MediaLibraryPage({
         </nav>
         <form method="get" className="flex gap-2">
           {reviewStatus && <input type="hidden" name="review" value={reviewStatus} />}
+          {tag && <input type="hidden" name="tag" value={tag} />}
           <input
             name="q"
             defaultValue={q}
@@ -79,6 +83,22 @@ export default async function MediaLibraryPage({
           </Button>
         </form>
       </div>
+
+      {tags.length > 0 && (
+        <nav aria-label={t(dict, "media.filter_tags")} className="-mt-4 mb-8 flex flex-wrap gap-2">
+          {tags.map((x) => (
+            <a
+              key={x.tag}
+              href={hrefWith({ tag: tag === x.tag ? undefined : x.tag })}
+              aria-current={tag === x.tag ? "true" : undefined}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-sand px-3 text-xs text-stone hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-ivory"
+            >
+              {x.tag}
+              <span className="opacity-60">{x.n}</span>
+            </a>
+          ))}
+        </nav>
+      )}
 
       {lib.items.length === 0 ? (
         <EmptyState

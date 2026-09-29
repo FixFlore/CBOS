@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { can, authorize } from "../../auth/permissions";
@@ -8,7 +9,7 @@ import {
   type RenditionKind,
   type UsageStatus,
 } from "../../db/schema";
-import { NotFoundError, ValidationError } from "../../errors";
+import { ConflictError, NotFoundError, ValidationError } from "../../errors";
 import { withoutLocation } from "../../media/analyze";
 import { mediaDirs } from "../../media/files";
 import {
@@ -21,9 +22,11 @@ import {
   listLinksForAsset,
   listProblemSources,
   listRecentBatches,
-  listRejectionsForBatches,
+  listRecentRejections,
   listReviewEvents,
   listSourcesForAsset,
+  tagCounts,
+  tagsForAsset,
   type AssetRow,
 } from "../../repositories/media";
 
@@ -69,6 +72,7 @@ const listInput = z.object({
   reviewStatus: z.enum(["new", "reviewed"]).optional(),
   usageStatus: z.enum(USAGE_STATUSES).optional(),
   q: z.string().trim().max(120).optional(),
+  tag: z.string().trim().toLowerCase().max(40).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(96).default(48),
 });
@@ -87,6 +91,7 @@ export function listLibrary(ctx: Context, raw: unknown = {}) {
     excludeUsage: isOwner ? [] : HIDDEN_FROM_SALES,
     includeArchived: false,
     fileNameLike: f.q || undefined,
+    tag: f.tag || undefined,
     limit: f.pageSize,
     offset: (f.page - 1) * f.pageSize,
   });
@@ -117,6 +122,7 @@ export function getAssetDetail(ctx: Context, assetId: number) {
     colorSpace: a.colorSpace,
     hasAlpha: a.hasAlpha,
     capturedAt: a.capturedAt,
+    tags: tagsForAsset(ctx.db, a.id),
     metadata: showLocation ? metadata : withoutLocation(metadata),
     hasLocation: showLocation ? a.hasLocation : undefined,
     storageMode: isOwner ? a.storageMode : undefined,
@@ -196,11 +202,7 @@ export function getReviewQueue(ctx: Context) {
       nearDuplicateCandidates: b.nearDuplicateCandidates,
       rejected: b.rejected,
     })),
-    rejections: listRejectionsForBatches(
-      ctx.db,
-      batches.map((b) => b.id),
-      20,
-    ).map((r) => ({
+    rejections: listRecentRejections(ctx.db, 20).map((r) => ({
       id: r.id,
       path: r.sourcePath,
       reason: r.reason,
@@ -227,4 +229,40 @@ export function getRenditionFile(ctx: Context, assetId: number, kind: string) {
     mime: "image/webp",
     byteSize: r.byteSize,
   };
+}
+
+/** Tag chips for the library filter (only counting assets the principal may see). */
+export function listTags(ctx: Context) {
+  const principal = authorize(ctx, "media.read");
+  return tagCounts(ctx.db, principal.role === "owner" ? [] : HIDDEN_FROM_SALES, 40);
+}
+
+/**
+ * Owner-only download of the ORIGINAL file (never altered). Managed originals come from the
+ * write-once store; referenced ones from the first present source, refused if the file on disk no
+ * longer matches what was indexed (size/mtime) — re-scan first.
+ */
+export function getOriginalFile(ctx: Context, assetId: number) {
+  authorize(ctx, "media.original.download");
+  const a = findAssetById(ctx.db, assetId);
+  if (!a) throw new NotFoundError();
+  const ext = a.format === "png" ? "png" : "jpg";
+  const sources = listSourcesForAsset(ctx.db, a.id);
+  const niceName = sources[0]?.fileName ?? `${a.sha256.slice(0, 12)}.${ext}`;
+  if (a.storageMode === "managed" && a.managedPath) {
+    const abs = path.join(
+      /*turbopackIgnore: true*/ mediaDirs(ctx.config.dataDir).originals,
+      a.managedPath,
+    );
+    if (!fs.existsSync(abs) || fs.statSync(abs).size !== a.byteSize) throw new NotFoundError();
+    return { absPath: abs, fileName: niceName, mime: a.mime, byteSize: a.byteSize };
+  }
+  const src = sources.find((s) => s.status === "present");
+  if (!src) throw new NotFoundError("Original file is not available");
+  const st = fs.statSync(src.sourcePath, { throwIfNoEntry: false });
+  if (!st) throw new NotFoundError("Original file is not available");
+  if (st.size !== src.sizeBytes || Math.floor(st.mtimeMs) !== src.mtimeMs) {
+    throw new ConflictError("The file changed on disk since it was indexed — re-scan the folder");
+  }
+  return { absPath: src.sourcePath, fileName: src.fileName, mime: a.mime, byteSize: a.byteSize };
 }

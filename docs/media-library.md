@@ -98,3 +98,13 @@ Optional AI-generated tags/descriptions only if ADR-026 is accepted.
   therefore needs a local tool or another provider — which ADR-001/019 currently forbid (M4).
 - Sending images to any AI service is data leaving the machine: owner opt-in per ADR; client photos
   and images with location data excluded by default (M5, M7).
+
+## Implemented (2026-09-29)
+
+- Import: `npm run media:ingest` (CLI) or **Rishikimi → Importo një dosje** (owner). Web imports
+  run in the background, one at a time per server; the review page refreshes while running.
+- Rejected files are listed once, not again on every re-scan.
+- Tags: free text, lower-case, max 20 per image, set by reviewers; clickable filter chips.
+- Search matches file names, folder names, titles and tags (LIKE; FTS5 later if needed).
+- Original download: owner only, served untouched as an attachment; refused if the file on disk
+  changed since indexing (re-scan first).

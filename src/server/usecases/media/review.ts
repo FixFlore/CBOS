@@ -9,6 +9,7 @@ import {
   findAssetById,
   findCandidate,
   insertReviewEvent,
+  replaceTags,
   updateAssetReviewFields,
 } from "../../repositories/media";
 import { recordAudit } from "../audit";
@@ -131,5 +132,47 @@ export function decideDuplicate(ctx: Context, raw: unknown) {
       changes: { decision: input.decision },
     });
     return { id: cand.id, decision: input.decision };
+  });
+}
+
+const tagSchema = z
+  .string()
+  .transform((t) => t.trim().toLowerCase().replace(/\s+/g, " "))
+  .pipe(z.string().min(1).max(40));
+
+/** Replace an asset's tags (free text, comma-separated in the UI; max 20). */
+export function setTags(ctx: Context, raw: unknown) {
+  const actor = authorize(ctx, "media.review");
+  const input = parse(
+    z.object({
+      assetId: z.number().int().positive(),
+      tags: z.array(z.string()).max(40),
+    }),
+    raw,
+  );
+  const tags = [...new Set(input.tags.filter((t) => t.trim()).map((t) => parse(tagSchema, t)))];
+  if (tags.length > 20) throw new ValidationError("At most 20 tags per image");
+  return ctx.db.transaction((tx) => {
+    if (!findAssetById(tx, input.assetId)) throw new NotFoundError();
+    const now = nowIso();
+    const change = replaceTags(tx, input.assetId, tags, actor.userId, now);
+    if (change.added.length || change.removed.length) {
+      insertReviewEvent(tx, {
+        assetId: input.assetId,
+        candidateId: null,
+        event: "tags_set",
+        userId: actor.userId,
+        data: change,
+        now,
+      });
+      recordAudit(tx, {
+        userId: actor.userId,
+        action: "media.tags_set",
+        entity: "media_asset",
+        entityId: input.assetId,
+        changes: change,
+      });
+    }
+    return { assetId: input.assetId, tags: tags.sort() };
   });
 }

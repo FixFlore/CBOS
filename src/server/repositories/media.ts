@@ -2,6 +2,7 @@ import { and, count, desc, eq, inArray, isNull, lt, ne, or, sql, type SQL } from
 import type { Db } from "../db/client";
 import {
   mediaAssets,
+  mediaAssetTags,
   mediaDuplicateCandidates,
   mediaIngestBatches,
   mediaIngestRejections,
@@ -85,12 +86,23 @@ export function insertRejection(
     .run();
 }
 
-export function listRejectionsForBatches(db: Tx, batchIds: number[], limit: number) {
-  if (!batchIds.length) return [];
+export function hasRejection(db: Tx, sourcePath: string, reason: string): boolean {
+  return !!db
+    .select({ id: mediaIngestRejections.id })
+    .from(mediaIngestRejections)
+    .where(
+      and(
+        eq(mediaIngestRejections.sourcePath, sourcePath),
+        eq(mediaIngestRejections.reason, reason),
+      ),
+    )
+    .get();
+}
+
+export function listRecentRejections(db: Tx, limit: number) {
   return db
     .select()
     .from(mediaIngestRejections)
-    .where(inArray(mediaIngestRejections.batchId, batchIds))
     .orderBy(desc(mediaIngestRejections.id))
     .limit(limit)
     .all();
@@ -291,6 +303,7 @@ export type AssetFilter = {
   excludeUsage?: UsageStatus[];
   includeArchived: boolean;
   fileNameLike?: string;
+  tag?: string;
   limit: number;
   offset: number;
 };
@@ -303,9 +316,20 @@ function assetWhere(f: AssetFilter): SQL | undefined {
   for (const u of f.excludeUsage ?? []) conds.push(ne(mediaAssets.usageStatus, u));
   if (f.fileNameLike) {
     const escaped = f.fileNameLike.replace(/[\\%_]/g, (c) => `\\${c}`);
+    const like = "%" + escaped + "%";
+    // ponytail: LIKE scan over names, folders, titles and tags — fine for tens of thousands of
+    // images; switch to an FTS5 index if search gets slow on the full library.
     conds.push(
-      sql`EXISTS (SELECT 1 FROM media_sources s WHERE s.asset_id = ${mediaAssets.id}
-        AND (s.file_name LIKE ${"%" + escaped + "%"} ESCAPE '\\' OR s.folder_hint LIKE ${"%" + escaped + "%"} ESCAPE '\\'))`,
+      sql`(${mediaAssets.title} LIKE ${like} ESCAPE '\\'
+        OR EXISTS (SELECT 1 FROM media_sources s WHERE s.asset_id = ${mediaAssets.id}
+          AND (s.file_name LIKE ${like} ESCAPE '\\' OR s.folder_hint LIKE ${like} ESCAPE '\\'))
+        OR EXISTS (SELECT 1 FROM media_asset_tags t WHERE t.asset_id = ${mediaAssets.id}
+          AND t.tag LIKE ${like.toLowerCase()} ESCAPE '\\'))`,
+    );
+  }
+  if (f.tag) {
+    conds.push(
+      sql`EXISTS (SELECT 1 FROM media_asset_tags t WHERE t.asset_id = ${mediaAssets.id} AND t.tag = ${f.tag})`,
     );
   }
   return conds.length ? and(...conds) : undefined;
@@ -430,4 +454,55 @@ export function listLinksForAsset(db: Tx, assetId: number) {
 
 export function insertLink(db: Tx, v: typeof mediaLinks.$inferInsert) {
   return db.insert(mediaLinks).values(v).returning().get();
+}
+
+// ---- tags ----------------------------------------------------------------------------------
+
+export function tagsForAsset(db: Tx, assetId: number): string[] {
+  return db
+    .select({ tag: mediaAssetTags.tag })
+    .from(mediaAssetTags)
+    .where(eq(mediaAssetTags.assetId, assetId))
+    .orderBy(mediaAssetTags.tag)
+    .all()
+    .map((r) => r.tag);
+}
+
+/** Replaces an asset's tag set. Returns what was added and removed. */
+export function replaceTags(
+  db: Pick<Db, "select" | "insert" | "update" | "delete">,
+  assetId: number,
+  tags: string[],
+  userId: number,
+  now: string,
+) {
+  const current = new Set(tagsForAsset(db, assetId));
+  const wanted = new Set(tags);
+  const removed = [...current].filter((t) => !wanted.has(t));
+  const added = [...wanted].filter((t) => !current.has(t));
+  for (const t of removed) {
+    db.delete(mediaAssetTags)
+      .where(and(eq(mediaAssetTags.assetId, assetId), eq(mediaAssetTags.tag, t)))
+      .run();
+  }
+  for (const t of added) {
+    db.insert(mediaAssetTags).values({ assetId, tag: t, addedBy: userId, createdAt: now }).run();
+  }
+  return { added, removed };
+}
+
+/** Tags with how many visible assets carry them (for filter chips). */
+export function tagCounts(db: Pick<Db, "all">, excludeUsage: UsageStatus[], limit: number) {
+  const hidden = excludeUsage.length
+    ? sql` AND a.usage_status NOT IN (${sql.join(
+        excludeUsage.map((u) => sql`${u}`),
+        sql`, `,
+      )})`
+    : sql``;
+  return db.all<{ tag: string; n: number }>(
+    sql`SELECT t.tag AS tag, count(*) AS n FROM media_asset_tags t
+        JOIN media_assets a ON a.id = t.asset_id
+        WHERE a.archived_at IS NULL${hidden}
+        GROUP BY t.tag ORDER BY n DESC, t.tag LIMIT ${limit}`,
+  );
 }

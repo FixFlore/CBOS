@@ -72,7 +72,12 @@
     "mark_reviewed": "Mark as reviewed",
     "archive": "Hide from library",
     "usage": "Usage status",
-    "review_status": "Review"
+    "review_status": "Review",
+    "tags": "Tags",
+    "tags_hint": "Separate with commas, e.g. sofa, living room, catalog-ready",
+    "tags_none": "No tags",
+    "download_original": "Download original",
+    "filter_tags": "Filter by tag"
   },
   "usage": {
     "unknown": "Unknown",
@@ -103,7 +108,19 @@
     "batches": "Recent indexing runs",
     "rejections": "Rejected files",
     "none": "Nothing right now.",
-    "batch_line": "{files} files · {new} new · {dups} exact duplicates · {near} similar · {rejected} rejected"
+    "batch_line": "{files} files · {new} new · {dups} exact duplicates · {near} similar · {rejected} rejected",
+    "import_title": "Import an image folder",
+    "import_path": "Folder path on the server",
+    "import_path_hint": "E.g. D:\\Ciao Berto\\Produkts. Originals are only read — never changed, moved or deleted.",
+    "import_mode": "Mode",
+    "mode_reference": "Index in place (recommended)",
+    "mode_copy": "Index and keep a read-only copy",
+    "import_submit": "Start import",
+    "import_running": "An import is running — this page refreshes itself.",
+    "import_started": "Import started. Progress appears under “Recent indexing runs”.",
+    "import_error_conflict": "Another import is already running. Wait until it finishes.",
+    "import_error_validation": "The folder was not found or cannot be imported.",
+    "import_error_other": "The import could not start."
   },
   "errors": {
     "title": "Something went wrong",

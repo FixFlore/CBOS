@@ -12,6 +12,7 @@ import { formatBytes, getDictionary, isLocale, t, type Locale } from "@/lib/shar
 import {
   archiveAssetAction,
   markReviewedAction,
+  setTagsAction,
   setTitleAction,
   setUsageStatusAction,
 } from "@/server/actions/media";
@@ -141,6 +142,50 @@ export default async function AssetPage({
               <dt className="text-stone">{t(dict, "media.usage")}</dt>
               <dd>{t(dict, `usage.${asset.usageStatus}`)}</dd>
             </dl>
+            {can(principal.role, "media.original.download") && (
+              <a
+                href={`/api/media/${asset.id}/original`}
+                download
+                className="mt-4 inline-flex min-h-11 items-center rounded-[var(--radius-card)] border border-line px-4 text-sm hover:border-bronze hover:text-bronze-dark"
+              >
+                {t(dict, "media.download_original")}
+              </a>
+            )}
+          </Card>
+
+          <Card>
+            <SectionTitle>{t(dict, "media.tags")}</SectionTitle>
+            {asset.tags.length === 0 ? (
+              <p className="mb-3 text-sm text-stone">{t(dict, "media.tags_none")}</p>
+            ) : (
+              <ul className="mb-3 flex flex-wrap gap-2">
+                {asset.tags.map((tag) => (
+                  <li key={tag}>
+                    <a
+                      href={`/${locale}/media?tag=${encodeURIComponent(tag)}`}
+                      className="inline-flex min-h-8 items-center rounded-full bg-sand px-3 text-xs text-ink hover:bg-bronze/20"
+                    >
+                      {tag}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canReview && (
+              <form action={setTagsAction} className="flex gap-2">
+                {hidden}
+                <input
+                  name="tags"
+                  defaultValue={asset.tags.join(", ")}
+                  placeholder={t(dict, "media.tags_hint")}
+                  aria-label={t(dict, "media.tags")}
+                  className={`${inputClass} flex-1`}
+                />
+                <Button type="submit" variant="secondary">
+                  {t(dict, "media.save")}
+                </Button>
+              </form>
+            )}
           </Card>
 
           {canReview && (

@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -263,4 +264,27 @@ export const mediaReviewEvents = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (t) => [index("media_review_events_asset_idx").on(t.assetId)],
+);
+
+// Free-form tags set by reviewers (lower-case, trimmed). One row per asset × tag.
+export const mediaAssetTags = sqliteTable(
+  "media_asset_tags",
+  {
+    assetId: integer("asset_id")
+      .notNull()
+      .references(() => mediaAssets.id, { onDelete: "restrict" }),
+    tag: text("tag").notNull(),
+    addedBy: integer("added_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.assetId, t.tag] }),
+    check(
+      "media_asset_tags_tag_check",
+      sql`${t.tag} = lower(trim(${t.tag})) AND length(${t.tag}) BETWEEN 1 AND 40`,
+    ),
+    index("media_asset_tags_tag_idx").on(t.tag),
+  ],
 );

@@ -1,26 +1,99 @@
 import { notFound } from "next/navigation";
 import { AssetThumb } from "@/components/ui/asset-thumb";
-import { Badge, Button, Card, PageHeader, SectionTitle, Stat } from "@/components/ui/primitives";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  PageHeader,
+  SectionTitle,
+  Stat,
+  inputClass,
+} from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Locale, type MessageKey } from "@/lib/shared/i18n";
-import { decideDuplicateAction } from "@/server/actions/media";
+import { decideDuplicateAction, startImportAction } from "@/server/actions/media";
 import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { getReviewQueue } from "@/server/usecases/media/library";
 
 const DECISIONS = ["same", "keep_both", "prefer_a", "prefer_b"] as const;
 
-export default async function ReviewPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function ReviewPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
+}) {
   const { locale: raw } = await params;
+  const { ok, error } = await searchParams;
   const locale: Locale = isLocale(raw) ? raw : "sq";
   const { ctx, principal } = await requirePrincipal(locale);
   if (!can(principal.role, "media.review")) notFound();
   const dict = getDictionary(locale);
   const q = getReviewQueue(ctx);
   const returnTo = `/${locale}/media/review`;
+  const importRunning = q.batches.some((b) => b.status === "running");
+  const errorKey: MessageKey | null = !error
+    ? null
+    : error === "conflict"
+      ? "review.import_error_conflict"
+      : error === "validation"
+        ? "review.import_error_validation"
+        : "review.import_error_other";
 
   return (
     <>
       <PageHeader title={t(dict, "review.title")} subtitle={t(dict, "review.subtitle")} />
+      {importRunning && <AutoRefresh />}
+      {ok === "import_started" && !importRunning && (
+        <p
+          role="status"
+          className="mb-6 rounded-[var(--radius-card)] bg-moss/10 px-4 py-3 text-sm text-moss"
+        >
+          {t(dict, "review.import_started")}
+        </p>
+      )}
+      {errorKey && (
+        <p
+          role="alert"
+          className="mb-6 rounded-[var(--radius-card)] border border-rust/30 bg-rust/10 px-4 py-3 text-sm text-rust"
+        >
+          {t(dict, errorKey)}
+        </p>
+      )}
+
+      {can(principal.role, "media.ingest") && (
+        <Card className="mb-10">
+          <SectionTitle>{t(dict, "review.import_title")}</SectionTitle>
+          {importRunning ? (
+            <p role="status" className="text-sm text-bronze-dark">
+              {t(dict, "review.import_running")}
+            </p>
+          ) : (
+            <form
+              action={startImportAction}
+              className="flex flex-col gap-4 lg:flex-row lg:items-end"
+            >
+              <input type="hidden" name="locale" value={locale} />
+              <div className="flex-1">
+                <Field label={t(dict, "review.import_path")}>
+                  <input name="rootPath" required maxLength={500} className={inputClass} />
+                </Field>
+              </div>
+              <Field label={t(dict, "review.import_mode")}>
+                <select name="mode" defaultValue="reference" className={inputClass}>
+                  <option value="reference">{t(dict, "review.mode_reference")}</option>
+                  <option value="copy">{t(dict, "review.mode_copy")}</option>
+                </select>
+              </Field>
+              <Button type="submit">{t(dict, "review.import_submit")}</Button>
+            </form>
+          )}
+          <p className="mt-3 text-xs text-stone">{t(dict, "review.import_path_hint")}</p>
+        </Card>
+      )}
       <div className="mb-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={t(dict, "home.new_for_review")} value={q.counts.newForReview} />
         <Stat label={t(dict, "home.pending_duplicates")} value={q.counts.pendingDuplicates} />
