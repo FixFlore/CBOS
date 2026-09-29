@@ -1,6 +1,6 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mediaAssets } from "@/server/db/schema";
+import { mediaAssets, mediaSources } from "@/server/db/schema";
 import { nameOf, slugOf } from "@/server/prototype/catalog-data";
 import { ingestFolder } from "@/server/usecases/media/ingest";
 import { setUsageStatus } from "@/server/usecases/media/review";
@@ -80,6 +80,36 @@ describe("prototype catalog (photo folders + verified facts)", () => {
     expect(listCatalogCategory(owner(), "sofa").products).toHaveLength(2);
     expect(() => listCatalogCategories(ctxFor(env.db, config, null))).toThrow(
       expect.objectContaining({ code: "unauthenticated" }),
+    );
+  });
+
+  it("uses showroom folders for 360° views only, in the configured frame order", async () => {
+    const lib = path.join(env.dir, "Produkts");
+    const frames = ["IMG_6885.JPG", "IMG_6892.JPG", "IMG_6891.JPG"];
+    for (const [i, f] of frames.entries())
+      await makeJpeg(path.join(lib, "Sofa", "Astana", f), { seed: 40 + i });
+    await ingestFolder(owner(), { rootPath: lib });
+
+    const sofas = listCatalogCategory(owner(), "sofa").products;
+    expect(sofas.map((p) => [p.slug, p.photos])).toEqual([
+      ["astana-sofa", 2], // gallery photos only, no separate "astana" product
+      ["zeta-sofa", 1],
+    ]);
+    expect(sofas[0]).toMatchObject({ setPriceEur: 3180, set: "4+3+1", priceEur: null });
+
+    const p = getCatalogProduct(owner(), "sofa", "astana-sofa");
+    expect(p.photoIds).toHaveLength(2);
+    expect(p.spins.map((s) => [s.label.en, s.frameIds.length])).toEqual([["Armchair", 3]]);
+    const byName = new Map(
+      env.db
+        .select()
+        .from(mediaSources)
+        .all()
+        .map((s) => [s.fileName, s.assetId]),
+    );
+    expect(p.spins[0]!.frameIds).toEqual(frames.map((f) => byName.get(f)));
+    expect(() => getCatalogProduct(owner(), "sofa", "astana")).toThrow(
+      expect.objectContaining({ code: "not_found" }),
     );
   });
 

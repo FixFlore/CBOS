@@ -50,6 +50,10 @@ options, details, related products). Read-only, built from photo folders plus a 
 fact list (`src/server/prototype/catalog-data.ts`); unknown data shows "awaiting data"; every page
 carries a PROTOTYPE banner; "Add to offer" is disabled. **No catalog tables.** It is replaced by
 real Phase 2 data once the Phase 1.5 gate closes.
+Extended 2026-09-29: CB2-style configurator (size, material with fabric/leather swatches, summary,
+sticky "add to offer"), dimension sketches, 360° views from showroom photos (owner cut-outs allow a
+colour preview), set price from showroom price tags. Swatches marked TEST are placeholders until the
+real fabric photos arrive.
 
 ## Phase 1.5 — Product model validation (gate before any catalog schema) ⏳
 Required before Phase 2. Can run in parallel with Phase 1. **No catalog/pricing schema, migration

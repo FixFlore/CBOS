@@ -1,92 +1,369 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
-import { DimensionSketch, type Sketch } from "./dimension-sketch";
+import { useSelection } from "./selection-context";
+import { Swatch } from "./swatch";
+import type { PanelUpholstery, PanelVariant } from "./types";
 
-export type PanelVariant = {
-  label: string;
-  code: string | null;
-  price: string | null; // already formatted
-  dims: { label: string; value: string }[]; // already formatted, may be empty
-  dimsNote: string | null;
-  sketch: Sketch | null; // sofas/armchairs with printed sizes
-  sketchLabel: string; // accessible description of the sketch
-};
+const SWATCHES_FIRST = 12; // CB2 shows a first batch, then "Load 12 more"
 
 type Labels = {
   code: string;
-  stepVariant: string;
-  dimensions: string;
-  dimsAwaiting: string;
+  stepSize: string;
+  stepMaterial: string;
+  stepOther: string;
+  otherPricesUnknown: string;
+  options: string; // "{n} opsione"
+  fabric: string;
+  leather: string;
+  fabricPrice: string;
+  leatherPrice: string;
+  testNote: string;
+  testBadge: string;
+  loadMore: string; // "Shfaq edhe {n}"
+  summary: string;
+  change: string;
   priceAwaiting: string;
   vatNote: string;
-  sketchNote: string;
+  quantity: string;
+  decrease: string;
+  increase: string;
+  addToOffer: string;
+  addToOfferSoon: string;
 };
 
-/** Variant picker: choosing a variant updates code, price and dimensions (like CB2 "Step 1"). */
-export function ProductPanel({ variants, labels }: { variants: PanelVariant[]; labels: Labels }) {
-  const [i, setI] = useState(0);
-  const v = variants[i];
+/** One numbered, collapsible step (CB2: "1. Size  104" Sofa   2 options  —"). */
+function Step({
+  id,
+  n,
+  title,
+  summary,
+  count,
+  children,
+}: {
+  id: string;
+  n: number;
+  title: string;
+  summary: string;
+  count: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <p className="text-sm text-stone">
+    <details id={id} open className="group scroll-mt-6 border-t border-line py-4">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <span className="font-medium">
+          {n}. {title}
+        </span>
+        <span className="flex-1 truncate text-sm">{summary}</span>
+        <span className="text-sm text-stone">{count}</span>
+        <span aria-hidden className="w-5 text-center text-lg leading-none">
+          <span className="group-open:hidden">+</span>
+          <span className="hidden group-open:inline">—</span>
+        </span>
+      </summary>
+      <div className="pt-3">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * CB2-style configurator for the showroom: price, 1. size, 2. material (fabric/leather swatches),
+ * further options, selection summary and a sticky "quantity · price · add to offer" bar.
+ */
+export function ProductPanel({
+  variants,
+  upholstery,
+  otherOptions,
+  setPrice,
+  labels,
+}: {
+  variants: PanelVariant[];
+  upholstery: PanelUpholstery[];
+  otherOptions: { group: string; values: string[] }[];
+  // Whole-set tag price with the price of each piece (null = not known yet).
+  setPrice: {
+    label: string;
+    totalLabel: string;
+    price: string;
+    note: string;
+    awaiting: string;
+    pieces: { label: string; price: string | null }[];
+  } | null;
+  labels: Labels;
+}) {
+  const { variant: i, setVariant, upholstery: u, setUpholstery } = useSelection();
+  const [kind, setKind] = useState<"fabric" | "leather">("fabric");
+  const [showAll, setShowAll] = useState(false);
+  const [qty, setQty] = useState(1);
+  const v = variants[i];
+  const chosen = upholstery[u];
+  const ofKind = upholstery.filter((x) => x.kind === kind);
+  const shown = showAll ? ofKind : ofKind.slice(0, SWATCHES_FIRST);
+  const count = (n: number) => labels.options.replace("{n}", String(n));
+  let step = 0;
+
+  return (
+    <div className="flex flex-col">
+      {/* Price (CB2: sale price line) and code (CB2: SKU line). */}
+      <div className="pb-4">
+        {setPrice ? (
+          <>
+            <p className="font-[family-name:var(--font-sans)] text-2xl">
+              {setPrice.price}{" "}
+              <span className="align-middle text-xs text-stone">{setPrice.totalLabel}</span>
+            </p>
+            <p className="mt-1 text-xs text-stone">{setPrice.note}</p>
+            <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+              {setPrice.pieces.map((p) => (
+                <div key={p.label} className="contents">
+                  <dt>{p.label}</dt>
+                  <dd className={p.price ? "text-right" : "text-right text-xs text-stone"}>
+                    {p.price ?? setPrice.awaiting}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        ) : (
+          <>
+            <p className="font-[family-name:var(--font-sans)] text-2xl">
+              {v?.price ?? <span className="text-base text-stone">{labels.priceAwaiting}</span>}
+            </p>
+            {v?.price && <p className="mt-1 text-xs text-stone">{labels.vatNote}</p>}
+          </>
+        )}
+        <p className="mt-3 text-sm text-stone">
           {labels.code}: <span className="text-ink">{v?.code ?? "—"}</span>
         </p>
-        <p className="mt-3 font-[family-name:var(--font-sans)] text-2xl">
-          {v?.price ?? <span className="text-base text-stone">{labels.priceAwaiting}</span>}
-        </p>
-        {v?.price && <p className="mt-1 text-xs text-stone">{labels.vatNote}</p>}
       </div>
 
       {variants.length > 1 && (
-        <fieldset>
-          <legend className="eyebrow mb-3">{labels.stepVariant}</legend>
-          <div className="flex flex-wrap gap-2">
+        <Step
+          id="step-size"
+          n={++step}
+          title={labels.stepSize}
+          summary={v?.label ?? ""}
+          count={count(variants.length)}
+        >
+          <div className="grid grid-cols-2 gap-2">
             {variants.map((x, n) => (
               <button
                 key={n}
                 type="button"
-                onClick={() => setI(n)}
+                onClick={() => setVariant(n)}
                 aria-pressed={n === i}
                 className={cx(
-                  "min-h-11 border px-4 text-sm transition-colors",
-                  n === i
-                    ? "border-ink bg-ink text-ivory"
-                    : "border-line bg-paper hover:border-ink",
+                  "flex min-h-14 flex-col items-center justify-center bg-paper px-3 py-2 text-sm transition-colors",
+                  n === i ? "border-2 border-ink" : "border border-line hover:border-ink",
                 )}
               >
-                {x.label}
+                <span>{x.label}</span>
+                {x.dimsShort && <span className="text-xs text-stone">{x.dimsShort}</span>}
               </button>
             ))}
           </div>
-        </fieldset>
+        </Step>
       )}
 
-      <div>
-        <p className="eyebrow mb-3">{labels.dimensions}</p>
-        {v && v.dims.length > 0 ? (
-          <>
-            <dl className="grid grid-cols-3 gap-2 text-center">
-              {v.dims.map((d) => (
-                <div key={d.label} className="border border-line bg-paper px-2 py-3">
-                  <dd className="font-[family-name:var(--font-sans)] text-lg">{d.value}</dd>
-                  <dt className="eyebrow mt-1 !text-[0.6rem]">{d.label}</dt>
-                </div>
-              ))}
-            </dl>
-            {v.dimsNote && <p className="mt-2 text-xs text-stone">{v.dimsNote}</p>}
-          </>
-        ) : (
-          <p className="text-sm text-stone">{labels.dimsAwaiting}</p>
-        )}
-        {v?.sketch && (
-          <figure className="mt-4 border border-line bg-paper p-2">
-            <DimensionSketch key={i} sketch={v.sketch} ariaLabel={v.sketchLabel} />
-            <figcaption className="px-2 pb-1 text-xs text-stone">{labels.sketchNote}</figcaption>
-          </figure>
-        )}
+      {upholstery.length > 0 && chosen && (
+        <Step
+          id="step-material"
+          n={++step}
+          title={labels.stepMaterial}
+          summary={`${chosen.collection} — ${chosen.name}`}
+          count={count(upholstery.length)}
+        >
+          <div className="border border-line bg-paper">
+            <div className="flex gap-4 border-b border-line p-4">
+              <div className="size-14 shrink-0 overflow-hidden border border-line">
+                <Swatch art={chosen.swatch} alt={chosen.name} />
+              </div>
+              <div className="text-sm">
+                <p className="font-medium">
+                  {chosen.collection} — {chosen.name}
+                </p>
+                <p>{chosen.type}</p>
+                <p
+                  className={cx(
+                    "mt-1 text-xs",
+                    chosen.kind === "leather" ? "text-amber" : "text-stone",
+                  )}
+                >
+                  {chosen.kind === "leather" ? labels.leatherPrice : labels.fabricPrice}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3">
+              <div className="grid grid-cols-2 gap-1 bg-sand p-1" role="group">
+                {(["fabric", "leather"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={kind === k}
+                    onClick={() => {
+                      setKind(k);
+                      setShowAll(false);
+                    }}
+                    className={cx(
+                      "min-h-11 text-sm transition-colors",
+                      kind === k ? "bg-paper shadow-sm" : "text-stone hover:text-ink",
+                    )}
+                  >
+                    {k === "fabric" ? labels.fabric : labels.leather}
+                  </button>
+                ))}
+              </div>
+
+              {ofKind.some((x) => x.test) && (
+                <p className="mt-3 text-xs text-bronze-dark">{labels.testNote}</p>
+              )}
+
+              <ul className="mt-3 grid grid-cols-3 gap-x-2 gap-y-4">
+                {shown.map((x) => {
+                  const idx = upholstery.indexOf(x);
+                  return (
+                    <li key={`${x.collection}-${x.name}`}>
+                      <button
+                        type="button"
+                        onClick={() => setUpholstery(idx)}
+                        aria-pressed={idx === u}
+                        className="group/s flex w-full flex-col items-center text-center"
+                      >
+                        <span
+                          className={cx(
+                            "relative block aspect-square w-full overflow-hidden border p-1",
+                            idx === u ? "border-ink" : "border-line group-hover/s:border-stone",
+                          )}
+                        >
+                          <Swatch art={x.swatch} alt="" />
+                          {x.test && (
+                            <span className="absolute bottom-1 right-1 bg-paper/90 px-1 text-[0.55rem] tracking-wider text-stone">
+                              {labels.testBadge}
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-1.5 text-xs font-medium leading-tight">{x.name}</span>
+                        <span className="text-[0.7rem] leading-tight text-stone">
+                          {x.collection}, {x.type}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {!showAll && ofKind.length > SWATCHES_FIRST && (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  className="mt-4 min-h-11 w-full border border-line bg-paper text-xs tracking-widest hover:border-ink"
+                >
+                  {labels.loadMore.replace("{n}", String(ofKind.length - SWATCHES_FIRST))}
+                </button>
+              )}
+            </div>
+          </div>
+        </Step>
+      )}
+
+      {otherOptions.length > 0 && (
+        <Step
+          id="step-other"
+          n={++step}
+          title={labels.stepOther}
+          summary=""
+          count={count(otherOptions.reduce((a, o) => a + o.values.length, 0))}
+        >
+          <div className="flex flex-col gap-4">
+            {otherOptions.map((o) => (
+              <div key={o.group}>
+                <p className="mb-2 text-sm">{o.group}</p>
+                <ul className="flex flex-wrap gap-2">
+                  {o.values.map((val) => (
+                    <li key={val} className="border border-line bg-paper px-3 py-1.5 text-xs">
+                      {val}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <p className="text-xs text-stone">{labels.otherPricesUnknown}</p>
+          </div>
+        </Step>
+      )}
+
+      {/* CB2 "Selection Summary" with Edit links. */}
+      <div className="border-t border-line py-4">
+        <p className="mb-2 font-medium">{labels.summary}</p>
+        <dl className="flex flex-col gap-1 text-sm">
+          {variants.length > 1 && (
+            <div className="flex gap-2">
+              <dt className="text-stone">{labels.stepSize}:</dt>
+              <dd className="flex-1">{v?.label}</dd>
+              <a href="#step-size" className="text-xs underline">
+                {labels.change}
+              </a>
+            </div>
+          )}
+          {chosen && (
+            <div className="flex gap-2">
+              <dt className="text-stone">{labels.stepMaterial}:</dt>
+              <dd className="flex-1">
+                {chosen.collection}, {chosen.name}
+              </dd>
+              <a href="#step-material" className="text-xs underline">
+                {labels.change}
+              </a>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      {/* Sticky bar (CB2: quantity · price · ADD TO CART). */}
+      <div className="sticky bottom-0 z-10 -mx-1 border-t border-line bg-ivory px-1 pb-4 pt-3">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center" role="group" aria-label={labels.quantity}>
+            <button
+              type="button"
+              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              aria-label={labels.decrease}
+              className="size-11 text-lg"
+            >
+              −
+            </button>
+            <span className="flex size-11 items-center justify-center border border-line bg-paper text-sm">
+              {qty}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQty((q) => q + 1)}
+              aria-label={labels.increase}
+              className="size-11 text-lg"
+            >
+              +
+            </button>
+          </div>
+          <p className="text-right text-sm">
+            {v?.price ? (
+              qty > 1 ? (
+                `${qty} × ${v.price}`
+              ) : (
+                v.price
+              )
+            ) : (
+              <span className="text-xs text-stone">{labels.priceAwaiting}</span>
+            )}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled
+          className="mt-3 min-h-12 w-full bg-ink text-sm tracking-widest text-ivory disabled:opacity-60"
+        >
+          {labels.addToOffer}
+        </button>
+        <p className="mt-1.5 text-center text-xs text-stone">{labels.addToOfferSoon}</p>
       </div>
     </div>
   );

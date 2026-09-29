@@ -3,50 +3,140 @@
 import { useState } from "react";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 import { cx } from "@/components/ui/primitives";
+import { DimensionSketch } from "./dimension-sketch";
+import { useSelection } from "./selection-context";
+import { SpinViewer, type SpinData } from "./spin-viewer";
+import type { PanelUpholstery, PanelVariant } from "./types";
 
-/** Large photo with a thumbnail strip underneath (CB2-style product gallery). */
+type Item = { kind: "photo"; id: number } | { kind: "dims" } | { kind: "spin" };
+
+/**
+ * CB2-style product gallery: vertical thumbnail rail (photos, a dimensions view and a 360° view)
+ * next to one large stage, with a caption line that follows the current selection.
+ */
 export function Gallery({
-  photoIds,
   name,
+  photoIds,
+  spins,
+  variants,
+  upholstery,
   labels,
 }: {
-  photoIds: number[];
   name: string;
-  labels: { gallery: string; photo: string };
+  photoIds: number[];
+  spins: SpinData[];
+  variants: PanelVariant[];
+  upholstery: PanelUpholstery[];
+  labels: {
+    gallery: string;
+    photo: string;
+    dims: string;
+    spin: string;
+    sketchNote: string;
+    spinHint: string;
+    spinRotate: string;
+    spinLeft: string;
+    spinRight: string;
+    colorPreview: string;
+  };
 }) {
-  const [active, setActive] = useState(photoIds[0]);
-  if (active === undefined) return <div className="aspect-[4/3] bg-sand" />;
+  const { variant, upholstery: u } = useSelection();
+  const v = variants[variant];
+  const chosen = upholstery[u];
+  const tint = chosen && "color" in chosen.swatch ? chosen.swatch.color : null;
+
+  // CB2 order: first photo, dimensions, (video →) 360°, then the other photos.
+  const items: Item[] = [
+    ...photoIds.slice(0, 1).map((id): Item => ({ kind: "photo", id })),
+    ...(v?.sketch ? [{ kind: "dims" } as const] : []),
+    ...(spins.length ? [{ kind: "spin" } as const] : []),
+    ...photoIds.slice(1).map((id): Item => ({ kind: "photo", id })),
+  ];
+  const keyOf = (it: Item) => (it.kind === "photo" ? `p${it.id}` : it.kind);
+  const [active, setActive] = useState<string | null>(null);
+  const item = items.find((it) => keyOf(it) === active) ?? items[0];
+
+  const caption = [name, v?.label, chosen?.name, v?.dimsShort].filter(Boolean).join(" / ");
+
   return (
-    <section aria-label={labels.gallery} className="flex flex-col gap-3">
-      <div className="aspect-[4/3] overflow-hidden bg-sand">
-        <AssetThumb
-          key={active}
-          assetId={active}
-          kind="preview"
-          alt={name}
-          className="object-contain"
-        />
-      </div>
-      {photoIds.length > 1 && (
-        <ul className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-          {photoIds.map((id, i) => (
-            <li key={id}>
+    <section
+      aria-label={labels.gallery}
+      className="flex flex-col-reverse gap-3 lg:sticky lg:top-6 lg:flex-row lg:self-start"
+    >
+      {items.length > 1 && (
+        <ul className="flex gap-2 overflow-x-auto pb-1 lg:max-h-[calc(100vh-6rem)] lg:w-[4.5rem] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
+          {items.map((it, i) => (
+            <li key={keyOf(it)} className="shrink-0">
               <button
                 type="button"
-                onClick={() => setActive(id)}
-                aria-label={labels.photo.replace("{n}", String(i + 1))}
-                aria-pressed={id === active}
+                onClick={() => setActive(keyOf(it))}
+                aria-pressed={item === it}
+                aria-label={
+                  it.kind === "dims"
+                    ? labels.dims
+                    : it.kind === "spin"
+                      ? labels.spin
+                      : labels.photo.replace("{n}", String(i + 1))
+                }
                 className={cx(
-                  "block aspect-square w-full overflow-hidden border-2 transition-colors",
-                  id === active ? "border-ink" : "border-transparent hover:border-line",
+                  "relative block size-16 overflow-hidden bg-sand lg:size-[4.5rem]",
+                  item === it ? "border-b-2 border-ink" : "opacity-80 hover:opacity-100",
                 )}
               >
-                <AssetThumb assetId={id} alt="" className="object-cover" />
+                {it.kind === "photo" && (
+                  <AssetThumb assetId={it.id} alt="" className="object-cover" />
+                )}
+                {it.kind === "dims" && (
+                  <span className="flex h-full items-center justify-center bg-paper text-2xl">
+                    ↔
+                  </span>
+                )}
+                {it.kind === "spin" && (
+                  <span className="flex h-full items-center justify-center bg-ink text-xs tracking-widest text-ivory">
+                    360°
+                  </span>
+                )}
               </button>
             </li>
           ))}
         </ul>
       )}
+
+      <figure className="min-w-0 flex-1">
+        <div className="relative aspect-[4/3] overflow-hidden bg-sand">
+          {item?.kind === "photo" && (
+            <AssetThumb
+              key={item.id}
+              assetId={item.id}
+              kind="preview"
+              alt={name}
+              className="object-cover"
+            />
+          )}
+          {item?.kind === "dims" && v?.sketch && (
+            <div className="flex h-full flex-col justify-center bg-paper p-4">
+              <DimensionSketch key={variant} sketch={v.sketch} ariaLabel={v.sketchLabel} />
+              <p className="px-2 text-xs text-stone">{labels.sketchNote}</p>
+            </div>
+          )}
+          {item?.kind === "spin" && (
+            <SpinViewer
+              spins={spins}
+              tint={tint}
+              labels={{
+                rotate: labels.spinRotate,
+                left: labels.spinLeft,
+                right: labels.spinRight,
+                colorPreview: labels.colorPreview,
+              }}
+            />
+          )}
+        </div>
+        <figcaption className="mt-2 text-xs text-stone">
+          {caption}
+          {item?.kind === "spin" && <span className="block mt-1">{labels.spinHint}</span>}
+        </figcaption>
+      </figure>
     </section>
   );
 }

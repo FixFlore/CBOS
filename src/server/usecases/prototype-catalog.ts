@@ -2,8 +2,23 @@ import { authorize } from "../auth/permissions";
 import type { Context } from "../context";
 import type { UsageStatus } from "../db/schema";
 import { NotFoundError } from "../errors";
-import { CATEGORIES, FACTS, nameOf, slugOf, type ProductFacts } from "../prototype/catalog-data";
-import { listFolderAssetIds, listFolderGroups } from "../repositories/media";
+import {
+  CATEGORIES,
+  FACTS,
+  FOLDER_ALIASES,
+  UPHOLSTERY,
+  UPHOLSTERY_CATEGORIES,
+  nameOf,
+  slugOf,
+  type ProductFacts,
+  type Texture,
+  type Upholstery,
+} from "../prototype/catalog-data";
+import {
+  folderAssetsByFileName,
+  listFolderAssetIds,
+  listFolderGroups,
+} from "../repositories/media";
 
 // PROTOTYPE showroom catalog (read-only). Products = image-library photo folders + verified facts.
 // No product tables exist yet (product-model gate, CLAUDE.md); Phase 2 replaces this module.
@@ -15,8 +30,33 @@ export type ProductCard = {
   photos: number;
   code: string | null;
   priceEur: number | null;
+  setPriceEur: number | null;
+  set: string | null;
   variantCount: number;
 };
+
+type Group = { folder: string; photos: number; coverId: number };
+
+export type ResolvedUpholstery = Omit<Upholstery, "swatch"> & {
+  swatch: { color: string; texture: Texture } | { assetId: number };
+};
+
+/**
+ * One group per product. Alias folders (FOLDER_ALIASES, showroom photos for 360° views) never
+ * become products of their own and do not count as gallery photos — unless the product has no
+ * photo folder of its own yet.
+ */
+function productGroups(ctx: Context, topFolder: string): Group[] {
+  const own = new Map<string, Group>();
+  const aliasOnly = new Map<string, Group>();
+  for (const g of listFolderGroups(ctx.db, topFolder, hiddenFor(ctx))) {
+    const product = FOLDER_ALIASES[g.folder];
+    if (product === undefined) own.set(g.folder, g);
+    else if (!aliasOnly.has(product)) aliasOnly.set(product, { ...g, folder: product });
+  }
+  for (const [product, g] of aliasOnly) if (!own.has(product)) own.set(product, g);
+  return [...own.values()].sort((a, b) => a.folder.localeCompare(b.folder));
+}
 
 function hiddenFor(ctx: Context): UsageStatus[] {
   return ctx.principal?.role === "owner" ? [] : ["do_not_use"];
@@ -28,6 +68,8 @@ function summary(facts: ProductFacts | undefined) {
   return {
     code: variants.length === 1 ? (variants[0]!.code ?? null) : null,
     priceEur: prices.length ? Math.min(...prices) : null,
+    setPriceEur: facts?.setPriceEur ?? null,
+    set: facts?.set ?? null,
     variantCount: variants.length,
   };
 }
@@ -35,7 +77,7 @@ function summary(facts: ProductFacts | undefined) {
 export function listCatalogCategories(ctx: Context) {
   authorize(ctx, "catalog.read");
   return CATEGORIES.map((c) => {
-    const groups = listFolderGroups(ctx.db, c.folder, hiddenFor(ctx));
+    const groups = productGroups(ctx, c.folder);
     return {
       key: c.key,
       label: c.label,
@@ -51,7 +93,7 @@ function categoryOf(categoryKey: string) {
   return cat;
 }
 
-function card(g: { folder: string; photos: number; coverId: number }): ProductCard {
+function card(g: Group): ProductCard {
   return {
     slug: slugOf(g.folder),
     name: nameOf(g.folder),
@@ -64,21 +106,45 @@ function card(g: { folder: string; photos: number; coverId: number }): ProductCa
 export function listCatalogCategory(ctx: Context, categoryKey: string) {
   authorize(ctx, "catalog.read");
   const cat = categoryOf(categoryKey);
-  const products = listFolderGroups(ctx.db, cat.folder, hiddenFor(ctx)).map(card);
+  const products = productGroups(ctx, cat.folder).map(card);
   return { key: cat.key, label: cat.label, products };
 }
 
 export function getCatalogProduct(ctx: Context, categoryKey: string, slug: string) {
   authorize(ctx, "catalog.read");
   const cat = categoryOf(categoryKey);
-  const groups = listFolderGroups(ctx.db, cat.folder, hiddenFor(ctx));
+  const groups = productGroups(ctx, cat.folder);
   const group = groups.find((g) => slugOf(g.folder) === slug);
   if (!group) throw new NotFoundError();
+  const facts = FACTS[group.folder] ?? null;
+  // 360° views: frames in the configured order; missing or hidden photos are skipped.
+  const spins = (facts?.spins ?? [])
+    .map((s) => {
+      const byName = folderAssetsByFileName(ctx.db, s.folder, hiddenFor(ctx));
+      const frameIds = s.frames
+        .map((f) => byName.get(f))
+        .filter((id): id is number => id !== undefined);
+      return { label: s.label, frameIds, cutout: s.cutout ?? false };
+    })
+    .filter((s) => s.frameIds.length > 1);
+  // Upholstery choices (same for every sofa/armchair); real swatches resolve to library photos.
+  const upholstery = UPHOLSTERY_CATEGORIES.includes(cat.key)
+    ? UPHOLSTERY.flatMap((u): ResolvedUpholstery[] => {
+        if ("color" in u.swatch)
+          return [{ ...u, swatch: { color: u.swatch.color, texture: u.swatch.texture } }];
+        const id = folderAssetsByFileName(ctx.db, u.swatch.folder, hiddenFor(ctx)).get(
+          u.swatch.file,
+        );
+        return id === undefined ? [] : [{ ...u, swatch: { assetId: id } }];
+      })
+    : [];
   return {
     category: { key: cat.key, label: cat.label },
     name: nameOf(group.folder),
     photoIds: listFolderAssetIds(ctx.db, group.folder, hiddenFor(ctx)),
-    facts: FACTS[group.folder] ?? null,
+    spins,
+    upholstery,
+    facts,
     related: groups
       .filter((g) => g !== group)
       .slice(0, 4)

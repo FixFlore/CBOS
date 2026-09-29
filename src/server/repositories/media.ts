@@ -555,3 +555,23 @@ export function listFolderAssetIds(
     )
     .map((r) => r.id);
 }
+
+/** Visible assets in exactly this folder, keyed by source file name (for ordered 360° frames). */
+export function folderAssetsByFileName(
+  db: Pick<Db, "all">,
+  folder: string,
+  excludeUsage: UsageStatus[],
+): Map<string, number> {
+  const hidden = excludeUsage.length
+    ? sql` AND a.usage_status NOT IN (${sql.join(
+        excludeUsage.map((u) => sql`${u}`),
+        sql`, `,
+      )})`
+    : sql``;
+  const rows = db.all<{ id: number; fileName: string }>(
+    sql`SELECT a.id AS id, s.file_name AS fileName
+        FROM media_sources s JOIN media_assets a ON a.id = s.asset_id
+        WHERE s.folder_hint = ${folder} AND s.status = 'present' AND a.archived_at IS NULL${hidden}`,
+  );
+  return new Map(rows.map((r) => [r.fileName, r.id]));
+}

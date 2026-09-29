@@ -3,7 +3,7 @@
 // Products are the photo folders of the image library (e.g. "Sofa/Astana Sofa"). The facts below
 // are ONLY what was verified in Ciao Berto's own catalogs and price tags (docs/product-validation.md).
 // Anything not listed here is shown as "awaiting data" — never guessed. Prices are the printed local
-// catalog prices; whether they include VAT is still open (question B3).
+// catalog prices; showroom price tags are VAT-inclusive (owner, 2026-09-29; rate still open, B3).
 
 export type Bilingual = { sq: string; en: string };
 
@@ -20,10 +20,20 @@ export type Variant = {
 export type ProductFacts = {
   variants?: Variant[];
   set?: string; // e.g. "4+3+1"
+  setPriceEur?: number; // showroom price tag for the whole set, VAT-inclusive
   details?: Bilingual[]; // factual bullet points
   options?: { group: Bilingual; values: Bilingual[] }[]; // choices shown in the catalog (prices unknown)
   notes?: Bilingual[]; // known data issues, shown to staff
+  spins?: Spin[]; // 360° views from showroom photos
   source: string;
+};
+
+/** A 360° view: photos of one piece taken while walking around it, in rotation order. */
+export type Spin = {
+  label: Bilingual;
+  folder: string; // photo folder (an alias folder, not shown in the gallery)
+  frames: string[]; // source file names, clockwise from the front
+  cutout?: boolean; // transparent background → the swatch colour can be previewed on it
 };
 
 export const CATEGORIES: { key: string; folder: string; label: Bilingual }[] = [
@@ -44,6 +54,82 @@ export const CATEGORIES: { key: string; folder: string; label: Bilingual }[] = [
 
 const piece = (sq: string, en: string) => ({ sq, en });
 
+/**
+ * Upholstery for sofas and armchairs. Owner, 2026-09-29: every sofa can be ordered in every
+ * fabric; fabric does not change the price, leather does (how much: open question A3).
+ * `test: true` entries are drawn placeholders for the design test — NOT Ciao Berto materials —
+ * and are replaced by the real fabric photos when they arrive.
+ */
+export type Texture = "velvet" | "boucle" | "weave" | "chenille" | "leather";
+
+export type Upholstery = {
+  name: Bilingual; // colour
+  collection: string;
+  kind: "fabric" | "leather";
+  type: Bilingual;
+  swatch: { color: string; texture: Texture } | { folder: string; file: string }; // real swatch photo in the image library
+  test: boolean;
+};
+
+export const UPHOLSTERY_CATEGORIES = ["sofa", "armchair"];
+
+const velvet = piece("Kadife", "Velvet");
+const chenille = piece("Shenil", "Chenille");
+const boucle = piece("Bukle", "Bouclé");
+const weave = piece("Thurje", "Woven");
+const leather = piece("Lëkurë", "Leather");
+const testSwatch = (
+  sq: string,
+  en: string,
+  collection: string,
+  type: Bilingual,
+  color: string,
+  texture: Texture,
+): Upholstery => ({
+  name: piece(sq, en),
+  collection,
+  kind: texture === "leather" ? "leather" : "fabric",
+  type,
+  swatch: { color, texture },
+  test: true,
+});
+
+export const UPHOLSTERY: Upholstery[] = [
+  {
+    name: piece("Bezhë — emri në pritje", "Beige — name awaiting"),
+    collection: "Astana (salloni)",
+    kind: "fabric",
+    type: boucle,
+    swatch: { folder: "Sofa/Astana", file: "Fabric.JPG" },
+    test: false,
+  },
+  testSwatch("Mustardë", "Mustard", "TEST Kadife", velvet, "#b8862b", "velvet"),
+  testSwatch("Rozë e zbehtë", "Dusty rose", "TEST Kadife", velvet, "#c79a92", "velvet"),
+  testSwatch("Ndryshk", "Rust", "TEST Kadife", velvet, "#9c4a2e", "velvet"),
+  testSwatch("Kafe e errët", "Espresso", "TEST Kadife", velvet, "#4a3328", "velvet"),
+  testSwatch("Blu e natës", "Midnight", "TEST Kadife", velvet, "#26324d", "velvet"),
+  testSwatch("Krem", "Cream", "TEST Shenil", chenille, "#e6dccb", "chenille"),
+  testSwatch("Karamel", "Caramel", "TEST Shenil", chenille, "#b98552", "chenille"),
+  testSwatch("Rërë", "Sand", "TEST Shenil", chenille, "#cdb89b", "chenille"),
+  testSwatch("Borë", "Snow", "TEST Bukle", boucle, "#eeeae2", "boucle"),
+  testSwatch("Qymyr", "Charcoal", "TEST Bukle", boucle, "#4b4a48", "boucle"),
+  testSwatch("Natyrale", "Natural", "TEST Thurje", weave, "#d8cbb2", "weave"),
+  testSwatch("Gur", "Stone", "TEST Thurje", weave, "#a39d92", "weave"),
+  testSwatch("Ulliri", "Olive", "TEST Thurje", weave, "#6f7249", "weave"),
+  testSwatch("Konjak", "Cognac", "TEST Lëkurë", leather, "#8a4b22", "leather"),
+  testSwatch("E zezë", "Black", "TEST Lëkurë", leather, "#1f1d1b", "leather"),
+  testSwatch("Taupe", "Taupe", "TEST Lëkurë", leather, "#8b7d70", "leather"),
+  testSwatch("Fildish", "Ivory", "TEST Lëkurë", leather, "#dccbad", "leather"),
+];
+
+/**
+ * Extra photo folders (showroom phone photos) that belong to an existing product. They are not
+ * shown in the gallery; their photos are used for 360° views (`spins`).
+ */
+export const FOLDER_ALIASES: Record<string, string> = {
+  "Sofa/Astana": "Sofa/Astana Sofa",
+};
+
 export const FACTS: Record<string, ProductFacts> = {
   "Sofa/Astana Sofa": {
     set: "4+3+1",
@@ -52,7 +138,42 @@ export const FACTS: Record<string, ProductFacts> = {
       { label: piece("3-vendëshe", "3-seat"), code: "30289", widthCm: 245, heightCm: 100 },
       { label: piece("Kolltuk", "Armchair"), code: "30290", widthCm: 110, heightCm: 100 },
     ],
-    source: "Sofa Price LIST.pdf, p. 4",
+    setPriceEur: 3180,
+    notes: [
+      piece("Etiketa e çmimit e quan setin “ASTANA B”.", "The price tag calls the set “ASTANA B”."),
+    ],
+    spins: [
+      {
+        label: piece("3-vendëshe", "3-seat"),
+        folder: "Sofa/Astana",
+        // Background removed by the owner (Photoroom); the phone originals stay in the library.
+        cutout: true,
+        frames: [
+          "Astana 3 seater front-Photoroom.png",
+          "Astana 3 seater 45-Photoroom.png",
+          "Astana 3 seater side-Photoroom.png",
+          "Astana 3 seater 46-Photoroom.png",
+          "Astana 3 seater back-Photoroom.png",
+          "Astana 3 seater -45-Photoroom.png",
+          "Astana 3 seater right side-Photoroom.png",
+        ],
+      },
+      {
+        label: piece("Kolltuk", "Armchair"),
+        folder: "Sofa/Astana",
+        frames: [
+          "IMG_6885.JPG",
+          "IMG_6892.JPG",
+          "IMG_6891.JPG",
+          "IMG_6890.JPG",
+          "IMG_6889.JPG",
+          "IMG_6888.JPG",
+          "IMG_6887.JPG",
+          "IMG_6886.JPG",
+        ],
+      },
+    ],
+    source: "Sofa Price LIST.pdf, p. 4; showroom price tag (photo, 2026-09-29)",
   },
   "Sofa/Denver Sofa": {
     set: "3+3+1",

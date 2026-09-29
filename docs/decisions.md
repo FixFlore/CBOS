@@ -295,7 +295,7 @@ Answered 2026-09-29: stock on acceptance (ADR-014), custom lines (ADR-015 → AD
 | ~~A0~~ | **RESOLVED 2026-09-29:** Drizzle ORM remains the ORM for BertoOS V1. Do not switch to Prisma. (ADR-002 confirmed) | — | ADR-002 |
 | A1 | Per category: which choices are **options** (price delta, same item) vs **variants** (own code/SKU/stock)? Are corner **modules** priced and combinable individually? (was Q7) | **Phase 2** | validation F4, F5 |
 | A2 | How are kitchens priced — showroom kitchens and project kitchens (per configuration, per metre, per module, per project type)? (was Q2) | **Phase 2** | F8 |
-| A3 | Where do prices come from for categories whose catalogs print none (sofas, beds/bedrooms, dining, coffee tables, armchairs)? Per piece, per set, or both? What changes the price (fabric group, size, top material, legs)? | **Phase 2** | F6 |
+| A3 | Where do prices come from for categories whose catalogs print none (sofas, beds/bedrooms, dining, coffee tables, armchairs)? Per piece, per set, or both? What changes the price (fabric group, size, top material, legs)? **Partly answered 2026-09-29 (owner):** sofa prices come from the showroom price tags; every sofa can be ordered in every fabric; fabric does **not** change the price, **leather does**. Still open: how leather is priced (surcharge per piece? own price per model?), per piece vs per set, other categories. | **Phase 2** | F6 |
 | A4 | Offer structure for V1: sections with section quantity, subtotal groups, payment/delivery/lead-time fields, signature blocks (ADR-024)? | Phase 3 | F9 |
 
 ### B. DATA VALIDATION — answered by inspecting real Ciao Berto products/catalogs (round 2)
@@ -304,7 +304,7 @@ Answered 2026-09-29: stock on acceptance (ADR-014), custom lines (ADR-015 → AD
 |---|---|---|
 | B1 | Fill every UNKNOWN in `product-validation.md` for the 15 dataset products | **Phase 2** |
 | B2 | Meaning of colliding / near-identical codes: `023`, `1100`, `050`, `4661`, `9187`, `9227`; are `0049` / `00049` / `049` the same door? (was Q8, reframed) | **Phase 2** (import) |
-| B3 | Confirm local prices are VAT-inclusive at 18% and export prices are net (observed export = local ÷ 1.18); when the two lists disagree, which one is right? (was Q1, part) | **Phase 2** (import) |
+| B3 | Confirm local prices are VAT-inclusive at 18% and export prices are net (observed export = local ÷ 1.18); when the two lists disagree, which one is right? (was Q1, part) **Partly answered 2026-09-29 (owner):** showroom price tags are **VAT-inclusive**. Still open: rate 18%, export = net, which list wins. | **Phase 2** (import) |
 | B4 | Dimension conventions per category (axis order of `76x90x175`, sofa W/H only, corner `290x290`) | **Phase 2** |
 | B5 | Stock behaviour per category: stocked, made to order, display pieces (was Q6, part) | Phase 3 |
 | B6 | Sources not yet inspected: Magniflex, TV units, kids bedrooms, `Katallogu.pdf`, bedroom price source | **Phase 2** |

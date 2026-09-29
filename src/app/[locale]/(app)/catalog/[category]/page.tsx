@@ -71,6 +71,11 @@ export default async function CategoryPage({
                     ) : (
                       eur(p.priceEur)
                     )
+                  ) : p.setPriceEur !== null ? (
+                    t(dict, "catalog.set_price", {
+                      set: p.set ?? "",
+                      price: eur(p.setPriceEur),
+                    })
                   ) : (
                     <span className="text-xs text-stone">{t(dict, "catalog.price_awaiting")}</span>
                   )}
