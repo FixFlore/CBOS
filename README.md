@@ -58,11 +58,39 @@ npm run backup:restore -- --file data/backups/<file>.db.enc --target D:\restore\
 
 Restore never overwrites an existing file. Keep `BACKUP_ENCRYPTION_KEY` offline — without it
 backups cannot be restored. Referenced (in-place) originals are **not** backed up by BertoOS
-(decision M10). Scheduling (hourly/daily) is done with Windows Task Scheduler — not yet set up.
+(decision M10). Daily scheduling: `BertoOS-Backup` task (see Server).
+
+## Server (Windows)
+
+A server is a **separate folder** (e.g. `C:\BertoOS`), never the development checkout. Currently a
+staff PC acts as the server; the company server repeats the same steps plus a backup restore.
+
+```bash
+git clone https://github.com/FixFlore/CBOS.git C:\BertoOS
+cd C:\BertoOS
+npm ci --ignore-scripts        # native modules ship prebuilt; skips a needless C++ compile
+# .env.local: NODE_ENV=production, DATA_DIR=./data, new APP_SECRET + BACKUP_ENCRYPTION_KEY, TRUST_PROXY=true
+npm run db:migrate
+npm run build
+npm run user:create-owner -- --name "Full Name" --email owner@example.com
+```
+
+Put `caddy.exe` (Windows amd64, from caddyserver.com) in `tools\`, then as administrator:
+
+```bash
+powershell -ExecutionPolicy Bypass -File deploy\windows\install-server.ps1 -Hosts "localhost, <LAN IP>"
+```
+
+- Staff devices open `https://<LAN IP>` after installing `dataertoos-root-ca.crt` as a trusted root.
+- The LAN IP must not change: reserve it in the router (DHCP reservation).
+- The network must be set to **Private** in Windows, otherwise the firewall rule does not apply.
+- Update: `git pull` → `npm ci --ignore-scripts` → `npm run build` → `npm run db:migrate`
+  (backs up first) → restart the `BertoOS-App` task → check `/api/health`.
+- Logs: `data\logs\`. Backups: `dataackups\` (daily 21:00). No 30-day pruning yet.
 
 ## Security notes
 
-- Never exposed to the internet. Production uses local HTTPS via Caddy (`deploy/Caddyfile.example`);
+- Never exposed to the internet. Production uses local HTTPS via Caddy (`deploy/Caddyfile`);
   Next.js listens on 127.0.0.1 only.
 - Secrets only in `.env.local` (git-ignored). Passwords are argon2id hashes; sessions are stored as
   token hashes.

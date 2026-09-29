@@ -1,0 +1,16 @@
+# BertoOS — local HTTPS on the showroom LAN (ADR-011).
+# - Caddy is the ONLY listener on the LAN; Next.js listens on 127.0.0.1:3080 only.
+# - Certificates come from Caddy's own local CA; nothing is requested from the internet.
+#   Each staff device trusts data/bertoos-root-ca.crt once (see README § Server).
+# - Firewall: 80/443 from the LAN subnet only. NO router port forwarding (never public).
+# - BERTOOS_HOSTS is set by deploy/windows/run-caddy.cmd, e.g. "localhost, 192.168.1.20, bertoos.lan".
+{
+	local_certs
+	# Trusting the root certificate is an explicit admin step, never automatic.
+	skip_install_trust
+}
+
+{$BERTOOS_HOSTS} {
+	encode gzip
+	reverse_proxy 127.0.0.1:3080
+}

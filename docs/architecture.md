@@ -9,7 +9,7 @@ Staff devices (browser) ── HTTPS (LAN only, local CA) ──┐
                                                         ▼
 ┌───────────────────────────── BertoOS server (one machine) ─────────────────────────────┐
 │ Caddy :443 (TLS, internal CA; :80 → redirect)  — only LAN listener, firewall: LAN only │
-│        │ proxy to 127.0.0.1:3000                                                        │
+│        │ proxy to 127.0.0.1:3080                                                        │
 │ Next.js (App Router, Node) — bound to 127.0.0.1                                        │
 │   UI (server + client components) → actions / route handlers → use cases              │
 │   use cases → domain (pure) + repositories → SQLite                                    │
@@ -66,7 +66,8 @@ src/
   i18n/ui/{sq,en}.json, i18n/documents/{sq,en,de}.json
 drizzle/                  committed migrations (0000 generated, 0001 invariants)
 scripts/                  migrate, create-owner, reset-password, media-ingest, backup, restore, e2e-setup
-deploy/Caddyfile.example  LAN HTTPS example (not deployed)
+deploy/Caddyfile          LAN HTTPS (Caddy, local CA)
+deploy/windows/           server scripts: run-server/run-caddy/run-backup, install-server.ps1
 data/                     runtime, git-ignored
 tests/{unit,integration,e2e,helpers}
 ```
@@ -98,7 +99,8 @@ tests/{unit,integration,e2e,helpers}
 
 - One dedicated always-on machine (not a sales PC), full-disk encryption, UPS recommended,
   OS auto-updates scheduled outside opening hours.
-- Next.js runs as a service (auto-start on boot, restart on crash); Caddy as a service.
+- Next.js (`127.0.0.1:3080`; dev uses 3000) and Caddy run as SYSTEM scheduled tasks at boot,
+  restarted after a crash; daily backup task at 21:00 (`deploy/windows/install-server.ps1`).
 - LAN hostname via router DNS entry (e.g. `bertoos.lan`); each device trusts the Caddy root CA.
 - Updates: stop → backup → deploy build → migrate (auto backup first) → start → smoke check
   `/api/health`.
