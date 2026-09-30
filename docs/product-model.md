@@ -47,9 +47,8 @@ Evidence from real products: `product-validation.md`. Storage: `database.md`. Ac
 
 - A price list has: `key`, one **currency**, `tax_mode` (`gross` = VAT-inclusive, `net`), audience.
   V1 lists: `retail_local` (showroom, "Qmimet Vendore"), `export`. **No cost list** (ADR-016).
-- Evidence (B3 to confirm): export ≈ local ÷ 1.18 rounded to whole euro, maintained by hand. Both
-  lists are stored independently; export is **never derived automatically**. Import flags rows
-  where export ≠ round(local ÷ 1.18) for review.
+- Export price = local price ÷ 1.18, rounded half-up to the cent, derived when an offer line is
+  added (owner 2026-09-30, B3; ADR-029). No separate export list is stored in V1.
 - Price of a sellable = latest `price_list_items` row with `valid_from <= at`. Missing row ⇒ the
   sellable cannot be added on that list (never treated as 0).
 - Option delta = latest `option_prices` row for `(list, option value)`; a row scoped to the line's
@@ -90,9 +89,10 @@ Evidence from real products: `product-validation.md`. Storage: `database.md`. Ac
 ## 6. Offers ("Oferta")
 
 ### Structure
-- Offer: number (format C12; default `OF-YYYY-NNNN`, sequential per calendar year in local time,
-  allocated in the creating transaction), client, responsible salesperson, kind `domestic | export`.
-- Kind selects the price list (`domestic → retail_local`, `export → export`) and so the currency.
+- Offer: number `OF-YYYY-NNNN` (sequential per calendar year in local time, allocated when the
+  offer is **sent**; ADR-029), client, responsible salesperson (the user who made it), kind
+  `domestic | export`.
+- Both kinds price from `retail_local` (EUR); export lines use local ÷ 1.18 (ADR-029).
 - Revisions `1..n`; at most one `draft` revision per offer at a time.
 - **Sections (ADR-024, proposed, A4):** optional titled sections with a section quantity; lines may
   carry a `subtotal_group` label; revision carries payment terms, delivery date / lead-time text and
@@ -121,15 +121,16 @@ line_gross     = round(unit_price_minor × effective_qty_milli / 1000)   (unit p
 line_discount  = round(line_gross × line_discount_bp / 10000)
 line_net       = line_gross − line_discount
 subtotal       = Σ line_net                                            (exact)
-offer_discount = round(subtotal × offer_discount_bp / 10000)
-total          = subtotal − offer_discount
+extra_discount = fixed amount typed by the user (ADR-029), ≤ subtotal
+total          = subtotal − extra_discount
+advance        = round(total × advance_bp / 10000)  (70 %);  remaining = total − advance
 VAT (one rate per revision, snapshotted):
   gross list: vat = total − round(total × 10000 / (10000 + vat_rate_bp))
   net list:   vat = round(total × vat_rate_bp / 10000); grand_total = total + vat
   export:     vat_treatment = zero_rated → vat = 0 (reason text printed)
 subtotal_group totals and section totals are display sums of line_net (exact, no extra rounding).
 ```
-Invariants: `subtotal = Σ line_net`; `total = subtotal − offer_discount`.
+Invariants: `subtotal = Σ line_net`; `total = subtotal − extra_discount`.
 
 ### Effective discount
 `list_value = Σ line_gross over non-custom lines`;
@@ -138,7 +139,7 @@ Invariants: `subtotal = Σ line_net`; `total = subtotal − offer_discount`.
 
 ### Approval (ADR-013, ADR-023)
 A revision **requires approval** if any reason applies — regardless of who edited it:
-1. effective discount > setting `sales_discount_limit_bp` (C4),
+1. effective discount > `SALES_DISCOUNT_LIMIT_BP` (5 %, C4; line % and extra € together),
 2. any `custom` line,
 3. offer kind `export` (**V1 business rule**: sales prepare export offers, only the owner approves
    them, every export revision needs explicit owner approval),
@@ -162,7 +163,7 @@ draft ──send──▶ sent ──▶ accepted ──(owner)──▶ cancell
   └──discard──▶ discarded              (never-sent drafts only)
 ```
 - `expired` is **derived**: `status = sent AND valid_until < today` (local date). Expired offers
-  cannot be accepted (C6 default) — create a new revision.
+  may still be accepted (owner, C6).
 - **Send** requires: draft, approval state allows it, complete client data for the kind, every line
   priced. Send freezes the revision (ADR-013): `document_json`, final PDF + SHA-256.
 - **Accept / reject** (owner or own salesperson): latest `sent` revision only. Accept creates

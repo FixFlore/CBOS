@@ -118,6 +118,18 @@ stop reason, status, output, requester, reviewer).
 | 10 | `media_review_events`, `media_ingest_rejections` append-only; `media_sources` never deleted and provenance columns immutable (only `status` and `last_verified_at` change on re-scans) | Provenance and review decisions are evidence; re-scans must be able to flag `missing`/`changed` files (ADR-027) |
 
 ## Implemented (Phase 2 — sofas, 2026-09-30, ADR-028)
+## Implemented (Phase 3 step 1 — clients & draft offers, 2026-09-30, ADR-029)
+
+Migrations `0006_offers.sql` (generated) and `0007_offers_invariants.sql` (10 triggers). Tables:
+`clients` (fields of the real offer: name, phone, email, address, building, floor, VAT no.),
+`offers` (number NULL until sent — step 2; client, salesperson, kind, currency immutable),
+`offer_revisions` (draft|discarded; designer, delivery text, notes, extra € discount, snapshotted
+VAT/advance/validity; one draft per offer), `offer_lines` (variant|bundle|custom with full snapshot:
+code, name, material, dimensions, set components, unit price, % discount, gross/discount/net;
+custom ⇔ no sellable; whole quantities), `offer_events` (append-only). Lines change only in drafts;
+clients, offers and revisions are never deleted. Not yet: `offer_approvals`, number counters,
+`document_json`/PDF columns (step 2/3). No stock tables (ADR-029: no warehouse).
+
 
 Migrations `0003_catalog.sql` (generated) and `0004_catalog_invariants.sql` (5 triggers + the
 `retail_local` price list). Tables: `products` (category `sofa`, kind `sofa|corner`, photo folder,

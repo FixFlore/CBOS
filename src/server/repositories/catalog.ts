@@ -55,7 +55,10 @@ export function listBundleComponents(db: Tx, bundleIds: number[]) {
 
 /** Price in effect at `at` per sellable = latest row with valid_from <= at (docs/product-model.md § 2). */
 export function currentPrices(db: Tx, priceListId: number, sellableIds: number[], at: string) {
-  const out = new Map<number, { amountMinor: number; validFrom: string; sourceRef: string }>();
+  const out = new Map<
+    number,
+    { id: number; amountMinor: number; validFrom: string; sourceRef: string }
+  >();
   if (!sellableIds.length) return out;
   const rows = db
     .select()

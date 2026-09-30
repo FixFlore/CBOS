@@ -286,6 +286,31 @@ migration 0005): its list price IS the leather price, no × 2, only leather is o
 new models created, codes/dimensions updated, changed prices added as new dated rows, sofas not in
 the list **archived** (never deleted; corners untouched). The owner reviews a change list first.
 
+### ADR-029 — Offers V1: Ciao Berto's offer format, showroom pieces, no warehouse · accepted · 2026-09-30
+**Context:** owner answers (offer sheet + a real offer PDF, 2026-09-30; open questions A4, B3,
+B5, B7, C3–C14) and the owner's OK on the Phase 3 plan.
+**Decision:**
+- **No warehouse stock.** Products stand in the showroom as display pieces. A client buys the
+  display piece as it is, or orders a new one (also with changes) that the factory produces.
+  Accepting an offer marks a bought display piece as sold/reserved; everything else is a factory
+  order. The general stock ledger (ADR-005/014) is not built in V1 unless this changes.
+- **Export price** = local price ÷ 1.18 (VAT removed), rounded half-up to the cent, derived when
+  the line is added (owner, B3). Export offers are zero-rated and always need owner approval (ADR-023).
+- **Discounts:** a % per line plus one optional fixed-€ **extra discount** on the total (as on the
+  real offer). The effective discount counts both; above **5 %** the owner approves.
+- **Groups:** lines carry an optional group label with subtotals (ADR-024 accepted for groups;
+  section quantities are not used).
+- **Terms on every offer:** VAT 18 %; valid 7 days (an expired offer may still be accepted);
+  70 % advance when contracted, 30 % when the product is ready for delivery (or 100 % up front);
+  salesperson = the user who made the offer; free designer, delivery-time and notes fields.
+- **Numbering:** `OF-YYYY-NNNN`, one counter per year, given when the offer is **sent** (so
+  discarded drafts leave no gaps). Old numbers are not continued.
+- **Visibility:** sales see all offers; they edit only their own drafts (owner: all).
+- The rule values (18 %, 5 %, 7 days, 70 %) are constants in `domain/offers/rules.ts` until the
+  owner needs a settings screen; each revision snapshots them.
+**Build order:** step 1 clients + draft offers with totals; step 2 approval, send, numbering,
+revisions; step 3 the PDF in the current layout and acceptance (display pieces).
+
 ## Dependencies (runtime, beyond baseline)
 
 | Dependency | Why | Alternative rejected |
@@ -319,7 +344,7 @@ Answered 2026-09-29: stock on acceptance (ADR-014), custom lines (ADR-015 → AD
 | A1 | Per category: which choices are **options** (price delta, same item) vs **variants** (own code/SKU/stock)? Are corner **modules** priced and combinable individually? (was Q7) | **Phase 2** | validation F4, F5 |
 | A2 | How are kitchens priced — showroom kitchens and project kitchens (per configuration, per metre, per module, per project type)? (was Q2) | **Phase 2** | F8 |
 | A3 | Where do prices come from for categories whose catalogs print none (sofas, beds/bedrooms, dining, coffee tables, armchairs)? Per piece, per set, or both? What changes the price (fabric group, size, top material, legs)? **Partly answered 2026-09-29 (owner):** sofa prices come from the showroom price tags; every sofa can be ordered in every fabric; fabric does **not** change the price, **leather does**. **2026-09-30 (owner):** leather price = **2 × the fabric price** (e.g. Astana set €3,180 → €6,360; replaces the +50% stated earlier the same day). Still open: per piece vs per set, other categories. | **Phase 2** | F6 |
-| A4 | Offer structure for V1: sections with section quantity, subtotal groups, payment/delivery/lead-time fields, signature blocks (ADR-024)? | Phase 3 | F9 |
+| A4 | Offer structure for V1: sections with section quantity, subtotal groups, payment/delivery/lead-time fields, signature blocks (ADR-024)? **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** groups with subtotals yes; payment terms, delivery date/lead time (e.g. "4-5 javë") and two signature blocks (Berto Sh.p.k / Blerësi) yes. The real offer also has: client, phone, address, building (Objekti), floor/lift (Kati), client VAT no., e-mail, salesperson, designer, payment method, per-line % discount, extra discount, advance (Avansi), remaining to pay, free notes (Sqarime) and a fixed remark (Vërejtje). | Phase 3 | F9  |
 
 ### B. DATA VALIDATION — answered by inspecting real Ciao Berto products/catalogs (round 2)
 
@@ -329,9 +354,9 @@ Answered 2026-09-29: stock on acceptance (ADR-014), custom lines (ADR-015 → AD
 | B2 | Meaning of colliding / near-identical codes: `023`, `1100`, `050`, `4661`, `9187`, `9227`; are `0049` / `00049` / `049` the same door? (was Q8, reframed) | **Phase 2** (import) |
 | B3 | Confirm local prices are VAT-inclusive at 18% and export prices are net (observed export = local ÷ 1.18); when the two lists disagree, which one is right? (was Q1, part) **Partly answered 2026-09-29 (owner):** showroom price tags are **VAT-inclusive**. Still open: rate 18%, export = net, which list wins. | **Phase 2** (import) |
 | B4 | Dimension conventions per category (axis order of `76x90x175`, sofa W/H only, corner `290x290`) | **Phase 2** |
-| B5 | Stock behaviour per category: stocked, made to order, display pieces (was Q6, part) | Phase 3 |
+| B5 | Stock behaviour per category: stocked, made to order, display pieces (was Q6, part) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** Ciao Berto keeps **no warehouse stock**. Products stand in the showroom as display pieces; a client either buys the display piece as it is, or orders a new one (or one with changes) that the factory produces. | Phase 3  |
 | B6 | Sources not yet inspected: Magniflex, TV units, kids bedrooms, `Katallogu.pdf`, bedroom price source | **Phase 2** |
-| B7 | What does the existing offer number `REG - 7515 - 4` encode (sequence, revision)? | Phase 3 |
+| B7 | What does the existing offer number `REG - 7515 - 4` encode (sequence, revision)? **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** not needed — the owner starts a new numbering (see C12). | Phase 3  |
 | M1 | Where is the full image library, how many files, how large? Which folders count as "the library"? | **Phase 1.6** |
 | M3 | Which file formats exist (JPEG/PNG only, or also WebP, TIFF, HEIC, RAW, PSD, video)? | **Phase 1.6** |
 
@@ -341,18 +366,18 @@ Answered 2026-09-29: stock on acceptance (ADR-014), custom lines (ADR-015 → AD
 |---|---|---|
 | C1 | Staff Wi-Fi/VLAN separate from guest Wi-Fi? (was Q15) | Phase 1 |
 | C2 | Off-site backup: who rotates the drive, how often? (was Q13) | Phase 1 |
-| C3 | VAT rate(s) setting and export VAT wording on documents (was Q1, part) | Phase 3 |
-| C4 | Sales discount limit value (was Q3) | Phase 3 |
-| C5 | Can sales see other salespeople's offers? Default: own only (was Q4) | Phase 3 |
-| C6 | Default validity days; may an expired offer be accepted? Default: no (was Q5) | Phase 3 |
-| C7 | Stock locations and default reservation location (was Q6, part) | Phase 3 |
-| C8 | Discontinued items with stock in new offers? Default: no (was Q9) | Phase 3 |
-| C9 | Fixed-amount discounts, or percentages only? Default: percentages (was Q10) | Phase 3 |
-| C10 | Company legal details, bank accounts, standard terms text (was Q14) | Phase 3 |
-| C11 | Export offers: currencies other than EUR? Incoterms required? (was Q16) | Phase 3 |
-| C12 | Continue the existing offer numbering or start `OF-YYYY-NNNN`? | Phase 3 |
-| C13 | Offer attachments (e.g. material specification annex) in V1? | Phase 3 |
-| C14 | Retention period for offers and client data; anonymisation scope (was Q11) | Phase 3 |
+| C3 | VAT rate(s) setting and export VAT wording on documents (was Q1, part) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** VAT 18%. Export offer prints "Ofertë exporti" with a "Çmimi për export" column. | Phase 3  |
+| C4 | Sales discount limit value (was Q3) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** 5% — above it (all discounts together, incl. the extra € discount) needs owner approval. | Phase 3  |
+| C5 | Can sales see other salespeople's offers? Default: own only (was Q4) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** yes, sales see all offers (changes the default; permissions.md changes when Phase 3 is built). | Phase 3  |
+| C6 | Default validity days; may an expired offer be accepted? Default: no (was Q5) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** 7 days; an expired offer may still be accepted. | Phase 3  |
+| C7 | Stock locations and default reservation location (was Q6, part) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** only the showroom (display pieces); accepting an offer for a display piece reserves that piece, everything else is a factory order. | Phase 3  |
+| C8 | Discontinued items with stock in new offers? Default: no (was Q9) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** yes. | Phase 3  |
+| C9 | Fixed-amount discounts, or percentages only? Default: percentages (was Q10) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** percent per line, plus one optional fixed-€ "Extra zbritje" on the total (as on the real offer). | Phase 3  |
+| C10 | Company legal details, bank accounts, standard terms text (was Q14) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** Berto SH.P.K, Shkabaj, Prishtinë 10000; phones and 7 bank accounts (IBAN, 2 with SWIFT for export) and the standard terms text (70% advance / 30% before delivery or 100%; validity 7 days; Vërejtje) as on the real offer. Printed: NUI 810690372, phone 045196196 (company e-mail still to give). Advance: 70% when the offer is contracted, 30% when the product is ready for delivery to the client's address (or 100% up front). Salesperson on the offer = the name of the user who made it. | Phase 3  |
+| C11 | Export offers: currencies other than EUR? Incoterms required? (was Q16) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** EUR only; no Incoterms. | Phase 3  |
+| C12 | Continue the existing offer numbering or start `OF-YYYY-NNNN`? **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** start new, simple `OF-YYYY-NNNN` (one counter per year). | Phase 3  |
+| C13 | Offer attachments (e.g. material specification annex) in V1? **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** yes, attachments needed. | Phase 3  |
+| C14 | Retention period for offers and client data; anonymisation scope (was Q11) **Answered 2026-09-30 (owner, offer sheet + real offer PDF):** 2 years. | Phase 3  |
 | C15 | Monthly AI budget in EUR; confirm `claude-opus-5` (was Q12) | Phase 5 |
 | M2 | How is "post-ready" recognised today (folder, file name, person)? Default: every ingested image `unknown` until a person marks it | Phase 1.6 |
 | M4 | AI enhancement: which operations, and which tool — local non-AI tool, or another AI provider (requires superseding ADR-001/019)? | Phase 5 |

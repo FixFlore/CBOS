@@ -21,7 +21,7 @@ entry-point checks are defence in depth only.
 | Cost | `cost.read`, `margin.read`, `supplier.*`, `purchase_order.*` | ✅ | ❌ |
 | Clients | `client.read`, `client.create`, `client.edit` | ✅ | ✅ |
 | | `client.anonymize` | ✅ | ❌ |
-| Offers | `offer.read` | ✅ all | ✅ own (C5) |
+| Offers | `offer.read` | ✅ all | ✅ **all** (C5 answered 2026-09-30) |
 | | `offer.create`, `offer.edit_draft`, `offer.revise`, `offer.discard_draft` | ✅ all | ✅ own |
 | | `offer.line.catalog` (variant / bundle / service at list price) | ✅ | ✅ own drafts |
 | | `offer.line.custom` — create/edit custom lines | ✅ → **requires approval** | ✅ own drafts → **requires approval** |
@@ -53,6 +53,10 @@ entry-point checks are defence in depth only.
 | Account | view own account, change own password (current password required; all own sessions end) | ✅ | ✅ |
 
 Question IDs (C5 …) refer to `decisions.md`; the stated default applies until answered.
+
+Implemented 2026-09-30 (Phase 3 step 1): `client.read/create/edit`, `offer.read`, `offer.create`,
+`offer.edit_draft` and `offer.discard_draft` (sales: own drafts only, checked in the use case;
+custom lines, discounts and export drafts are part of `offer.edit_draft` until approval exists).
 
 ## Approval rules (summary — authoritative text in `product-model.md § Approval`)
 

@@ -22,6 +22,16 @@ export const EXPECTED_TRIGGERS = [
   "price_lists_currency_immutable",
   "price_list_items_no_update",
   "price_list_items_delete_future_only",
+  "clients_no_delete",
+  "offers_no_delete",
+  "offer_revisions_no_delete",
+  "offers_identity_immutable",
+  "offer_revisions_draft_only",
+  "offer_lines_insert_draft_only",
+  "offer_lines_update_draft_only",
+  "offer_lines_delete_draft_only",
+  "offer_events_no_update",
+  "offer_events_no_delete",
 ] as const;
 
 export type InvariantReport = {

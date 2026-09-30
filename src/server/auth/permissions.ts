@@ -11,6 +11,15 @@ export const PERMISSIONS = {
   "catalog.write": ["owner"],
   "price.read.local": ["owner", "sales"],
   "price.write": ["owner"],
+  // Clients & offers (permissions.md § Clients, Offers) — Phase 3 step 1 (ADR-029).
+  // Sales read all offers (C5) but edit only their own drafts: checked in the use case.
+  "client.read": ["owner", "sales"],
+  "client.create": ["owner", "sales"],
+  "client.edit": ["owner", "sales"],
+  "offer.read": ["owner", "sales"],
+  "offer.create": ["owner", "sales"],
+  "offer.edit_draft": ["owner", "sales"],
+  "offer.discard_draft": ["owner", "sales"],
   // Media library (permissions.md § Media)
   "media.read": ["owner", "sales"],
   "media.ingest": ["owner"],

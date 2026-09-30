@@ -1,0 +1,518 @@
+import { z } from "zod";
+import { money } from "@/lib/shared/money";
+import { authorize } from "../auth/permissions";
+import type { Context } from "../context";
+import { nowIso } from "../db/client";
+import { leatherPrice } from "../domain/catalog/pricing";
+import {
+  ADVANCE_BP,
+  SALES_DISCOUNT_LIMIT_BP,
+  VALID_DAYS,
+  VAT_RATE_BP,
+  approvalReasons,
+  exportPrice,
+  lineAmounts,
+  offerTotals,
+} from "../domain/offers/totals";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import {
+  currentPrices,
+  findPriceList,
+  findProduct,
+  findSellable,
+  listActiveProducts,
+  listBundleComponents,
+  listSellables,
+} from "../repositories/catalog";
+import {
+  deleteLine,
+  findClient,
+  findOffer,
+  findUserName,
+  insertClient,
+  insertLine,
+  insertOffer,
+  insertOfferEvent,
+  insertRevision,
+  latestRevision,
+  listClientRows,
+  listLines,
+  listOfferRows,
+  nextLinePosition,
+  touchRevision,
+  updateClient as updateClientRow,
+  updateLine as updateLineRow,
+} from "../repositories/offers";
+import { recordAudit } from "./audit";
+
+// Clients & draft offers — Phase 3 step 1 (ADR-029, docs/product-model.md § 4, § 6).
+// Catalog lines snapshot name, code, dimensions and price when added (ADR-013); only custom
+// lines have a free price. Send, numbering and approval arrive in step 2.
+
+const CURRENCY = "EUR";
+const LIST = "retail_local";
+
+function parse<T>(schema: z.ZodType<T>, raw: unknown): T {
+  const r = schema.safeParse(raw);
+  if (!r.success)
+    throw new ValidationError(
+      "Invalid input",
+      r.error.issues.map((i) => ({ path: i.path, message: i.message })),
+    );
+  return r.data;
+}
+
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((s) => (s === "" ? null : s))
+    .nullable()
+    .default(null);
+
+// ---- clients ----------------------------------------------------------------------------
+
+const clientInput = z.object({
+  type: z.enum(["individual", "company"]),
+  name: z.string().trim().min(1).max(160),
+  phone: text(60),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254)
+    .transform((s) => (s === "" ? null : s))
+    .pipe(z.email().nullable())
+    .nullable()
+    .default(null),
+  address: text(240),
+  building: text(120),
+  floor: text(60),
+  vatNumber: text(40),
+});
+
+export type ClientDto = z.output<typeof clientInput> & { id: number; version: number };
+
+const clientDto = (c: ReturnType<typeof listClientRows>[number]): ClientDto => ({
+  id: c.id,
+  version: c.version,
+  type: c.type,
+  name: c.name,
+  phone: c.phone,
+  email: c.email,
+  address: c.address,
+  building: c.building,
+  floor: c.floor,
+  vatNumber: c.vatNumber,
+});
+
+export function listClients(ctx: Context): ClientDto[] {
+  authorize(ctx, "client.read");
+  return listClientRows(ctx.db).map(clientDto);
+}
+
+export function createClient(ctx: Context, raw: unknown): ClientDto {
+  const p = authorize(ctx, "client.create");
+  const input = parse(clientInput, raw);
+  return ctx.db.transaction((tx) => {
+    const c = insertClient(tx, { ...input, createdBy: p.userId, now: nowIso() });
+    recordAudit(tx, {
+      userId: p.userId,
+      action: "client.created",
+      entity: "client",
+      entityId: c.id,
+      changes: { type: c.type, name: true },
+    });
+    return clientDto(c);
+  });
+}
+
+export function updateClient(ctx: Context, raw: unknown): ClientDto {
+  const p = authorize(ctx, "client.edit");
+  const { id, version, ...input } = parse(
+    clientInput.extend({ id: z.number().int().positive(), version: z.number().int().positive() }),
+    raw,
+  );
+  return ctx.db.transaction((tx) => {
+    const c = findClient(tx, id);
+    if (!c || c.anonymizedAt) throw new NotFoundError();
+    const u = updateClientRow(tx, id, version, input, nowIso());
+    if (!u) throw new ConflictError();
+    recordAudit(tx, {
+      userId: p.userId,
+      action: "client.updated",
+      entity: "client",
+      entityId: id,
+      changes: { name: true, phone: true, email: true, address: true },
+    });
+    return clientDto(u);
+  });
+}
+
+// ---- catalog for the line picker ---------------------------------------------------------
+
+export type OfferCatalogItem = {
+  sellableId: number;
+  label: { sq: string; en: string };
+  kind: "variant" | "bundle";
+  code: string | null;
+  fabricMinor: number | null; // null for leather-only models
+  leatherMinor: number;
+};
+
+/** Sofa models with every priced piece and set, for adding lines (local prices, VAT incl.). */
+export function listOfferCatalog(ctx: Context) {
+  authorize(ctx, "offer.edit_draft");
+  const list = findPriceList(ctx.db, LIST);
+  if (!list) throw new NotFoundError("price list missing");
+  const products = listActiveProducts(ctx.db, "sofa");
+  const sells = listSellables(
+    ctx.db,
+    products.map((p) => p.id),
+  );
+  const prices = currentPrices(
+    ctx.db,
+    list.id,
+    sells.map((s) => s.id),
+    nowIso(),
+  );
+  return products
+    .map((p) => ({
+      productId: p.id,
+      name: p.name,
+      kind: p.kind,
+      leatherOnly: p.leatherOnly,
+      items: sells
+        .filter((s) => s.productId === p.id && prices.has(s.id))
+        .map((s): OfferCatalogItem => {
+          const minor = prices.get(s.id)!.amountMinor;
+          const price = unitPrices(minor, p.leatherOnly);
+          return {
+            sellableId: s.id,
+            label: { sq: s.labelSq, en: s.labelEn },
+            kind: s.kind,
+            code: s.sourceCode,
+            ...price,
+          };
+        }),
+    }))
+    .filter((p) => p.items.length > 0);
+}
+
+function unitPrices(storedMinor: number, leatherOnly: boolean) {
+  return leatherOnly
+    ? { fabricMinor: null, leatherMinor: storedMinor }
+    : {
+        fabricMinor: storedMinor,
+        leatherMinor: leatherPrice(money(storedMinor, CURRENCY)).amountMinor,
+      };
+}
+
+// ---- offers -------------------------------------------------------------------------------
+
+const offerId = z.number().int().positive();
+const version = z.number().int().positive();
+const qty = z.number().int().min(1).max(1_000_000);
+const discountBp = z.number().int().min(0).max(10_000).default(0);
+
+export function createOffer(ctx: Context, raw: unknown) {
+  const p = authorize(ctx, "offer.create");
+  const input = parse(
+    z.object({ clientId: z.number().int().positive(), kind: z.enum(["domestic", "export"]) }),
+    raw,
+  );
+  return ctx.db.transaction((tx) => {
+    const client = findClient(tx, input.clientId);
+    if (!client || client.anonymizedAt) throw new NotFoundError();
+    const now = nowIso();
+    const o = insertOffer(tx, {
+      clientId: client.id,
+      salespersonId: p.userId,
+      kind: input.kind,
+      currency: CURRENCY,
+      createdAt: now,
+    });
+    const r = insertRevision(tx, {
+      offerId: o.id,
+      revisionNo: 1,
+      vatRateBp: VAT_RATE_BP,
+      advanceBp: ADVANCE_BP,
+      validDays: VALID_DAYS,
+      createdBy: p.userId,
+      createdAt: now,
+      updatedAt: now,
+    });
+    insertOfferEvent(tx, {
+      offerId: o.id,
+      revisionId: r.id,
+      event: "created",
+      userId: p.userId,
+      dataJson: JSON.stringify({ kind: o.kind }),
+      createdAt: now,
+    });
+    return { offerId: o.id };
+  });
+}
+
+type Tx = Parameters<Parameters<Context["db"]["transaction"]>[0]>[0];
+
+/**
+ * Loads the offer's draft for a change by an allowed user (owner, or the offer's own salesperson),
+ * bumps its version (optimistic concurrency), runs the change and records one event.
+ */
+function editDraft<T>(
+  ctx: Context,
+  input: { offerId: number; version: number },
+  event: string,
+  change: (
+    tx: Tx,
+    rev: NonNullable<ReturnType<typeof latestRevision>>,
+    offer: NonNullable<ReturnType<typeof findOffer>>,
+  ) => T,
+  permission: "offer.edit_draft" | "offer.discard_draft" = "offer.edit_draft",
+): T {
+  const p = authorize(ctx, permission);
+  return ctx.db.transaction((tx) => {
+    const offer = findOffer(tx, input.offerId);
+    if (!offer) throw new NotFoundError();
+    if (p.role !== "owner" && offer.salespersonId !== p.userId) throw new ForbiddenError();
+    const rev = latestRevision(tx, offer.id);
+    if (!rev || rev.status !== "draft") throw new ConflictError("not_draft");
+    const now = nowIso();
+    const touched = touchRevision(tx, rev.id, input.version, {}, now);
+    if (!touched) throw new ConflictError();
+    const result = change(tx, touched, offer);
+    // The extra discount can never exceed what is left to discount.
+    const after = latestRevision(tx, offer.id)!;
+    const subtotal = listLines(tx, after.id).reduce((s, l) => s + l.netMinor, 0);
+    if (after.status === "draft" && after.extraDiscountMinor > subtotal)
+      throw new ValidationError("extra discount above subtotal", { reason: "extra_too_big" });
+    insertOfferEvent(tx, {
+      offerId: offer.id,
+      revisionId: rev.id,
+      event,
+      userId: p.userId,
+      dataJson: null,
+      createdAt: now,
+    });
+    return result;
+  });
+}
+
+const detailsInput = z.object({
+  offerId,
+  version,
+  designer: text(120),
+  deliveryText: text(120),
+  notes: text(2000),
+  extraDiscountMinor: z.number().int().min(0).max(100_000_000).default(0),
+});
+
+export function updateOfferDetails(ctx: Context, raw: unknown) {
+  const input = parse(detailsInput, raw);
+  return editDraft(ctx, input, "edited", (tx, rev) =>
+    touchRevision(
+      tx,
+      rev.id,
+      rev.version,
+      {
+        designer: input.designer,
+        deliveryText: input.deliveryText,
+        notes: input.notes,
+        extraDiscountMinor: input.extraDiscountMinor,
+      },
+      nowIso(),
+    ),
+  );
+}
+
+const catalogLineInput = z.object({
+  offerId,
+  version,
+  sellableId: z.number().int().positive(),
+  material: z.enum(["fabric", "leather"]),
+  materialText: text(120),
+  description: text(1000),
+  groupLabel: text(80),
+  qty,
+  discountBp,
+});
+
+const cmText = (mm: number | null) => (mm === null ? "?" : String(mm / 10));
+
+/** Adds a sofa piece or set at today's list price (fabric, or leather = 2 × fabric). */
+export function addCatalogLine(ctx: Context, raw: unknown) {
+  const input = parse(catalogLineInput, raw);
+  return editDraft(ctx, input, "line_added", (tx, rev, offer) => {
+    const s = findSellable(tx, input.sellableId);
+    const product = s && findProduct(tx, s.productId);
+    if (!s || s.status !== "active" || !product || product.status !== "active")
+      throw new NotFoundError();
+    const list = findPriceList(tx, LIST);
+    const row = list && currentPrices(tx, list.id, [s.id], nowIso()).get(s.id);
+    if (!row) throw new ValidationError("no price", { reason: "no_price" });
+    const unit = unitPrices(row.amountMinor, product.leatherOnly);
+    const local = input.material === "leather" ? unit.leatherMinor : unit.fabricMinor;
+    if (local === null) throw new ValidationError("leather only", { reason: "leather_only" });
+    const unitPriceMinor = offer.kind === "export" ? exportPrice(local, rev.vatRateBp) : local;
+    const components =
+      s.kind === "bundle"
+        ? listBundleComponents(tx, [s.id]).map((c) => {
+            const piece = findSellable(tx, c.componentId);
+            return {
+              code: piece?.sourceCode ?? null,
+              name: piece?.labelSq ?? "?",
+              qty: c.qtyMilli / 1000,
+            };
+          })
+        : null;
+    const qtyMilli = input.qty * 1000;
+    return insertLine(tx, {
+      revisionId: rev.id,
+      position: nextLinePosition(tx, rev.id),
+      kind: s.kind,
+      sellableId: s.id,
+      priceSourceId: row.id,
+      groupLabel: input.groupLabel,
+      displayCode: s.sourceCode,
+      name: `${product.name} — ${s.labelSq}`,
+      description: input.description,
+      material: input.material,
+      materialText: input.materialText,
+      dimensionsText:
+        s.widthMm !== null
+          ? `${cmText(s.widthMm)} × ${cmText(s.depthMm)} × ${cmText(s.heightMm)} cm`
+          : s.dimensionsText,
+      componentsJson: components && JSON.stringify(components),
+      unitCode: s.unitCode,
+      qtyMilli,
+      unitPriceMinor,
+      discountBp: input.discountBp,
+      ...lineAmounts(unitPriceMinor, qtyMilli, input.discountBp),
+    });
+  });
+}
+
+const customLineInput = z.object({
+  offerId,
+  version,
+  name: z.string().trim().min(1).max(200),
+  description: text(1000),
+  groupLabel: text(80),
+  unitPriceMinor: z.number().int().min(0).max(100_000_000),
+  qty,
+  discountBp,
+});
+
+/** A product not (yet) in the catalog: free text and price — always needs owner approval. */
+export function addCustomLine(ctx: Context, raw: unknown) {
+  const input = parse(customLineInput, raw);
+  return editDraft(ctx, input, "line_added", (tx, rev) => {
+    const qtyMilli = input.qty * 1000;
+    return insertLine(tx, {
+      revisionId: rev.id,
+      position: nextLinePosition(tx, rev.id),
+      kind: "custom",
+      groupLabel: input.groupLabel,
+      name: input.name,
+      description: input.description,
+      unitCode: "piece",
+      qtyMilli,
+      unitPriceMinor: input.unitPriceMinor,
+      discountBp: input.discountBp,
+      ...lineAmounts(input.unitPriceMinor, qtyMilli, input.discountBp),
+    });
+  });
+}
+
+const lineEditInput = z.object({
+  offerId,
+  version,
+  lineId: z.number().int().positive(),
+  qty,
+  discountBp,
+  groupLabel: text(80),
+  description: text(1000),
+  materialText: text(120),
+});
+
+/** Quantity, discount, group and texts; the price snapshot stays as it was. */
+export function updateLine(ctx: Context, raw: unknown) {
+  const input = parse(lineEditInput, raw);
+  return editDraft(ctx, input, "line_edited", (tx, rev) => {
+    const line = listLines(tx, rev.id).find((l) => l.id === input.lineId);
+    if (!line) throw new NotFoundError();
+    const qtyMilli = input.qty * 1000;
+    return updateLineRow(tx, line.id, rev.id, {
+      qtyMilli,
+      discountBp: input.discountBp,
+      groupLabel: input.groupLabel,
+      description: input.description,
+      materialText: line.kind === "custom" ? null : input.materialText,
+      ...lineAmounts(line.unitPriceMinor, qtyMilli, input.discountBp),
+    });
+  });
+}
+
+export function removeLine(ctx: Context, raw: unknown) {
+  const input = parse(z.object({ offerId, version, lineId: z.number().int().positive() }), raw);
+  return editDraft(ctx, input, "line_removed", (tx, rev) => {
+    if (!deleteLine(tx, input.lineId, rev.id)) throw new NotFoundError();
+  });
+}
+
+/** A never-sent draft is discarded (kept for the record, never deleted). */
+export function discardDraft(ctx: Context, raw: unknown) {
+  const input = parse(z.object({ offerId, version }), raw);
+  return editDraft(
+    ctx,
+    input,
+    "discarded",
+    (tx, rev) => touchRevision(tx, rev.id, rev.version, { status: "discarded" }, nowIso()),
+    "offer.discard_draft",
+  );
+}
+
+// ---- reading ------------------------------------------------------------------------------
+
+export function listOffers(ctx: Context) {
+  const p = authorize(ctx, "offer.read"); // C5: sales see all offers
+  return listOfferRows(ctx.db).map((r) => ({
+    ...r,
+    totalMinor: r.subtotalMinor - r.extraDiscountMinor,
+    mine: r.salespersonId === p.userId,
+  }));
+}
+
+export function getOffer(ctx: Context, id: number) {
+  const p = authorize(ctx, "offer.read");
+  const offer = findOffer(ctx.db, id);
+  if (!offer) throw new NotFoundError();
+  const rev = latestRevision(ctx.db, offer.id)!;
+  const client = findClient(ctx.db, offer.clientId)!;
+  const lines = listLines(ctx.db, rev.id).map((l) => ({
+    ...l,
+    qty: l.qtyMilli / 1000,
+    components: l.componentsJson
+      ? (JSON.parse(l.componentsJson) as { code: string | null; name: string; qty: number }[])
+      : [],
+  }));
+  const isExport = offer.kind === "export";
+  const totals = offerTotals(lines, { ...rev, export: isExport });
+  return {
+    id: offer.id,
+    number: offer.number,
+    kind: offer.kind,
+    currency: offer.currency,
+    createdAt: offer.createdAt,
+    salesperson: findUserName(ctx.db, offer.salespersonId),
+    client: clientDto(client),
+    revision: rev,
+    lines,
+    totals,
+    approvalReasons: approvalReasons(lines, totals.effectiveDiscountBp, isExport),
+    discountLimitBp: SALES_DISCOUNT_LIMIT_BP,
+    canEdit: rev.status === "draft" && (p.role === "owner" || offer.salespersonId === p.userId),
+  };
+}

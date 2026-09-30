@@ -16,6 +16,12 @@ function navItems(locale: Locale, dict: Dictionary, principal: Principal) {
     ...(can(principal.role, "catalog.read")
       ? [{ href: `/${locale}/catalog`, label: t(dict, "nav.catalog") }]
       : []),
+    ...(can(principal.role, "offer.read")
+      ? [{ href: `/${locale}/offers`, label: t(dict, "nav.offers") }]
+      : []),
+    ...(can(principal.role, "client.read")
+      ? [{ href: `/${locale}/clients`, label: t(dict, "nav.clients") }]
+      : []),
     ...(can(principal.role, "media.read")
       ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }]
       : []),
