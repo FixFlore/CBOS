@@ -70,9 +70,19 @@ export default async function OfferPage({
         eyebrow={t(dict, isExport ? "offers.export" : "offers.domestic")}
         title={`${title} — ${c.name}`}
         actions={
-          <Badge tone={r.status === "draft" ? "warn" : "neutral"}>
-            {t(dict, `offers.status_${r.status}`)}
-          </Badge>
+          <div className="flex items-center gap-4">
+            <Badge tone={r.status === "draft" ? "warn" : "neutral"}>
+              {t(dict, `offers.status_${r.status}`)}
+            </Badge>
+            {o.lines.length > 0 && (
+              <a
+                href={`/${locale}/offer-print/${o.id}`}
+                className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] border border-line bg-paper px-5 text-sm tracking-wide hover:border-bronze hover:text-bronze-dark"
+              >
+                {t(dict, "offers.open_pdf")}
+              </a>
+            )}
+          </div>
         }
       />
       <Flash dict={dict} ok={ok} error={error} />

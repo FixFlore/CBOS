@@ -41,6 +41,20 @@
   }
 }
 
+/* Offer printout (Ctrl+P → Save as PDF): full-bleed A4 sheet, colours kept. */
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  html,
+  body {
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
 @layer components {
   .eyebrow {
     font-family: var(--font-sans);

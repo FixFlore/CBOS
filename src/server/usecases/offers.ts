@@ -4,6 +4,7 @@ import { authorize } from "../auth/permissions";
 import type { Context } from "../context";
 import { nowIso } from "../db/client";
 import { leatherPrice } from "../domain/catalog/pricing";
+import { COMPANY } from "../domain/offers/company";
 import {
   ADVANCE_BP,
   SALES_DISCOUNT_LIMIT_BP,
@@ -513,6 +514,7 @@ export function getOffer(ctx: Context, id: number) {
     totals,
     approvalReasons: approvalReasons(lines, totals.effectiveDiscountBp, isExport),
     discountLimitBp: SALES_DISCOUNT_LIMIT_BP,
+    company: COMPANY,
     canEdit: rev.status === "draft" && (p.role === "owner" || offer.salespersonId === p.userId),
   };
 }
