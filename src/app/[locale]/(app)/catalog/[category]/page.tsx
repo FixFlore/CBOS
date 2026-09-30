@@ -45,7 +45,7 @@ export default async function CategoryPage({
         coverAssetId: p.coverAssetId,
         price:
           p.setPriceMinor !== null && p.setLabel
-            ? `${p.setLabel[locale]}: ${fmt(p.setPriceMinor)}`
+            ? `${p.setLabel[locale]}: ${fmt(p.setPriceMinor)}${p.leatherOnly ? ` (${t(dict, "catalog.leather").toLowerCase()})` : ""}`
             : p.priceFromMinor !== null
               ? t(dict, "catalog.price_from", { price: fmt(p.priceFromMinor) })
               : awaiting,

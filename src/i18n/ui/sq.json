@@ -271,6 +271,9 @@
     "price_error_same_price": "Ky është tashmë çmimi aktual.",
     "price_error_forbidden": "Vetëm pronari mund të ndryshojë çmimet.",
     "price_error_not_found": "Pjesa nuk u gjet.",
-    "price_error_internal": "Diçka shkoi keq. Provoni përsëri."
+    "price_error_internal": "Diçka shkoi keq. Provoni përsëri.",
+    "leather_only": "Realizohet vetëm me lëkurë — çmimi i shfaqur është me lëkurë.",
+    "leather_only_short": "vetëm me lëkurë",
+    "new_price_leather": "Çmimi i ri (€, me lëkurë)"
   }
 }

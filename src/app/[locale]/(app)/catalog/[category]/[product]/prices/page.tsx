@@ -84,8 +84,17 @@ export default async function PricesPage({
                 {item.code ? `${t(dict, "catalog.code")} ${item.code}` : t(dict, "catalog.set")}
               </p>
               <p className="mt-2 text-sm">
-                {t(dict, "catalog.fabric")}: <strong>{fmt(item.priceMinor)}</strong> ·{" "}
-                {t(dict, "catalog.leather")}: {fmt(item.leatherMinor)}
+                {data.leatherOnly ? (
+                  <>
+                    {t(dict, "catalog.leather")}: <strong>{fmt(item.leatherMinor)}</strong> ·{" "}
+                    {t(dict, "catalog.leather_only_short")}
+                  </>
+                ) : (
+                  <>
+                    {t(dict, "catalog.fabric")}: <strong>{fmt(item.priceMinor)}</strong> ·{" "}
+                    {t(dict, "catalog.leather")}: {fmt(item.leatherMinor)}
+                  </>
+                )}
               </p>
               {item.history.length > 0 && (
                 <details className="mt-2 text-xs text-stone">
@@ -107,14 +116,14 @@ export default async function PricesPage({
               <input type="hidden" name="slug" value={product} />
               <input type="hidden" name="sellableId" value={item.id} />
               <label className="flex flex-col gap-1 text-xs text-stone">
-                {t(dict, "catalog.new_price")}
+                {t(dict, data.leatherOnly ? "catalog.new_price_leather" : "catalog.new_price")}
                 <input
                   name="amount"
                   inputMode="decimal"
                   required
                   autoComplete="off"
                   placeholder="1250"
-                  aria-label={`${t(dict, "catalog.new_price")} — ${item.label[locale]}`}
+                  aria-label={`${t(dict, data.leatherOnly ? "catalog.new_price_leather" : "catalog.new_price")} — ${item.label[locale]}`}
                   className={`${inputClass} w-32`}
                 />
               </label>

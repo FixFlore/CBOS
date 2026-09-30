@@ -31,6 +31,8 @@ export const products = sqliteTable(
     status: text("status", { enum: CATALOG_STATUSES }).notNull().default("active"),
     // Image-library folder with this model's photos (media_sources.folder_hint), e.g. "Sofa/Astana Sofa".
     photoFolder: text("photo_folder"),
+    // Sold only in leather (owner): the list price IS the leather price — no 2 × rule (ADR-028).
+    leatherOnly: integer("leather_only", { mode: "boolean" }).notNull().default(false),
     // Bilingual fact bullets and staff notes: JSON [{ sq, en }], validated by Zod on read/write.
     detailsJson: text("details_json").notNull().default("[]"),
     notesJson: text("notes_json").notNull().default("[]"),

@@ -126,6 +126,9 @@ sq/en, `width_mm/depth_mm/height_mm` for sofas â€” axes confirmed by the owner â
 `dimensions_text` for corners), `bundle_components`, `price_lists`, `price_list_items`.
 Deviations from the requirements above (documented simplifications): `variants` are folded into
 `sellables`; labels are two columns instead of `sellable_translations`. Split when a category needs it.
+Migration `0005_leather_only.sql`: `products.leather_only` (price is the leather price). Sofa
+updates after the first import go through `syncSofaCatalog` (codes/dimensions updated in place,
+prices appended, missing sofas archived).
 
 ## Implemented (Phase 1, 2026-09-29)
 

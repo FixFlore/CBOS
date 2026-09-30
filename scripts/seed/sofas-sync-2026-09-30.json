@@ -1,0 +1,888 @@
+{
+  "sourceRef": "BertoOS - Divanet thjeshte.xlsx (pronari, 30.09.2026)",
+  "archiveMissingSofas": true,
+  "models": [
+    {
+      "name": "Astana",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 4-vendësh",
+          "labelEn": "4-seat sofa",
+          "code": "30288",
+          "widthCm": 330,
+          "depthCm": 100,
+          "heightCm": 80,
+          "priceEur": 1522
+        },
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "30289",
+          "widthCm": 245,
+          "depthCm": 100,
+          "heightCm": 80,
+          "priceEur": 1150
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "30290",
+          "widthCm": 110,
+          "depthCm": 100,
+          "heightCm": 80,
+          "priceEur": 508
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 4+3+1",
+          "labelEn": "Set 4+3+1",
+          "components": [
+            [0, 1],
+            [1, 1],
+            [2, 1]
+          ],
+          "priceEur": 3180
+        }
+      ]
+    },
+    {
+      "name": "Noah - L",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "30103",
+          "widthCm": 210,
+          "depthCm": 95,
+          "heightCm": 85,
+          "priceEur": 2100
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "30104",
+          "widthCm": 100,
+          "depthCm": 95,
+          "heightCm": 85,
+          "priceEur": 1160
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 5360
+        }
+      ]
+    },
+    {
+      "name": "Noah",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "10213",
+          "widthCm": 210,
+          "depthCm": 90,
+          "heightCm": 75,
+          "priceEur": 1050
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "10214",
+          "widthCm": 95,
+          "depthCm": 90,
+          "heightCm": 75,
+          "priceEur": 580
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2680
+        }
+      ]
+    },
+    {
+      "name": "Hudson L",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": true,
+      "details": [],
+      "notes": [
+        {
+          "sq": "Realizohet vetëm me lëkurë; çmimet janë me lëkurë (pronari).",
+          "en": "Made only in leather; prices are leather prices (owner)."
+        }
+      ],
+      "pieces": [
+        {
+          "labelSq": "Divan 4-vendësh",
+          "labelEn": "4-seat sofa",
+          "code": "14260",
+          "widthCm": 275,
+          "depthCm": 100,
+          "heightCm": 85,
+          "priceEur": 2469
+        },
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "14261",
+          "widthCm": 230,
+          "depthCm": 100,
+          "heightCm": 84,
+          "priceEur": 1811
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "14262",
+          "widthCm": 105,
+          "depthCm": 100,
+          "heightCm": 85,
+          "priceEur": 1151
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 4+3+1",
+          "labelEn": "Set 4+3+1",
+          "components": [
+            [0, 1],
+            [1, 1],
+            [2, 1]
+          ],
+          "priceEur": 5431
+        }
+      ]
+    },
+    {
+      "name": "Bella",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "20099",
+          "widthCm": 255,
+          "depthCm": 100,
+          "heightCm": 75,
+          "priceEur": 1065
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "20100",
+          "widthCm": 130,
+          "depthCm": 100,
+          "heightCm": 76,
+          "priceEur": 563
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2693
+        }
+      ]
+    },
+    {
+      "name": "Calvaro",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F21160",
+          "widthCm": 250,
+          "depthCm": 103,
+          "heightCm": 71,
+          "priceEur": 809
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F21161",
+          "widthCm": 115,
+          "depthCm": 103,
+          "heightCm": 71,
+          "priceEur": 504
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2122
+        }
+      ]
+    },
+    {
+      "name": "Orange",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "9190",
+          "widthCm": 248,
+          "depthCm": 110,
+          "heightCm": 85,
+          "priceEur": 685
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "9189",
+          "widthCm": 72,
+          "depthCm": 100,
+          "heightCm": 104,
+          "priceEur": 280
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 1650
+        }
+      ]
+    },
+    {
+      "name": "Nila",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F21126",
+          "widthCm": 240,
+          "depthCm": 100,
+          "heightCm": 89,
+          "priceEur": 886
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "9227",
+          "widthCm": 100,
+          "depthCm": 90,
+          "heightCm": 103,
+          "priceEur": 338
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2110
+        }
+      ]
+    },
+    {
+      "name": "Luxury",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F10970",
+          "widthCm": 230,
+          "depthCm": 100,
+          "heightCm": 88,
+          "priceEur": 660
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F12752",
+          "widthCm": 100,
+          "depthCm": 100,
+          "heightCm": 89,
+          "priceEur": 370
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 1690
+        }
+      ]
+    },
+    {
+      "name": "Rain",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "notes": [
+        {
+          "sq": "Në katalog 4- dhe 3-vendëshja kanë të njëjtin kod dhe masë.",
+          "en": "In the catalog the 4-seat and 3-seat share the same code and size."
+        }
+      ],
+      "pieces": [
+        {
+          "labelSq": "Divan 4-vendësh",
+          "labelEn": "4-seat sofa",
+          "code": "9849",
+          "widthCm": 240,
+          "depthCm": 95,
+          "heightCm": 78,
+          "priceEur": 870
+        },
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "9849",
+          "widthCm": 240,
+          "depthCm": 95,
+          "heightCm": 78,
+          "priceEur": 795
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "9847",
+          "widthCm": 105,
+          "depthCm": 90,
+          "heightCm": null,
+          "priceEur": 390
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 4+3+1",
+          "labelEn": "Set 4+3+1",
+          "components": [
+            [0, 1],
+            [1, 1],
+            [2, 1]
+          ],
+          "priceEur": 2055
+        }
+      ]
+    },
+    {
+      "name": "Dolce",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F21376",
+          "widthCm": 245,
+          "depthCm": 105,
+          "heightCm": 75,
+          "priceEur": 970
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F21377",
+          "widthCm": 115,
+          "depthCm": 105,
+          "heightCm": 75,
+          "priceEur": 588
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2528
+        }
+      ]
+    },
+    {
+      "name": "Klea",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "4820",
+          "widthCm": 240,
+          "depthCm": 100,
+          "heightCm": 84,
+          "priceEur": 1260
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "5165",
+          "widthCm": 125,
+          "depthCm": 100,
+          "heightCm": 84,
+          "priceEur": 665
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 3185
+        }
+      ]
+    },
+    {
+      "name": "Denver",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "notes": [
+        {
+          "sq": "Kodi 9227 i kolltukut shfaqet edhe te NILA.",
+          "en": "Armchair code 9227 also appears under NILA."
+        },
+        {
+          "sq": "Seti: 1 × me «stamp» + 1 × pa «stamp» + 1 kolltuk (pronari).",
+          "en": "Set: 1 × with stamp + 1 × without stamp + 1 armchair (owner)."
+        }
+      ],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh me «stamp»",
+          "labelEn": "3-seat sofa with stamp",
+          "code": "9224",
+          "widthCm": 245,
+          "depthCm": 95,
+          "heightCm": 74,
+          "priceEur": 873
+        },
+        {
+          "labelSq": "Divan 3-vendësh pa «stamp»",
+          "labelEn": "3-seat sofa without stamp",
+          "code": "9222",
+          "widthCm": 245,
+          "depthCm": 100,
+          "heightCm": 74,
+          "priceEur": 762
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "9227",
+          "widthCm": 80,
+          "depthCm": 85,
+          "heightCm": 107,
+          "priceEur": 354
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 1],
+            [1, 1],
+            [2, 1]
+          ],
+          "priceEur": 1989
+        }
+      ]
+    },
+    {
+      "name": "Nordic",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "notes": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F21399",
+          "widthCm": 240,
+          "depthCm": 100,
+          "heightCm": 75,
+          "priceEur": 809
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F21400",
+          "widthCm": 115,
+          "depthCm": 100,
+          "heightCm": 75,
+          "priceEur": 504
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2122
+        }
+      ]
+    },
+    {
+      "name": "Felice",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "1787",
+          "widthCm": 200,
+          "depthCm": 100,
+          "heightCm": 81,
+          "priceEur": 780
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "1788",
+          "widthCm": 90,
+          "depthCm": 90,
+          "heightCm": 81,
+          "priceEur": 420
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 1980
+        }
+      ]
+    },
+    {
+      "name": "String",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "9841",
+          "widthCm": 250,
+          "depthCm": 110,
+          "heightCm": 90,
+          "priceEur": 857
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "9840",
+          "widthCm": 75,
+          "depthCm": 90,
+          "heightCm": 95,
+          "priceEur": 258
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 1972
+        }
+      ]
+    },
+    {
+      "name": "Maris",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 4-vendësh",
+          "labelEn": "4-seat sofa",
+          "code": "F21390",
+          "widthCm": 300,
+          "depthCm": 100,
+          "heightCm": 78,
+          "priceEur": 1363
+        },
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F21391",
+          "widthCm": 240,
+          "depthCm": 100,
+          "heightCm": 78,
+          "priceEur": 964
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F21392",
+          "widthCm": 110,
+          "depthCm": 100,
+          "heightCm": 78,
+          "priceEur": 636
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 4+3+1",
+          "labelEn": "Set 4+3+1",
+          "components": [
+            [0, 1],
+            [1, 1],
+            [2, 1]
+          ],
+          "priceEur": 2963
+        }
+      ]
+    },
+    {
+      "name": "Ola",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "8055",
+          "widthCm": 230,
+          "depthCm": 100,
+          "heightCm": 77,
+          "priceEur": 885
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "8056",
+          "widthCm": 110,
+          "depthCm": 100,
+          "heightCm": 77,
+          "priceEur": 383
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2153
+        }
+      ]
+    },
+    {
+      "name": "Marta",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "9981",
+          "widthCm": 235,
+          "depthCm": 95,
+          "heightCm": 86,
+          "priceEur": 790
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "9982",
+          "widthCm": 110,
+          "depthCm": 95,
+          "heightCm": 87,
+          "priceEur": 530
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2110
+        }
+      ]
+    },
+    {
+      "name": "New Romeo",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "notes": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F10984",
+          "widthCm": 205,
+          "depthCm": 95,
+          "heightCm": 87,
+          "priceEur": 650
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F12777",
+          "widthCm": 80,
+          "depthCm": 90,
+          "heightCm": 87,
+          "priceEur": 350
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 1650
+        }
+      ]
+    },
+    {
+      "name": "Hudson",
+      "kind": "sofa",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 4-vendësh",
+          "labelEn": "4-seat sofa",
+          "code": "1426",
+          "widthCm": 275,
+          "depthCm": 95,
+          "heightCm": 76,
+          "priceEur": 2469
+        },
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "1427",
+          "widthCm": 218,
+          "depthCm": 95,
+          "heightCm": 76,
+          "priceEur": 1811
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "1428",
+          "widthCm": 95,
+          "depthCm": 95,
+          "heightCm": 76,
+          "priceEur": 1151
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 4+3+1",
+          "labelEn": "Set 4+3+1",
+          "components": [
+            [0, 1],
+            [1, 1],
+            [2, 1]
+          ],
+          "priceEur": 5431
+        }
+      ]
+    }
+  ]
+}

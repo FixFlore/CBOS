@@ -271,6 +271,9 @@
     "price_error_same_price": "That is already the current price.",
     "price_error_forbidden": "Only the owner can change prices.",
     "price_error_not_found": "Item not found.",
-    "price_error_internal": "Something went wrong. Please try again."
+    "price_error_internal": "Something went wrong. Please try again.",
+    "leather_only": "Made only in leather — the price shown is the leather price.",
+    "leather_only_short": "leather only",
+    "new_price_leather": "New price (€, leather)"
   }
 }

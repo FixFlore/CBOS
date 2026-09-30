@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `leather_only` integer DEFAULT false NOT NULL;

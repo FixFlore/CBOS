@@ -43,6 +43,7 @@ type ViewModel = {
   source: string | null;
   related: { href: string; assetId: number | null; name: string }[];
   pricesHref: string | null; // owner: change prices
+  leatherOnly: boolean; // sold only in leather: shown prices are leather prices
 };
 
 /** CB2-style info section below the product ("DETAILS", "DIMENSIONS", …). */
@@ -184,6 +185,7 @@ function sofaView(
       name: r.name,
     })),
     pricesHref: isOwner ? `/${locale}/catalog/sofa/${slug}/prices` : null,
+    leatherOnly: p.leatherOnly,
   };
 }
 
@@ -296,6 +298,7 @@ function prototypeView(
       name: r.name,
     })),
     pricesHref: null,
+    leatherOnly: false,
   };
 }
 
@@ -385,9 +388,11 @@ export default async function ProductPage({
                 fabricPrice: t(dict, "catalog.fabric_price"),
                 leatherPrice: t(
                   dict,
-                  vm.categoryKey === "sofa"
-                    ? "catalog.leather_price_rule"
-                    : "catalog.leather_price",
+                  vm.leatherOnly
+                    ? "catalog.leather_only"
+                    : vm.categoryKey === "sofa"
+                      ? "catalog.leather_price_rule"
+                      : "catalog.leather_price",
                 ),
                 testNote: t(dict, "catalog.swatch_test_note"),
                 testBadge: t(dict, "catalog.swatch_test_badge"),

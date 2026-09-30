@@ -267,7 +267,8 @@ backups until they are promoted to `managed` (M10).
 **Context:** the owner asked for a full build of the sofa section and supplied the data
 (`BertoOS - Divanet edited.xlsx`, 2026-09-30) plus the rules: every sofa in every fabric; fabric
 does not change the price; **leather = 2 × fabric price**; prices include VAT; pieces are sold
-separately and a set price equals the sum of its pieces (all filled rows); column order
+separately and a set price equals the sum of its pieces (all filled rows); every set has
+3 pieces — 3+3+1 (2 × 3-seater + 1 armchair) or 4+3+1 (owner, 2026-09-30); column order
 length × depth × height confirmed. Other categories stay a prototype until their questions close.
 **Decision:**
 - Tables `products`, `sellables` (variants and sets; variant columns folded in until a category
@@ -279,6 +280,11 @@ length × depth × height confirmed. Other categories stay a prototype until the
 - Options (legs, firmness), export list, stock and offers are **not** built yet.
 **Consequence:** the sofa pages read from the database; the prototype facts for sofas were removed
 (presentation only: drawing outline and 360° frames stay in `prototype/catalog-data.ts`).
+**Amendment 2026-09-30 (owner):** (1) a model can be **leather only** (`products.leather_only`,
+migration 0005): its list price IS the leather price, no × 2, only leather is offered (Hudson L).
+(2) The owner's approved sofa list is applied with `npm run catalog:sync` (`syncSofaCatalog`):
+new models created, codes/dimensions updated, changed prices added as new dated rows, sofas not in
+the list **archived** (never deleted; corners untouched). The owner reviews a change list first.
 
 ## Dependencies (runtime, beyond baseline)
 

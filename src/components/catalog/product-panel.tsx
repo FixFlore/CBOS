@@ -85,7 +85,7 @@ export function ProductPanel({
   labels: Labels;
 }) {
   const { variant: i, setVariant, upholstery: u, setUpholstery } = useSelection();
-  const [kind, setKind] = useState<"fabric" | "leather">("fabric");
+  const [kind, setKind] = useState<"fabric" | "leather">(upholstery[0]?.kind ?? "fabric");
   const [showAll, setShowAll] = useState(false);
   const [qty, setQty] = useState(1);
   const chosen = upholstery[u];

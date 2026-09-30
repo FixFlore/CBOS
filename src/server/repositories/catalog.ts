@@ -99,3 +99,31 @@ export function insertBundleComponent(db: Tx, v: typeof bundleComponents.$inferI
 export function insertPrice(db: Tx, v: typeof priceListItems.$inferInsert) {
   return db.insert(priceListItems).values(v).returning({ id: priceListItems.id }).get();
 }
+
+export function updateProduct(
+  db: Tx,
+  id: number,
+  version: number,
+  v: Partial<Pick<typeof products.$inferInsert, "status" | "notesJson" | "leatherOnly">> & {
+    updatedAt: string;
+  },
+) {
+  return db
+    .update(products)
+    .set({ ...v, version: version + 1 })
+    .where(and(eq(products.id, id), eq(products.version, version)))
+    .run().changes;
+}
+
+export function updateSellable(
+  db: Tx,
+  id: number,
+  v: Partial<
+    Pick<
+      typeof sellables.$inferInsert,
+      "sourceCode" | "sourceCodeSearch" | "widthMm" | "depthMm" | "heightMm" | "labelSq" | "labelEn"
+    >
+  > & { updatedAt: string },
+) {
+  db.update(sellables).set(v).where(eq(sellables.id, id)).run();
+}

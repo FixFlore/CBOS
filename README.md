@@ -52,6 +52,13 @@ npm run catalog:import -- --as owner@example.com scripts/seed/sofas-2026-09-30.j
 Models that already exist are skipped. After that, prices are changed in the app
 (product page → "Ndrysho çmimet"); leather is always 2 × the fabric price.
 
+An updated, **owner-approved** sofa list is applied with the sync (new models, changed codes and
+sizes, new prices as dated rows; sofas missing from the list are archived, corners untouched):
+
+```bash
+npm run catalog:sync -- --as owner@example.com scripts/seed/sofas-sync-2026-09-30.json
+```
+
 ## Quality gates
 
 ```bash

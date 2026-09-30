@@ -20,6 +20,8 @@ import {
   listBundleComponents,
   listSellables,
   priceHistory,
+  updateProduct,
+  updateSellable,
 } from "../repositories/catalog";
 import { listFolderAssetIds, listFolderGroups } from "../repositories/media";
 import { recordAudit } from "./audit";
@@ -53,10 +55,13 @@ function idFromSlug(slug: string) {
   return Number(m[1]);
 }
 
-const withLeather = (minor: number | undefined, currency: string) =>
+/** Fabric + leather price from the stored list price. Leather-only models: the stored price IS leather. */
+const withLeather = (minor: number | undefined, currency: string, leatherOnly = false) =>
   minor === undefined
     ? { priceMinor: null, leatherMinor: null }
-    : { priceMinor: minor, leatherMinor: leatherPrice(money(minor, currency)).amountMinor };
+    : leatherOnly
+      ? { priceMinor: null, leatherMinor: minor }
+      : { priceMinor: minor, leatherMinor: leatherPrice(money(minor, currency)).amountMinor };
 
 export type SofaCard = {
   id: number;
@@ -71,6 +76,7 @@ export type SofaCard = {
   setPriceMinor: number | null;
   priceFromMinor: number | null; // cheapest single piece
   currency: string;
+  leatherOnly: boolean; // prices shown are leather prices
 };
 
 function cards(ctx: Context, products: ReturnType<typeof listActiveProducts>): SofaCard[] {
@@ -109,6 +115,7 @@ function cards(ctx: Context, products: ReturnType<typeof listActiveProducts>): S
       setPriceMinor: set ? (prices.get(set.id)?.amountMinor ?? null) : null,
       priceFromMinor: piecePrices.length ? Math.min(...piecePrices) : null,
       currency: list.currency,
+      leatherOnly: p.leatherOnly,
     };
   });
 }
@@ -155,7 +162,7 @@ export function getSofaProduct(ctx: Context, slug: string) {
       depthCm: s.depthMm === null ? null : s.depthMm / 10,
       heightCm: s.heightMm === null ? null : s.heightMm / 10,
       dimensionsText: s.dimensionsText,
-      ...withLeather(prices.get(s.id)?.amountMinor, list.currency),
+      ...withLeather(prices.get(s.id)?.amountMinor, list.currency, product.leatherOnly),
     }));
   const sets = bundles.map((b) => ({
     id: b.id,
@@ -163,7 +170,7 @@ export function getSofaProduct(ctx: Context, slug: string) {
     components: comps
       .filter((c) => c.bundleId === b.id)
       .map((c) => ({ pieceId: c.componentId, qty: c.qtyMilli / 1000 })),
-    ...withLeather(prices.get(b.id)?.amountMinor, list.currency),
+    ...withLeather(prices.get(b.id)?.amountMinor, list.currency, product.leatherOnly),
   }));
   const presentation = product.photoFolder ? SOFA_PRESENTATION[product.photoFolder] : undefined;
   const related = listActiveProducts(ctx.db, "sofa").filter(
@@ -184,7 +191,8 @@ export function getSofaProduct(ctx: Context, slug: string) {
       : [],
     spins: resolveSpins(ctx, presentation?.spins ?? []),
     drawing: presentation?.drawing,
-    upholstery: resolveUpholstery(ctx),
+    upholstery: resolveUpholstery(ctx).filter((u) => !product.leatherOnly || u.kind === "leather"),
+    leatherOnly: product.leatherOnly,
     related: cards(ctx, related.slice(0, 4)),
   };
 }
@@ -201,6 +209,7 @@ export function getSofaPrices(ctx: Context, slug: string) {
     name: product.name,
     kind: product.kind,
     currency: list.currency,
+    leatherOnly: product.leatherOnly,
     items: listSellables(ctx.db, [product.id]).map((s) => {
       const history = priceHistory(ctx.db, list.id, s.id).map((h) => ({
         amountMinor: h.amountMinor,
@@ -214,7 +223,7 @@ export function getSofaPrices(ctx: Context, slug: string) {
         kind: s.kind,
         label: { sq: s.labelSq, en: s.labelEn },
         code: s.sourceCode,
-        ...withLeather(current?.amountMinor, list.currency),
+        ...withLeather(current?.amountMinor, list.currency, product.leatherOnly),
         history,
       };
     }),
@@ -262,48 +271,140 @@ export function setSellablePrice(ctx: Context, input: z.input<typeof setPriceInp
 // ---- one-time import of the owner's data sheet (scripts/import-sofas.ts) -------------------
 
 const cm = z.number().positive().nullable();
-const seedSchema = z.object({
-  sourceRef: z.string().min(1),
-  products: z.array(
-    z.object({
-      name: z.string().trim().min(1),
-      kind: z.enum(["sofa", "corner"]),
-      photoFolder: z.string().nullable(),
-      sourceRef: z.string().optional(),
-      details: bilingualList,
-      notes: bilingualList,
-      pieces: z
-        .array(
-          z.object({
-            labelSq: z.string().min(1),
-            labelEn: z.string().min(1),
-            code: z.string().nullable(),
-            widthCm: cm,
-            depthCm: cm,
-            heightCm: cm,
-            dimensionsText: z.string().nullable().optional(),
-            priceEur: z.number().nonnegative().nullable(),
-          }),
-        )
-        .min(1),
-      sets: z.array(
-        z.object({
-          labelSq: z.string().min(1),
-          labelEn: z.string().min(1),
-          components: z
-            .array(z.tuple([z.number().int().min(0), z.number().int().positive()]))
-            .min(1),
-          priceEur: z.number().nonnegative().nullable(),
-        }),
-      ),
-    }),
-  ),
+const pieceSeed = z.object({
+  labelSq: z.string().min(1),
+  labelEn: z.string().min(1),
+  code: z.string().nullable(),
+  widthCm: cm,
+  depthCm: cm,
+  heightCm: cm,
+  dimensionsText: z.string().nullable().optional(),
+  priceEur: z.number().nonnegative().nullable(),
 });
+const setSeed = z.object({
+  labelSq: z.string().min(1),
+  labelEn: z.string().min(1),
+  components: z.array(z.tuple([z.number().int().min(0), z.number().int().positive()])).min(1),
+  priceEur: z.number().nonnegative().nullable(),
+});
+const productSeed = z.object({
+  name: z.string().trim().min(1),
+  kind: z.enum(["sofa", "corner"]),
+  photoFolder: z.string().nullable(),
+  sourceRef: z.string().optional(),
+  leatherOnly: z.boolean().optional(),
+  details: bilingualList,
+  notes: bilingualList,
+  pieces: z.array(pieceSeed).min(1),
+  sets: z.array(setSeed),
+});
+const seedSchema = z.object({ sourceRef: z.string().min(1), products: z.array(productSeed) });
 export type CatalogSeed = z.input<typeof seedSchema>;
 
 const mm = (v: number | null) => (v === null ? null : Math.round(v * 10));
 const minor = (eur: number) => Math.round(eur * 100);
 const codeSearch = (code: string | null) => (code ? code.replace(/\s+/g, "").toLowerCase() : null);
+
+type Tx = Parameters<Parameters<Context["db"]["transaction"]>[0]>[0];
+type Writer = {
+  tx: Tx;
+  userId: number;
+  listId: number;
+  ref: string;
+  now: string;
+  report: { prices: number };
+};
+
+/** New price row (from now) unless the price in effect is already the same. */
+function addPrice(w: Writer, sellableId: number, eur: number | null) {
+  if (eur === null) return;
+  const current = currentPrices(w.tx, w.listId, [sellableId], w.now).get(sellableId);
+  if (current?.amountMinor === minor(eur)) return;
+  insertPrice(w.tx, {
+    priceListId: w.listId,
+    sellableId,
+    amountMinor: minor(eur),
+    validFrom: w.now,
+    sourceRef: w.ref,
+    createdBy: w.userId,
+    createdAt: w.now,
+  });
+  w.report.prices++;
+}
+
+function addPiece(w: Writer, productId: number, x: z.infer<typeof pieceSeed>, position: number) {
+  const { id } = insertSellable(w.tx, {
+    productId,
+    kind: "variant",
+    labelSq: x.labelSq,
+    labelEn: x.labelEn,
+    sourceCode: x.code,
+    sourceCodeSearch: codeSearch(x.code),
+    unitCode: "piece",
+    position,
+    widthMm: mm(x.widthCm),
+    depthMm: mm(x.depthCm),
+    heightMm: mm(x.heightCm),
+    dimensionsText: x.dimensionsText ?? null,
+    sourceRef: w.ref,
+    createdAt: w.now,
+    updatedAt: w.now,
+  });
+  addPrice(w, id, x.priceEur);
+  return id;
+}
+
+function addSet(
+  w: Writer,
+  productId: number,
+  s: z.infer<typeof setSeed>,
+  pieceIds: number[],
+  position: number,
+) {
+  const { id } = insertSellable(w.tx, {
+    productId,
+    kind: "bundle",
+    labelSq: s.labelSq,
+    labelEn: s.labelEn,
+    sourceCode: null,
+    sourceCodeSearch: null,
+    unitCode: "set",
+    position,
+    sourceRef: w.ref,
+    createdAt: w.now,
+    updatedAt: w.now,
+  });
+  for (const [index, qty] of s.components) {
+    const componentId = pieceIds[index];
+    if (componentId === undefined) throw new ValidationError(`set component ${index} missing`);
+    insertBundleComponent(w.tx, { bundleId: id, componentId, qtyMilli: qty * 1000 });
+  }
+  addPrice(w, id, s.priceEur);
+}
+
+function createModel(w: Writer, p: z.infer<typeof productSeed>) {
+  const { id: productId } = insertProduct(w.tx, {
+    category: "sofa",
+    kind: p.kind,
+    name: p.name,
+    photoFolder: p.photoFolder,
+    leatherOnly: p.leatherOnly ?? false,
+    detailsJson: JSON.stringify(p.details),
+    notesJson: JSON.stringify(p.notes),
+    sourceRef: w.ref,
+    createdAt: w.now,
+    updatedAt: w.now,
+  });
+  const pieceIds = p.pieces.map((x, i) => addPiece(w, productId, x, i));
+  p.sets.forEach((s, i) => addSet(w, productId, s, pieceIds, p.pieces.length + i));
+  recordAudit(w.tx, {
+    userId: w.userId,
+    action: "catalog.import",
+    entity: "product",
+    entityId: productId,
+    changes: { model: p.name, kind: p.kind, pieces: p.pieces.length, sets: p.sets.length },
+  });
+}
 
 /** Owner: imports models that do not exist yet (same name + kind are skipped, never overwritten). */
 export function importCatalog(ctx: Context, seed: CatalogSeed) {
@@ -314,89 +415,154 @@ export function importCatalog(ctx: Context, seed: CatalogSeed) {
   const data = parsed.data;
   const list = priceList(ctx);
   return ctx.db.transaction((tx) => {
-    const now = nowIso();
     const report = { created: [] as string[], skipped: [] as string[], prices: 0 };
     for (const p of data.products) {
       if (findProductByName(tx, p.name, p.kind)) {
         report.skipped.push(`${p.name} (${p.kind})`);
         continue;
       }
-      const ref = p.sourceRef ?? data.sourceRef;
-      const { id: productId } = insertProduct(tx, {
-        category: "sofa",
-        kind: p.kind,
-        name: p.name,
-        photoFolder: p.photoFolder,
-        detailsJson: JSON.stringify(p.details),
-        notesJson: JSON.stringify(p.notes),
-        sourceRef: ref,
-        createdAt: now,
-        updatedAt: now,
-      });
-      const price = (sellableId: number, eur: number | null) => {
-        if (eur === null) return;
-        insertPrice(tx, {
-          priceListId: list.id,
-          sellableId,
-          amountMinor: minor(eur),
-          validFrom: now,
-          sourceRef: ref,
-          createdBy: principal.userId,
-          createdAt: now,
+      createModel(
+        {
+          tx,
+          userId: principal.userId,
+          listId: list.id,
+          ref: p.sourceRef ?? data.sourceRef,
+          now: nowIso(),
+          report,
+        },
+        p,
+      );
+      report.created.push(`${p.name} (${p.kind})`);
+    }
+    return report;
+  });
+}
+
+// ---- sync with an owner-approved sofa list ---------------------------------------------------
+
+const syncSchema = z.object({
+  sourceRef: z.string().min(1),
+  // Sofas not in the list are archived (never deleted). Corners are left untouched.
+  archiveMissingSofas: z.boolean(),
+  models: z.array(productSeed.extend({ kind: z.literal("sofa"), notes: bilingualList.optional() })),
+});
+export type SofaSync = z.input<typeof syncSchema>;
+
+/**
+ * Owner: applies an approved sofa list. New models are created; for existing ones, codes and
+ * dimensions are updated, changed prices become new dated rows (history kept), a missing set is
+ * added; notes and "leather only" are replaced when given. One transaction, audited per model.
+ */
+export function syncSofaCatalog(ctx: Context, input: SofaSync) {
+  const principal = authorize(ctx, "catalog.write");
+  authorize(ctx, "price.write");
+  const parsed = syncSchema.safeParse(input);
+  if (!parsed.success) throw new ValidationError("invalid sofa list", parsed.error.issues);
+  const data = parsed.data;
+  const list = priceList(ctx);
+  return ctx.db.transaction((tx) => {
+    const now = nowIso();
+    const report = {
+      created: [] as string[],
+      updated: [] as string[],
+      archived: [] as string[],
+      prices: 0,
+    };
+    const w: Writer = {
+      tx,
+      userId: principal.userId,
+      listId: list.id,
+      ref: data.sourceRef,
+      now,
+      report,
+    };
+    for (const m of data.models) {
+      const product = findProductByName(tx, m.name, "sofa");
+      if (!product) {
+        createModel(w, { ...m, notes: m.notes ?? [] });
+        report.created.push(m.name);
+        continue;
+      }
+      const before = report.prices;
+      const changes: string[] = [];
+      const leatherOnly = m.leatherOnly ?? product.leatherOnly;
+      const notesJson = m.notes ? JSON.stringify(m.notes) : product.notesJson;
+      if (
+        product.status !== "active" ||
+        leatherOnly !== product.leatherOnly ||
+        notesJson !== product.notesJson
+      ) {
+        const n = updateProduct(tx, product.id, product.version, {
+          status: "active",
+          leatherOnly,
+          notesJson,
+          updatedAt: now,
         });
-        report.prices++;
-      };
-      const pieceIds = p.pieces.map((x, i) => {
-        const { id } = insertSellable(tx, {
-          productId,
-          kind: "variant",
-          labelSq: x.labelSq,
-          labelEn: x.labelEn,
+        if (n !== 1) throw new ConflictError("product changed meanwhile");
+        changes.push("product");
+      }
+      const sells = listSellables(tx, [product.id]);
+      const pieceIds = m.pieces.map((x, i) => {
+        const s = sells.find((y) => y.kind === "variant" && y.labelSq === x.labelSq);
+        if (!s) {
+          changes.push(`+${x.labelSq}`);
+          return addPiece(w, product.id, x, sells.length + i);
+        }
+        const next = {
           sourceCode: x.code,
-          sourceCodeSearch: codeSearch(x.code),
-          unitCode: "piece",
-          position: i,
           widthMm: mm(x.widthCm),
           depthMm: mm(x.depthCm),
           heightMm: mm(x.heightCm),
-          dimensionsText: x.dimensionsText ?? null,
-          sourceRef: ref,
-          createdAt: now,
-          updatedAt: now,
-        });
-        price(id, x.priceEur);
-        return id;
-      });
-      p.sets.forEach((s, i) => {
-        const { id } = insertSellable(tx, {
-          productId,
-          kind: "bundle",
-          labelSq: s.labelSq,
-          labelEn: s.labelEn,
-          sourceCode: null,
-          sourceCodeSearch: null,
-          unitCode: "set",
-          position: p.pieces.length + i,
-          sourceRef: ref,
-          createdAt: now,
-          updatedAt: now,
-        });
-        for (const [index, qty] of s.components) {
-          const componentId = pieceIds[index];
-          if (componentId === undefined)
-            throw new ValidationError(`set component ${index} missing in ${p.name}`);
-          insertBundleComponent(tx, { bundleId: id, componentId, qtyMilli: qty * 1000 });
+        };
+        if (
+          next.sourceCode !== s.sourceCode ||
+          next.widthMm !== s.widthMm ||
+          next.depthMm !== s.depthMm ||
+          next.heightMm !== s.heightMm
+        ) {
+          updateSellable(tx, s.id, {
+            ...next,
+            sourceCodeSearch: codeSearch(x.code),
+            updatedAt: now,
+          });
+          changes.push(x.labelSq);
         }
-        price(id, s.priceEur);
+        addPrice(w, s.id, x.priceEur);
+        return s.id;
       });
-      recordAudit(tx, {
-        userId: principal.userId,
-        action: "catalog.import",
-        entity: "product",
-        entityId: productId,
-        changes: { model: p.name, kind: p.kind, pieces: p.pieces.length, sets: p.sets.length },
-      });
-      report.created.push(`${p.name} (${p.kind})`);
+      const set = m.sets[0];
+      const bundle = sells.find((y) => y.kind === "bundle");
+      if (set && !bundle) {
+        addSet(w, product.id, set, pieceIds, sells.length + m.pieces.length);
+        changes.push("+set");
+      } else if (set && bundle) addPrice(w, bundle.id, set.priceEur);
+      if (report.prices > before) changes.push(`${report.prices - before} price(s)`);
+      if (changes.length) {
+        recordAudit(tx, {
+          userId: principal.userId,
+          action: "catalog.sync",
+          entity: "product",
+          entityId: product.id,
+          changes: { model: m.name, changed: changes },
+        });
+        report.updated.push(`${m.name}: ${changes.join(", ")}`);
+      }
+    }
+    if (data.archiveMissingSofas) {
+      const keep = new Set(data.models.map((m) => m.name));
+      for (const p of listActiveProducts(tx, "sofa")) {
+        if (p.kind !== "sofa" || keep.has(p.name)) continue;
+        const n = updateProduct(tx, p.id, p.version, { status: "archived", updatedAt: now });
+        if (n !== 1) throw new ConflictError("product changed meanwhile");
+        recordAudit(tx, {
+          userId: principal.userId,
+          action: "catalog.archive",
+          entity: "product",
+          entityId: p.id,
+          changes: { model: p.name },
+        });
+        report.archived.push(p.name);
+      }
     }
     return report;
   });

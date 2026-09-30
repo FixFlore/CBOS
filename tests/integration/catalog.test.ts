@@ -8,6 +8,7 @@ import {
   importCatalog,
   listSofaCatalog,
   setSellablePrice,
+  syncSofaCatalog,
   type CatalogSeed,
 } from "@/server/usecases/catalog";
 import { createTestDb, type TestEnv } from "../helpers/db";
@@ -176,6 +177,100 @@ describe("sofa catalog (ADR-028)", () => {
     expect(p.spins.map((s) => [s.label.en, s.frameIds])).toEqual([
       ["Armchair", frames.map((f) => byName.get(f))],
     ]);
+  });
+
+  it("syncs an approved list: adds, updates codes/prices with history, archives missing sofas", () => {
+    importCatalog(owner(), {
+      ...seed,
+      products: [...seed.products, { ...seed.products[0]!, name: "Zeta" }],
+    });
+    const noahPiece = { ...seed.products[0]!.pieces[0]!, code: "N-NEW", priceEur: 1100 };
+    const report = syncSofaCatalog(owner(), {
+      sourceRef: "approved list",
+      archiveMissingSofas: true,
+      models: [
+        {
+          ...seed.products[0]!,
+          kind: "sofa",
+          pieces: [noahPiece, seed.products[0]!.pieces[1]!],
+          notes: [],
+        },
+        {
+          name: "Hudson",
+          kind: "sofa",
+          photoFolder: null,
+          leatherOnly: true,
+          details: [],
+          pieces: [
+            {
+              labelSq: "Kolltuk",
+              labelEn: "Armchair",
+              code: "1428",
+              widthCm: 95,
+              depthCm: 95,
+              heightCm: 76,
+              priceEur: 1151,
+            },
+          ],
+          sets: [],
+        },
+      ],
+    });
+    expect(report).toMatchObject({ created: ["Hudson"], archived: ["Zeta"] });
+    expect(report.updated[0]).toMatch(/^Noah: product, Divan 3-vendësh, 1 price/);
+
+    const names = listSofaCatalog(sales()).map((c) => c.name);
+    expect(names).toEqual(expect.arrayContaining(["Noah", "Hudson", "Petra"])); // corner untouched
+    expect(names).not.toContain("Zeta"); // archived, still in the database
+    expect(
+      env.db
+        .select()
+        .from(products)
+        .all()
+        .find((p) => p.name === "Zeta")?.status,
+    ).toBe("archived");
+
+    const noah = getSofaProduct(
+      sales(),
+      listSofaCatalog(sales()).find((c) => c.name === "Noah")!.slug,
+    );
+    expect(noah.pieces[0]).toMatchObject({
+      code: "N-NEW",
+      priceMinor: 110000,
+      leatherMinor: 220000,
+    });
+    expect(noah.notes).toEqual([]);
+    const history = getSofaPrices(
+      owner(),
+      listSofaCatalog(owner()).find((c) => c.name === "Noah")!.slug,
+    ).items[0]!.history.map((h) => h.amountMinor);
+    expect(history).toEqual([110000, 105000]);
+
+    // Leather-only: the stored price IS the leather price (no × 2), and only leather is offered.
+    const hudson = getSofaProduct(
+      sales(),
+      listSofaCatalog(sales()).find((c) => c.name === "Hudson")!.slug,
+    );
+    expect(hudson.pieces[0]).toMatchObject({ priceMinor: null, leatherMinor: 115100 });
+    expect(hudson.upholstery.every((u) => u.kind === "leather")).toBe(true);
+
+    // Re-applying the same list changes nothing; sales cannot sync.
+    const again = syncSofaCatalog(owner(), {
+      sourceRef: "approved list",
+      archiveMissingSofas: true,
+      models: [
+        {
+          ...seed.products[0]!,
+          kind: "sofa",
+          pieces: [noahPiece, seed.products[0]!.pieces[1]!],
+          notes: [],
+        },
+      ],
+    });
+    expect(again).toMatchObject({ created: [], updated: [], prices: 0 });
+    expect(() =>
+      syncSofaCatalog(sales(), { sourceRef: "x", archiveMissingSofas: false, models: [] }),
+    ).toThrow(expect.objectContaining({ code: "forbidden" }));
   });
 
   it("owner changes a price by adding a row; history is kept and cannot be edited", () => {
