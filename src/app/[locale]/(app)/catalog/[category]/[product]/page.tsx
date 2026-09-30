@@ -5,13 +5,45 @@ import { Gallery } from "@/components/catalog/gallery";
 import { ProductPanel } from "@/components/catalog/product-panel";
 import { SelectionProvider } from "@/components/catalog/selection-context";
 import { Breadcrumb, PrototypeBanner, ProductTile } from "@/components/catalog/shared";
-import type { PanelVariant } from "@/components/catalog/types";
+import type { SpinData } from "@/components/catalog/spin-viewer";
+import type { PanelSetPrice, PanelUpholstery, PanelVariant } from "@/components/catalog/types";
 import { SectionTitle } from "@/components/ui/primitives";
-import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
+import {
+  getDictionary,
+  isLocale,
+  t,
+  type Dictionary,
+  type Locale,
+  type MessageKey,
+} from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
+import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { isAppError } from "@/server/errors";
+import { getSofaProduct } from "@/server/usecases/catalog";
 import { getCatalogProduct } from "@/server/usecases/prototype-catalog";
+
+/** Everything the product page shows, from the database (sofas) or the prototype (others). */
+type ViewModel = {
+  categoryKey: string;
+  categoryLabel: string;
+  name: string;
+  eyebrow: string;
+  banner: string;
+  photoIds: number[];
+  spins: SpinData[];
+  variants: PanelVariant[];
+  upholstery: PanelUpholstery[];
+  otherOptions: { group: string; values: string[] }[];
+  setPrice: PanelSetPrice | null;
+  pieceAwaitingKey: MessageKey;
+  details: string[];
+  dims: { head: string[]; rows: { label: string; code: string | null; cells: string[] }[] } | null;
+  notes: string[];
+  source: string | null;
+  related: { href: string; assetId: number | null; name: string }[];
+  pricesHref: string | null; // owner: change prices
+};
 
 /** CB2-style info section below the product ("DETAILS", "DIMENSIONS", …). */
 function InfoSection({
@@ -37,6 +69,236 @@ function InfoSection({
   );
 }
 
+const q = (v: number | null | undefined) => (v === null || v === undefined ? "?" : `${v} cm`);
+
+function sketchLabel(
+  dict: Dictionary,
+  s: Sketch | null,
+  w?: number | null,
+  h?: number | null,
+  d?: number | null,
+) {
+  return `${t(dict, "catalog.sketch")}: ${
+    s?.kind === "corner"
+      ? `${s.a} × ${s.b} cm`
+      : `${t(dict, "catalog.width")} ${q(w)}, ${t(dict, "catalog.height")} ${q(h)}, ${t(dict, "catalog.depth")} ${q(d)}`
+  }`;
+}
+
+function cornerSketch(text: string | null | undefined): Sketch | null {
+  const corner = text?.match(/^(\d+)\s*x\s*(\d+)/);
+  return corner ? { kind: "corner", a: Number(corner[1]), b: Number(corner[2]), h: null } : null;
+}
+
+/** Sofas and corners from the database (ADR-028). */
+function sofaView(
+  p: ReturnType<typeof getSofaProduct>,
+  locale: Locale,
+  dict: Dictionary,
+  slug: string,
+  isOwner: boolean,
+): ViewModel {
+  const fmt = (minor: number | null) =>
+    minor === null ? null : formatMoney(money(minor, p.currency), 2, locale);
+  const piecesById = new Map(p.pieces.map((x) => [x.id, x]));
+  const set = p.sets[0];
+  return {
+    categoryKey: "sofa",
+    categoryLabel: t(dict, "catalog.sofa_category"),
+    name: p.kind === "corner" ? `${p.name} — ${t(dict, "catalog.corner")}` : p.name,
+    eyebrow: [t(dict, "catalog.sofa_category"), set ? set.label[locale] : null]
+      .filter(Boolean)
+      .join(" · "),
+    banner: t(dict, "catalog.sofa_banner"),
+    photoIds: p.photoIds,
+    spins: p.spins.map((s) => ({ label: s.label[locale], frameIds: s.frameIds, cutout: s.cutout })),
+    variants: p.pieces.map((x) => {
+      const sketch: Sketch | null =
+        x.widthCm !== null && x.heightCm !== null
+          ? { kind: "straight", w: x.widthCm, h: x.heightCm, d: x.depthCm, style: p.drawing }
+          : cornerSketch(x.dimensionsText);
+      return {
+        label: x.label[locale],
+        code: x.code,
+        price: fmt(x.priceMinor),
+        priceLeather: fmt(x.leatherMinor),
+        dimsShort:
+          x.widthCm !== null
+            ? [x.widthCm, x.depthCm, x.heightCm].map((v) => v ?? "?").join(" × ") + " cm"
+            : (x.dimensionsText ?? null),
+        sketch,
+        sketchLabel: sketchLabel(dict, sketch, x.widthCm, x.heightCm, x.depthCm),
+      };
+    }),
+    upholstery: p.upholstery.map((x) => ({
+      name: x.name[locale],
+      collection: x.collection,
+      kind: x.kind,
+      type: x.type[locale],
+      swatch: x.swatch,
+      test: x.test,
+    })),
+    otherOptions: [],
+    setPrice: set
+      ? {
+          label: set.label[locale],
+          totalLabel: set.label[locale],
+          price: fmt(set.priceMinor),
+          priceLeather: fmt(set.leatherMinor),
+          note: t(dict, "catalog.vat_included"),
+          awaiting: t(dict, "catalog.awaiting_short"),
+          pieces: set.components.map((c) => {
+            const x = piecesById.get(c.pieceId);
+            return {
+              label: `${c.qty > 1 ? `${c.qty} × ` : ""}${x?.label[locale] ?? "?"}`,
+              price: fmt(x?.priceMinor ?? null),
+              priceLeather: fmt(x?.leatherMinor ?? null),
+            };
+          }),
+        }
+      : null,
+    pieceAwaitingKey: "catalog.price_awaiting",
+    details: p.details.map((d) => d[locale]),
+    dims: {
+      head: [
+        t(dict, "catalog.piece"),
+        t(dict, "catalog.code"),
+        t(dict, "catalog.length"),
+        t(dict, "catalog.depth"),
+        t(dict, "catalog.height"),
+      ],
+      rows: p.pieces.map((x) => ({
+        label: x.label[locale],
+        code: x.code,
+        cells:
+          x.widthCm === null && x.dimensionsText
+            ? [`${x.dimensionsText} cm (${t(dict, "catalog.dims_as_printed")})`]
+            : [q(x.widthCm), q(x.depthCm), q(x.heightCm)],
+      })),
+    },
+    notes: p.notes.map((n) => n[locale]),
+    source: p.sourceRef,
+    related: p.related.map((r) => ({
+      href: `/${locale}/catalog/sofa/${r.slug}`,
+      assetId: r.coverAssetId,
+      name: r.name,
+    })),
+    pricesHref: isOwner ? `/${locale}/catalog/sofa/${slug}/prices` : null,
+  };
+}
+
+/** Other categories: design prototype (photo folders + verified facts). */
+function prototypeView(
+  p: ReturnType<typeof getCatalogProduct>,
+  locale: Locale,
+  dict: Dictionary,
+): ViewModel {
+  const eur = (v: number) => formatMoney(money(v * 100, "EUR"), 2, locale);
+  const facts = p.facts;
+  const factVariants = facts?.variants ?? [];
+  const sketchable = p.category.key === "armchair";
+  return {
+    categoryKey: p.category.key,
+    categoryLabel: p.category.label[locale],
+    name: p.name,
+    eyebrow: [
+      p.category.label[locale],
+      facts?.set ? `${t(dict, "catalog.set")} ${facts.set}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    banner: t(dict, "catalog.prototype_banner"),
+    photoIds: p.photoIds,
+    spins: p.spins.map((s) => ({ label: s.label[locale], frameIds: s.frameIds, cutout: s.cutout })),
+    variants: (factVariants.length
+      ? factVariants
+      : [{ label: { sq: "", en: "" }, code: null }]
+    ).map((v) => {
+      const sketch: Sketch | null = !sketchable
+        ? null
+        : v.widthCm !== undefined && v.heightCm !== undefined
+          ? {
+              kind: "straight",
+              w: v.widthCm,
+              h: v.heightCm,
+              d: v.depthCm ?? null,
+              style: facts?.drawing,
+            }
+          : cornerSketch(v.dimensionsText);
+      return {
+        label: v.label[locale],
+        code: v.code,
+        price: v.priceEur !== undefined ? eur(v.priceEur) : null,
+        priceLeather: null,
+        dimsShort:
+          v.widthCm !== undefined && v.heightCm !== undefined
+            ? `${v.widthCm} × ${v.heightCm} cm`
+            : (v.dimensionsText ?? null),
+        sketch,
+        sketchLabel: sketchLabel(dict, sketch, v.widthCm, v.heightCm, v.depthCm),
+      };
+    }),
+    upholstery: p.upholstery.map((x) => ({
+      name: x.name[locale],
+      collection: x.collection,
+      kind: x.kind,
+      type: x.type[locale],
+      swatch: x.swatch,
+      test: x.test,
+    })),
+    otherOptions: (facts?.options ?? []).map((o) => ({
+      group: o.group[locale],
+      values: o.values.map((x) => x[locale]),
+    })),
+    setPrice:
+      facts?.setPriceEur !== undefined
+        ? {
+            label: t(dict, "catalog.set_price_label", { set: facts.set ?? "" }),
+            totalLabel: t(dict, "catalog.set_total", { set: facts.set ?? "" }),
+            price: eur(facts.setPriceEur),
+            priceLeather: null,
+            note: t(dict, "catalog.vat_included_tag"),
+            awaiting: t(dict, "catalog.awaiting_short"),
+            pieces: factVariants.map((v) => ({
+              label: v.label[locale],
+              price: v.priceEur !== undefined ? eur(v.priceEur) : null,
+              priceLeather: null,
+            })),
+          }
+        : null,
+    pieceAwaitingKey:
+      facts?.setPriceEur !== undefined ? "catalog.piece_price_awaiting" : "catalog.price_awaiting",
+    details: (facts?.details ?? []).map((d) => d[locale]),
+    dims: factVariants.length
+      ? {
+          head: [
+            t(dict, "catalog.piece"),
+            t(dict, "catalog.code"),
+            t(dict, "catalog.width"),
+            t(dict, "catalog.height"),
+            t(dict, "catalog.depth"),
+          ],
+          rows: factVariants.map((v) => ({
+            label: v.label[locale],
+            code: v.code,
+            cells:
+              v.widthCm === undefined && v.dimensionsText
+                ? [`${v.dimensionsText} cm (${t(dict, "catalog.dims_as_printed")})`]
+                : [q(v.widthCm), q(v.heightCm), q(v.depthCm)],
+          })),
+        }
+      : null,
+    notes: (facts?.notes ?? []).map((n) => n[locale]),
+    source: facts?.source ?? null,
+    related: p.related.map((r) => ({
+      href: `/${locale}/catalog/${p.category.key}/${r.slug}`,
+      assetId: r.coverAssetId,
+      name: r.name,
+    })),
+    pricesHref: null,
+  };
+}
+
 export default async function ProductPage({
   params,
 }: {
@@ -46,80 +308,42 @@ export default async function ProductPage({
   const locale: Locale = isLocale(raw) ? raw : "sq";
   const { ctx } = await requirePrincipal(locale);
   const dict = getDictionary(locale);
-  let p;
+  let vm: ViewModel;
   try {
-    p = getCatalogProduct(ctx, category, product);
+    vm =
+      category === "sofa"
+        ? sofaView(
+            getSofaProduct(ctx, product),
+            locale,
+            dict,
+            product,
+            can(ctx.principal?.role, "price.write"),
+          )
+        : prototypeView(getCatalogProduct(ctx, category, product), locale, dict);
   } catch (e) {
     if (isAppError(e) && e.code === "not_found") notFound();
     throw e;
   }
-  const eur = (v: number) => formatMoney(money(v * 100, "EUR"), 2, locale);
-  const cm = (v: number) => `${v} cm`;
-  const q = (v: number | undefined) => (v === undefined ? "?" : cm(v));
-  const facts = p.facts;
-  const sketchable = p.category.key === "sofa" || p.category.key === "armchair";
-  const factVariants = facts?.variants ?? [];
-
-  const variants: PanelVariant[] = (
-    factVariants.length ? factVariants : [{ label: { sq: "", en: "" }, code: null }]
-  ).map((v) => {
-    const corner = v.dimensionsText?.match(/^(\d+)\s*x\s*(\d+)$/);
-    const sketch: Sketch | null = !sketchable
-      ? null
-      : v.widthCm !== undefined && v.heightCm !== undefined
-        ? { kind: "straight", w: v.widthCm, h: v.heightCm, d: v.depthCm ?? null }
-        : corner
-          ? { kind: "corner", a: Number(corner[1]), b: Number(corner[2]), h: v.heightCm ?? null }
-          : null;
-    return {
-      label: v.label[locale],
-      code: v.code,
-      price: v.priceEur !== undefined ? eur(v.priceEur) : null,
-      dimsShort:
-        v.widthCm !== undefined && v.heightCm !== undefined
-          ? `${v.widthCm} × ${v.heightCm} cm`
-          : (v.dimensionsText ?? null),
-      sketch,
-      sketchLabel: `${t(dict, "catalog.sketch")}: ${
-        sketch?.kind === "corner"
-          ? `${sketch.a} × ${sketch.b} cm`
-          : `${t(dict, "catalog.width")} ${q(v.widthCm)}, ${t(dict, "catalog.height")} ${q(v.heightCm)}, ${t(dict, "catalog.depth")} ${q(v.depthCm)}`
-      }`,
-    };
-  });
-
-  const upholstery = p.upholstery.map((x) => ({
-    name: x.name[locale],
-    collection: x.collection,
-    kind: x.kind,
-    type: x.type[locale],
-    swatch: x.swatch,
-    test: x.test,
-  }));
 
   return (
     <>
       <Breadcrumb
         items={[
           { label: t(dict, "catalog.title"), href: `/${locale}/catalog` },
-          { label: p.category.label[locale], href: `/${locale}/catalog/${p.category.key}` },
-          { label: p.name },
+          { label: vm.categoryLabel, href: `/${locale}/catalog/${vm.categoryKey}` },
+          { label: vm.name },
         ]}
       />
-      <PrototypeBanner text={t(dict, "catalog.prototype_banner")} />
+      <PrototypeBanner text={vm.banner} />
 
       <SelectionProvider>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(20rem,1fr)] lg:gap-12">
           <Gallery
-            name={p.name}
-            photoIds={p.photoIds}
-            spins={p.spins.map((s) => ({
-              label: s.label[locale],
-              frameIds: s.frameIds,
-              cutout: s.cutout,
-            }))}
-            variants={variants}
-            upholstery={upholstery}
+            name={vm.name}
+            photoIds={vm.photoIds}
+            spins={vm.spins}
+            variants={vm.variants}
+            upholstery={vm.upholstery}
             labels={{
               gallery: t(dict, "catalog.gallery"),
               photo: t(dict, "catalog.photo"),
@@ -135,35 +359,20 @@ export default async function ProductPage({
           />
 
           <aside className="flex flex-col">
-            <p className="eyebrow mb-2">
-              {p.category.label[locale]}
-              {facts?.set ? ` · ${t(dict, "catalog.set")} ${facts.set}` : ""}
-            </p>
+            <p className="eyebrow mb-2">{vm.eyebrow}</p>
             <h1 className="mb-4 font-[family-name:var(--font-sans)] text-2xl leading-snug">
-              {p.name}
+              {vm.name}
             </h1>
+            {vm.pricesHref && (
+              <a href={vm.pricesHref} className="mb-4 self-start text-xs underline">
+                {t(dict, "catalog.change_prices")}
+              </a>
+            )}
             <ProductPanel
-              variants={variants}
-              upholstery={upholstery}
-              otherOptions={(facts?.options ?? []).map((o) => ({
-                group: o.group[locale],
-                values: o.values.map((x) => x[locale]),
-              }))}
-              setPrice={
-                facts?.setPriceEur !== undefined
-                  ? {
-                      label: t(dict, "catalog.set_price_label", { set: facts.set ?? "" }),
-                      totalLabel: t(dict, "catalog.set_total", { set: facts.set ?? "" }),
-                      price: eur(facts.setPriceEur),
-                      note: t(dict, "catalog.vat_included_tag"),
-                      awaiting: t(dict, "catalog.awaiting_short"),
-                      pieces: factVariants.map((v) => ({
-                        label: v.label[locale],
-                        price: v.priceEur !== undefined ? eur(v.priceEur) : null,
-                      })),
-                    }
-                  : null
-              }
+              variants={vm.variants}
+              upholstery={vm.upholstery}
+              otherOptions={vm.otherOptions}
+              setPrice={vm.setPrice}
               labels={{
                 code: t(dict, "catalog.code"),
                 stepSize: t(dict, "catalog.step_size"),
@@ -174,18 +383,18 @@ export default async function ProductPage({
                 fabric: t(dict, "catalog.fabric"),
                 leather: t(dict, "catalog.leather"),
                 fabricPrice: t(dict, "catalog.fabric_price"),
-                leatherPrice: t(dict, "catalog.leather_price"),
+                leatherPrice: t(
+                  dict,
+                  vm.categoryKey === "sofa"
+                    ? "catalog.leather_price_rule"
+                    : "catalog.leather_price",
+                ),
                 testNote: t(dict, "catalog.swatch_test_note"),
                 testBadge: t(dict, "catalog.swatch_test_badge"),
                 loadMore: t(dict, "catalog.load_more"),
                 summary: t(dict, "catalog.summary"),
                 change: t(dict, "catalog.change"),
-                priceAwaiting: t(
-                  dict,
-                  facts?.setPriceEur !== undefined
-                    ? "catalog.piece_price_awaiting"
-                    : "catalog.price_awaiting",
-                ),
+                priceAwaiting: t(dict, vm.pieceAwaitingKey),
                 vatNote: t(dict, "catalog.vat_note"),
                 quantity: t(dict, "catalog.quantity"),
                 decrease: t(dict, "catalog.decrease"),
@@ -200,10 +409,10 @@ export default async function ProductPage({
 
       <div className="mt-14 border-t border-line lg:max-w-4xl">
         <InfoSection title={t(dict, "catalog.details").toUpperCase()} open>
-          {facts?.details?.length ? (
+          {vm.details.length ? (
             <ul className="flex list-disc flex-col gap-2 pl-5">
-              {facts.details.map((d) => (
-                <li key={d.en}>{d[locale]}</li>
+              {vm.details.map((d) => (
+                <li key={d}>{d}</li>
               ))}
             </ul>
           ) : (
@@ -212,37 +421,28 @@ export default async function ProductPage({
         </InfoSection>
 
         <InfoSection title={t(dict, "catalog.dimensions").toUpperCase()}>
-          {factVariants.length ? (
+          {vm.dims ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[28rem] text-left">
                 <thead className="text-xs text-stone">
                   <tr>
-                    <th className="py-2 font-normal">{t(dict, "catalog.piece")}</th>
-                    <th className="py-2 font-normal">{t(dict, "catalog.code")}</th>
-                    <th className="py-2 font-normal">{t(dict, "catalog.width")}</th>
-                    <th className="py-2 font-normal">{t(dict, "catalog.height")}</th>
-                    <th className="py-2 font-normal">{t(dict, "catalog.depth")}</th>
+                    {vm.dims.head.map((h) => (
+                      <th key={h} className="py-2 font-normal">
+                        {h}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {factVariants.map((v) => (
-                    <tr key={v.label.en} className="border-t border-line">
-                      <td className="py-2">{v.label[locale]}</td>
-                      <td className="py-2">{v.code ?? "—"}</td>
-                      {v.widthCm === undefined && v.dimensionsText ? (
-                        <td colSpan={3} className="py-2">
-                          {v.dimensionsText} cm{" "}
-                          <span className="text-xs text-stone">
-                            ({t(dict, "catalog.dims_as_printed")})
-                          </span>
+                  {vm.dims.rows.map((r) => (
+                    <tr key={`${r.label}-${r.code}`} className="border-t border-line">
+                      <td className="py-2">{r.label}</td>
+                      <td className="py-2">{r.code ?? "—"}</td>
+                      {r.cells.map((c, i) => (
+                        <td key={i} colSpan={r.cells.length === 1 ? 3 : 1} className="py-2">
+                          {c}
                         </td>
-                      ) : (
-                        <>
-                          <td className="py-2">{q(v.widthCm)}</td>
-                          <td className="py-2">{q(v.heightCm)}</td>
-                          <td className="py-2">{q(v.depthCm)}</td>
-                        </>
-                      )}
+                      ))}
                     </tr>
                   ))}
                 </tbody>
@@ -254,40 +454,36 @@ export default async function ProductPage({
           )}
         </InfoSection>
 
-        {upholstery.length > 0 && (
+        {vm.upholstery.length > 0 && (
           <InfoSection title={t(dict, "catalog.materials_section").toUpperCase()}>
             <p>{t(dict, "catalog.materials_rule")}</p>
           </InfoSection>
         )}
 
-        {facts?.notes?.length ? (
+        {vm.notes.length > 0 && (
           <InfoSection title={t(dict, "catalog.notes").toUpperCase()} open>
             <ul className="flex flex-col gap-1 border-l-2 border-amber pl-4">
-              {facts.notes.map((n) => (
-                <li key={n.en}>{n[locale]}</li>
+              {vm.notes.map((n) => (
+                <li key={n}>{n}</li>
               ))}
             </ul>
           </InfoSection>
-        ) : null}
+        )}
 
-        {facts && (
+        {vm.source && (
           <InfoSection title={t(dict, "catalog.source").toUpperCase()}>
-            <p className="text-stone">{facts.source}</p>
+            <p className="text-stone">{vm.source}</p>
           </InfoSection>
         )}
       </div>
 
-      {p.related.length > 0 && (
+      {vm.related.length > 0 && (
         <section className="mt-16">
           <SectionTitle>{t(dict, "catalog.related")}</SectionTitle>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
-            {p.related.map((r) => (
-              <li key={r.slug}>
-                <ProductTile
-                  href={`/${locale}/catalog/${p.category.key}/${r.slug}`}
-                  assetId={r.coverAssetId}
-                  name={r.name}
-                />
+            {vm.related.map((r) => (
+              <li key={r.href}>
+                <ProductTile href={r.href} assetId={r.assetId} name={r.name} />
               </li>
             ))}
           </ul>

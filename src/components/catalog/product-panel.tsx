@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
 import { useSelection } from "./selection-context";
 import { Swatch } from "./swatch";
-import type { PanelUpholstery, PanelVariant } from "./types";
+import type { PanelSetPrice, PanelUpholstery, PanelVariant } from "./types";
 
 const SWATCHES_FIRST = 12; // CB2 shows a first batch, then "Load 12 more"
 
@@ -81,23 +81,25 @@ export function ProductPanel({
   variants: PanelVariant[];
   upholstery: PanelUpholstery[];
   otherOptions: { group: string; values: string[] }[];
-  // Whole-set tag price with the price of each piece (null = not known yet).
-  setPrice: {
-    label: string;
-    totalLabel: string;
-    price: string;
-    note: string;
-    awaiting: string;
-    pieces: { label: string; price: string | null }[];
-  } | null;
+  setPrice: PanelSetPrice | null;
   labels: Labels;
 }) {
   const { variant: i, setVariant, upholstery: u, setUpholstery } = useSelection();
   const [kind, setKind] = useState<"fabric" | "leather">("fabric");
   const [showAll, setShowAll] = useState(false);
   const [qty, setQty] = useState(1);
-  const v = variants[i];
   const chosen = upholstery[u];
+  // Prices follow the chosen material: leather = 2 × fabric (computed on the server).
+  const leather = chosen?.kind === "leather";
+  const pick = (x: { price: string | null; priceLeather: string | null }) =>
+    leather && x.priceLeather !== null ? x.priceLeather : x.price;
+  const cur = variants[i];
+  const v = cur && { ...cur, price: pick(cur) };
+  const set = setPrice && {
+    ...setPrice,
+    price: pick(setPrice),
+    pieces: setPrice.pieces.map((p) => ({ label: p.label, price: pick(p) })),
+  };
   const ofKind = upholstery.filter((x) => x.kind === kind);
   const shown = showAll ? ofKind : ofKind.slice(0, SWATCHES_FIRST);
   const count = (n: number) => labels.options.replace("{n}", String(n));
@@ -107,19 +109,19 @@ export function ProductPanel({
     <div className="flex flex-col">
       {/* Price (CB2: sale price line) and code (CB2: SKU line). */}
       <div className="pb-4">
-        {setPrice ? (
+        {set ? (
           <>
             <p className="font-[family-name:var(--font-sans)] text-2xl">
-              {setPrice.price}{" "}
-              <span className="align-middle text-xs text-stone">{setPrice.totalLabel}</span>
+              {set.price ?? <span className="text-base text-stone">{set.awaiting}</span>}{" "}
+              <span className="align-middle text-xs text-stone">{set.totalLabel}</span>
             </p>
-            <p className="mt-1 text-xs text-stone">{setPrice.note}</p>
+            <p className="mt-1 text-xs text-stone">{set.note}</p>
             <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-              {setPrice.pieces.map((p) => (
+              {set.pieces.map((p) => (
                 <div key={p.label} className="contents">
                   <dt>{p.label}</dt>
                   <dd className={p.price ? "text-right" : "text-right text-xs text-stone"}>
-                    {p.price ?? setPrice.awaiting}
+                    {p.price ?? set.awaiting}
                   </dd>
                 </div>
               ))}

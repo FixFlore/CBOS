@@ -36,6 +36,7 @@ entry-point checks are defence in depth only.
 | | `offer.mark_accepted`, `offer.mark_rejected` | ✅ | ✅ own |
 | | `offer.cancel_accepted` (releases reservations) | ✅ | ❌ |
 | Catalog | `catalog.read` (design prototype: photo folders + verified facts, no prices beyond printed list prices) | ✅ | ✅ photos not `do_not_use` |
+| Catalog | Implemented 2026-09-30 for sofas (ADR-028): `catalog.read`, `catalog.write` (import), `price.read.local`, `price.write` (owner price changes) | ✅ | read only |
 | Media | `media.read` (library search, renditions) | ✅ | ✅ assets not `do_not_use`/archived |
 | | `media.ingest` (bulk and single) | ✅ | ❌ (M6) |
 | | `media.review` (usage status, tags, titles, duplicate decisions) | ✅ | ❌ (M6) |

@@ -1,11 +1,21 @@
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { Breadcrumb, PrototypeBanner, ProductTile } from "@/components/catalog/shared";
 import { EmptyState } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { isAppError } from "@/server/errors";
-import { listCatalogCategories, listCatalogCategory } from "@/server/usecases/prototype-catalog";
+import { listCategories, listSofaCatalog } from "@/server/usecases/catalog";
+import { listCatalogCategory } from "@/server/usecases/prototype-catalog";
+
+type Tile = {
+  slug: string;
+  name: string;
+  coverAssetId: number | null;
+  price: ReactNode;
+  meta: string;
+};
 
 export default async function CategoryPage({
   params,
@@ -16,33 +26,82 @@ export default async function CategoryPage({
   const locale: Locale = isLocale(raw) ? raw : "sq";
   const { ctx } = await requirePrincipal(locale);
   const dict = getDictionary(locale);
-  let data;
-  try {
-    data = listCatalogCategory(ctx, category);
-  } catch (e) {
-    if (isAppError(e) && e.code === "not_found") notFound();
-    throw e;
+  const categories = listCategories(ctx);
+  const current = categories.find((c) => c.key === category);
+  if (!current) notFound();
+  const awaiting = <span className="text-xs text-stone">{t(dict, "catalog.price_awaiting")}</span>;
+  const photos = (n: number) => t(dict, "catalog.photos_count", { count: n });
+
+  let tiles: Tile[];
+  let banner: string;
+  if (category === "sofa") {
+    // Real catalog from the database (ADR-028).
+    banner = t(dict, "catalog.sofa_banner");
+    tiles = listSofaCatalog(ctx).map((p) => {
+      const fmt = (minor: number) => formatMoney(money(minor, p.currency), 2, locale);
+      return {
+        slug: p.slug,
+        name: p.kind === "corner" ? `${p.name} — ${t(dict, "catalog.corner")}` : p.name,
+        coverAssetId: p.coverAssetId,
+        price:
+          p.setPriceMinor !== null && p.setLabel
+            ? `${p.setLabel[locale]}: ${fmt(p.setPriceMinor)}`
+            : p.priceFromMinor !== null
+              ? t(dict, "catalog.price_from", { price: fmt(p.priceFromMinor) })
+              : awaiting,
+        meta: [
+          p.code
+            ? `${t(dict, "catalog.code")} ${p.code}`
+            : t(dict, "catalog.pieces_count", { count: p.pieces }),
+          photos(p.photos),
+        ].join(" · "),
+      };
+    });
+  } else {
+    banner = t(dict, "catalog.prototype_banner");
+    let data;
+    try {
+      data = listCatalogCategory(ctx, category);
+    } catch (e) {
+      if (isAppError(e) && e.code === "not_found") notFound();
+      throw e;
+    }
+    const eur = (p: number) => formatMoney(money(p * 100, "EUR"), 2, locale);
+    tiles = data.products.map((p) => ({
+      slug: p.slug,
+      name: p.name,
+      coverAssetId: p.coverAssetId,
+      price:
+        p.priceEur !== null
+          ? p.variantCount > 1
+            ? t(dict, "catalog.price_from", { price: eur(p.priceEur) })
+            : eur(p.priceEur)
+          : p.setPriceEur !== null
+            ? t(dict, "catalog.set_price", { set: p.set ?? "", price: eur(p.setPriceEur) })
+            : awaiting,
+      meta: [p.code ? `${t(dict, "catalog.code")} ${p.code}` : null, photos(p.photos)]
+        .filter(Boolean)
+        .join(" · "),
+    }));
   }
-  const categories = listCatalogCategories(ctx);
-  const eur = (p: number) => formatMoney(money(p * 100, "EUR"), 2, locale);
 
   return (
     <>
       <Breadcrumb
         items={[
           { label: t(dict, "catalog.title"), href: `/${locale}/catalog` },
-          { label: data.label[locale] },
+          { label: current.label[locale] },
         ]}
       />
-      <h1 className="display mb-6 text-3xl">{data.label[locale]}</h1>
-      <PrototypeBanner text={t(dict, "catalog.prototype_banner")} />
+      <h1 className="display mb-6 text-3xl">{current.label[locale]}</h1>
+      <PrototypeBanner text={banner} />
 
       <nav aria-label={t(dict, "catalog.all_categories")} className="mb-8 flex flex-wrap gap-2">
         {categories.map((c) => (
           <a
             key={c.key}
             href={`/${locale}/catalog/${c.key}`}
-            aria-current={c.key === data.key ? "true" : undefined}
+            aria-current={c.key === category ? "true" : undefined}
             className="min-h-10 border border-line px-4 py-2 text-xs tracking-wide text-stone hover:border-ink hover:text-ink aria-[current=true]:border-ink aria-[current=true]:text-ink"
           >
             {c.label[locale]}
@@ -50,40 +109,20 @@ export default async function CategoryPage({
         ))}
       </nav>
 
-      <p className="eyebrow mb-4">
-        {t(dict, "catalog.products_count", { count: data.products.length })}
-      </p>
-      {data.products.length === 0 ? (
+      <p className="eyebrow mb-4">{t(dict, "catalog.products_count", { count: tiles.length })}</p>
+      {tiles.length === 0 ? (
         <EmptyState title={t(dict, "catalog.empty")} />
       ) : (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 2xl:grid-cols-4">
-          {data.products.map((p) => (
+          {tiles.map((p) => (
             <li key={p.slug}>
               <ProductTile
-                href={`/${locale}/catalog/${data.key}/${p.slug}`}
+                href={`/${locale}/catalog/${category}/${p.slug}`}
                 assetId={p.coverAssetId}
                 name={p.name}
               >
-                <p className="mt-1 text-sm">
-                  {p.priceEur !== null ? (
-                    p.variantCount > 1 ? (
-                      t(dict, "catalog.price_from", { price: eur(p.priceEur) })
-                    ) : (
-                      eur(p.priceEur)
-                    )
-                  ) : p.setPriceEur !== null ? (
-                    t(dict, "catalog.set_price", {
-                      set: p.set ?? "",
-                      price: eur(p.setPriceEur),
-                    })
-                  ) : (
-                    <span className="text-xs text-stone">{t(dict, "catalog.price_awaiting")}</span>
-                  )}
-                </p>
-                <p className="mt-1 text-xs text-stone">
-                  {p.code ? `${t(dict, "catalog.code")} ${p.code} · ` : ""}
-                  {t(dict, "catalog.photos_count", { count: p.photos })}
-                </p>
+                <p className="mt-1 text-sm">{p.price}</p>
+                <p className="mt-1 text-xs text-stone">{p.meta}</p>
               </ProductTile>
             </li>
           ))}

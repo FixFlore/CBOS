@@ -6,8 +6,11 @@ import type { Context } from "../context";
 // exist in the code are listed; each new feature adds its rows from permissions.md — never
 // invented here.
 export const PERMISSIONS = {
-  // Catalog (permissions.md: catalog.read) — Phase 1 prototype, read-only
+  // Catalog & prices (permissions.md § Catalog, Prices) — sofas first (ADR-028)
   "catalog.read": ["owner", "sales"],
+  "catalog.write": ["owner"],
+  "price.read.local": ["owner", "sales"],
+  "price.write": ["owner"],
   // Media library (permissions.md § Media)
   "media.read": ["owner", "sales"],
   "media.ingest": ["owner"],

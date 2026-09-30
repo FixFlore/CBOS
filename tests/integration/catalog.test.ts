@@ -1,0 +1,210 @@
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mediaSources, priceListItems, products } from "@/server/db/schema";
+import { ingestFolder } from "@/server/usecases/media/ingest";
+import {
+  getSofaPrices,
+  getSofaProduct,
+  importCatalog,
+  listSofaCatalog,
+  setSellablePrice,
+  type CatalogSeed,
+} from "@/server/usecases/catalog";
+import { createTestDb, type TestEnv } from "../helpers/db";
+import { ctxFor, seedUsers, testConfig } from "../helpers/context";
+import { makeJpeg } from "../helpers/images";
+
+let env: TestEnv;
+let config: ReturnType<typeof testConfig>;
+let users: Awaited<ReturnType<typeof seedUsers>>;
+const owner = () => ctxFor(env.db, config, users.ownerP);
+const sales = () => ctxFor(env.db, config, users.salesP);
+
+const seed: CatalogSeed = {
+  sourceRef: "test sheet",
+  products: [
+    {
+      name: "Noah",
+      kind: "sofa",
+      photoFolder: null,
+      details: [],
+      notes: [{ sq: "shënim", en: "note" }],
+      pieces: [
+        {
+          labelSq: "Divan 3-vendësh",
+          labelEn: "3-seat sofa",
+          code: "10213",
+          widthCm: 210,
+          depthCm: 90,
+          heightCm: 75,
+          priceEur: 1050,
+        },
+        {
+          labelSq: "Kolltuk",
+          labelEn: "Armchair",
+          code: "10214",
+          widthCm: 95,
+          depthCm: 90,
+          heightCm: 75,
+          priceEur: 580,
+        },
+      ],
+      sets: [
+        {
+          labelSq: "Seti 3+3+1",
+          labelEn: "Set 3+3+1",
+          components: [
+            [0, 2],
+            [1, 1],
+          ],
+          priceEur: 2680,
+        },
+      ],
+    },
+    {
+      name: "Petra",
+      kind: "corner",
+      photoFolder: null,
+      details: [],
+      notes: [],
+      pieces: [
+        {
+          labelSq: "Kënd",
+          labelEn: "Corner",
+          code: "9187",
+          widthCm: null,
+          depthCm: null,
+          heightCm: null,
+          dimensionsText: "290x290",
+          priceEur: null,
+        },
+      ],
+      sets: [],
+    },
+  ],
+};
+
+beforeEach(async () => {
+  env = await createTestDb();
+  config = testConfig(env.dataDir);
+  users = await seedUsers(env.db, config);
+});
+afterEach(() => env.cleanup());
+
+describe("sofa catalog (ADR-028)", () => {
+  it("imports once; re-import skips existing models instead of overwriting", () => {
+    expect(importCatalog(owner(), seed)).toMatchObject({
+      created: ["Noah (sofa)", "Petra (corner)"],
+      prices: 3,
+    });
+    expect(importCatalog(owner(), seed)).toMatchObject({
+      created: [],
+      skipped: ["Noah (sofa)", "Petra (corner)"],
+      prices: 0,
+    });
+    expect(() => importCatalog(sales(), seed)).toThrow(
+      expect.objectContaining({ code: "forbidden" }),
+    );
+  });
+
+  it("shows fabric prices, derives leather = 2 × fabric, and keeps sets as compositions", () => {
+    importCatalog(owner(), seed);
+    const noah = listSofaCatalog(sales()).find((c) => c.name === "Noah")!;
+    expect(noah).toMatchObject({
+      setPriceMinor: 268000,
+      priceFromMinor: 58000,
+      pieces: 2,
+      currency: "EUR",
+    });
+
+    const p = getSofaProduct(sales(), noah.slug);
+    expect(
+      p.pieces.map((x) => [x.code, x.widthCm, x.depthCm, x.heightCm, x.priceMinor, x.leatherMinor]),
+    ).toEqual([
+      ["10213", 210, 90, 75, 105000, 210000],
+      ["10214", 95, 90, 75, 58000, 116000],
+    ]);
+    expect(p.sets[0]).toMatchObject({ priceMinor: 268000, leatherMinor: 536000 });
+    expect(p.sets[0]!.components).toEqual([
+      { pieceId: p.pieces[0]!.id, qty: 2 },
+      { pieceId: p.pieces[1]!.id, qty: 1 },
+    ]);
+    expect(p.notes).toEqual([{ sq: "shënim", en: "note" }]);
+
+    const petra = getSofaProduct(
+      sales(),
+      listSofaCatalog(sales()).find((c) => c.kind === "corner")!.slug,
+    );
+    expect(petra.pieces[0]).toMatchObject({
+      dimensionsText: "290x290",
+      priceMinor: null,
+      leatherMinor: null,
+    });
+    // Slugs carry the internal id because names are not unique; a wrong name is not found.
+    expect(() => getSofaProduct(sales(), `astana-${p.id}`)).toThrow(
+      expect.objectContaining({ code: "not_found" }),
+    );
+    expect(() => listSofaCatalog(ctxFor(env.db, config, null))).toThrow(
+      expect.objectContaining({ code: "unauthenticated" }),
+    );
+  });
+
+  it("shows the model's photos, and showroom photos only as 360° frames in their order", async () => {
+    const lib = path.join(env.dir, "Produkts");
+    await makeJpeg(path.join(lib, "Sofa", "Astana Sofa", "a1.jpg"), { seed: 31 });
+    const frames = ["IMG_6885.JPG", "IMG_6892.JPG", "IMG_6891.JPG"];
+    for (const [i, f] of frames.entries())
+      await makeJpeg(path.join(lib, "Sofa", "Astana", f), { seed: 40 + i });
+    await ingestFolder(owner(), { rootPath: lib });
+    importCatalog(owner(), {
+      sourceRef: "test",
+      products: [{ ...seed.products[0]!, name: "Astana", photoFolder: "Sofa/Astana Sofa" }],
+    });
+    const card = listSofaCatalog(owner())[0]!;
+    expect(card).toMatchObject({ name: "Astana", photos: 1 });
+    expect(card.coverAssetId).not.toBeNull();
+    const p = getSofaProduct(owner(), card.slug);
+    expect(p.photoIds).toHaveLength(1);
+    expect(p.drawing).toMatchObject({ arm: "pillow", base: "plinth" });
+    const byName = new Map(
+      env.db
+        .select()
+        .from(mediaSources)
+        .all()
+        .map((s) => [s.fileName, s.assetId]),
+    );
+    expect(p.spins.map((s) => [s.label.en, s.frameIds])).toEqual([
+      ["Armchair", frames.map((f) => byName.get(f))],
+    ]);
+  });
+
+  it("owner changes a price by adding a row; history is kept and cannot be edited", () => {
+    importCatalog(owner(), seed);
+    const slug = listSofaCatalog(owner()).find((c) => c.name === "Noah")!.slug;
+    const piece = getSofaProduct(owner(), slug).pieces[0]!;
+
+    expect(() => setSellablePrice(sales(), { sellableId: piece.id, amountMinor: 110000 })).toThrow(
+      expect.objectContaining({ code: "forbidden" }),
+    );
+    expect(() => setSellablePrice(owner(), { sellableId: piece.id, amountMinor: 105000 })).toThrow(
+      expect.objectContaining({ code: "conflict" }),
+    );
+    setSellablePrice(owner(), { sellableId: piece.id, amountMinor: 110000 });
+    expect(getSofaProduct(sales(), slug).pieces[0]).toMatchObject({
+      priceMinor: 110000,
+      leatherMinor: 220000,
+    });
+    const history = getSofaPrices(owner(), slug).items.find((i) => i.id === piece.id)!.history;
+    expect(history.map((h) => h.amountMinor)).toEqual([110000, 105000]);
+    expect(() => getSofaPrices(sales(), slug)).toThrow(
+      expect.objectContaining({ code: "forbidden" }),
+    );
+
+    // The database itself refuses to rewrite or remove prices already in effect, or to delete products.
+    expect(() => env.db.update(priceListItems).set({ amountMinor: 1 }).run()).toThrow(
+      /append-only/,
+    );
+    expect(() => env.db.delete(priceListItems).run()).toThrow(/never deleted/);
+    expect(() => env.db.delete(products).run()).toThrow(/never deleted/);
+  });
+});

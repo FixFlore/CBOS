@@ -75,6 +75,11 @@ Prerequisites: Phase 1.5 gate closed (A1–A3, B1–B4, B6), answered via `busin
 - Price lists with dated history; option prices (scoped); set prices; service catalog.
 - Import via human-reviewed staging (dry run, source refs, local/export ratio check, collision report).
 
+**Sofas ✅ (2026-09-30, ADR-028):** 23 sofa models + 4 corners in the database, 37 prices from the
+owner's sheet, leather = 2 × fabric, owner price changes with history, catalog pages from the
+database. Open for sofas: prices still missing for 9 models, Denver/Rain/Nordic corrections,
+corner prices, real fabric swatches (TEST placeholders), options (legs, firmness).
+
 ## Phase 3 — Clients, offers & reservations
 Prerequisites: A4, B5, B7, C3–C14 (as relevant).
 - Clients (individual/company).

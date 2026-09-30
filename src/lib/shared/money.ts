@@ -71,3 +71,17 @@ export function formatMoney(m: Money, minorDigits: number, locale: "sq" | "en"):
     maximumFractionDigits: minorDigits,
   }).format(m.amountMinor / factor);
 }
+
+/**
+ * A typed 2-decimal amount ("1.250,50", "1250.5", "1 250", "1250 €") → minor units; anything else → NaN.
+ * No floats reach the result: the digits are joined as integers.
+ */
+export function parseAmountToMinor(raw: string): number {
+  const s = raw.trim().replace(/[\s€]/g, "");
+  const normalized = /,\d{1,2}$/.test(s)
+    ? s.replace(/\./g, "").replace(",", ".")
+    : s.replace(/,/g, "");
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(normalized);
+  if (!m) return Number.NaN;
+  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+}

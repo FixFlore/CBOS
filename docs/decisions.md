@@ -263,6 +263,23 @@ backups until they are promoted to `managed` (M10).
 
 ---
 
+### ADR-028 — Phase 2 starts with sofas; real catalog tables · accepted · 2026-09-30
+**Context:** the owner asked for a full build of the sofa section and supplied the data
+(`BertoOS - Divanet edited.xlsx`, 2026-09-30) plus the rules: every sofa in every fabric; fabric
+does not change the price; **leather = 2 × fabric price**; prices include VAT; pieces are sold
+separately and a set price equals the sum of its pieces (all filled rows); column order
+length × depth × height confirmed. Other categories stay a prototype until their questions close.
+**Decision:**
+- Tables `products`, `sellables` (variants and sets; variant columns folded in until a category
+  needs more), `bundle_components` (qty in thousandths), `price_lists` (`retail_local`, EUR, gross),
+  `price_list_items` (dated, append-only; future rows deletable). Triggers: `0004_catalog_invariants`.
+- Only the fabric price is stored; leather is derived in `domain/catalog/pricing.ts`.
+- Owner changes prices in the app (new dated row, audited); sales read. Data import runs once per
+  model (`npm run catalog:import`, same name + kind is skipped, never overwritten).
+- Options (legs, firmness), export list, stock and offers are **not** built yet.
+**Consequence:** the sofa pages read from the database; the prototype facts for sofas were removed
+(presentation only: drawing outline and 360° frames stay in `prototype/catalog-data.ts`).
+
 ## Dependencies (runtime, beyond baseline)
 
 | Dependency | Why | Alternative rejected |
@@ -295,7 +312,7 @@ Answered 2026-09-29: stock on acceptance (ADR-014), custom lines (ADR-015 → AD
 | ~~A0~~ | **RESOLVED 2026-09-29:** Drizzle ORM remains the ORM for BertoOS V1. Do not switch to Prisma. (ADR-002 confirmed) | — | ADR-002 |
 | A1 | Per category: which choices are **options** (price delta, same item) vs **variants** (own code/SKU/stock)? Are corner **modules** priced and combinable individually? (was Q7) | **Phase 2** | validation F4, F5 |
 | A2 | How are kitchens priced — showroom kitchens and project kitchens (per configuration, per metre, per module, per project type)? (was Q2) | **Phase 2** | F8 |
-| A3 | Where do prices come from for categories whose catalogs print none (sofas, beds/bedrooms, dining, coffee tables, armchairs)? Per piece, per set, or both? What changes the price (fabric group, size, top material, legs)? **Partly answered 2026-09-29 (owner):** sofa prices come from the showroom price tags; every sofa can be ordered in every fabric; fabric does **not** change the price, **leather does**. Still open: how leather is priced (surcharge per piece? own price per model?), per piece vs per set, other categories. | **Phase 2** | F6 |
+| A3 | Where do prices come from for categories whose catalogs print none (sofas, beds/bedrooms, dining, coffee tables, armchairs)? Per piece, per set, or both? What changes the price (fabric group, size, top material, legs)? **Partly answered 2026-09-29 (owner):** sofa prices come from the showroom price tags; every sofa can be ordered in every fabric; fabric does **not** change the price, **leather does**. **2026-09-30 (owner):** leather price = **2 × the fabric price** (e.g. Astana set €3,180 → €6,360; replaces the +50% stated earlier the same day). Still open: per piece vs per set, other categories. | **Phase 2** | F6 |
 | A4 | Offer structure for V1: sections with section quantity, subtotal groups, payment/delivery/lead-time fields, signature blocks (ADR-024)? | Phase 3 | F9 |
 
 ### B. DATA VALIDATION — answered by inspecting real Ciao Berto products/catalogs (round 2)

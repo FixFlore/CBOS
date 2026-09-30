@@ -25,7 +25,15 @@ export type ProductFacts = {
   options?: { group: Bilingual; values: Bilingual[] }[]; // choices shown in the catalog (prices unknown)
   notes?: Bilingual[]; // known data issues, shown to staff
   spins?: Spin[]; // 360° views from showroom photos
+  drawing?: DrawingStyle; // outline of the dimension drawing, chosen from the model's photos
   source: string;
+};
+
+/** How the dimension drawing is shaped (a design aid, not product data). */
+export type DrawingStyle = {
+  arm: "pillow" | "track" | "rolled" | "tub" | "shelf" | "slim";
+  back: "rounded" | "cushions" | "tufted" | "headrest" | "low";
+  base: "plinth" | "wood" | "metal" | "sled";
 };
 
 /** A 360° view: photos of one piece taken while walking around it, in rotation order. */
@@ -130,18 +138,13 @@ export const FOLDER_ALIASES: Record<string, string> = {
   "Sofa/Astana": "Sofa/Astana Sofa",
 };
 
-export const FACTS: Record<string, ProductFacts> = {
+/**
+ * Presentation of sofa models whose data lives in the database (ADR-028), keyed by photo folder:
+ * the dimension-drawing outline and 360° views. Not product data.
+ */
+export const SOFA_PRESENTATION: Record<string, Pick<ProductFacts, "drawing" | "spins">> = {
   "Sofa/Astana Sofa": {
-    set: "4+3+1",
-    variants: [
-      { label: piece("4-vendëshe", "4-seat"), code: "30288", widthCm: 330, heightCm: 100 },
-      { label: piece("3-vendëshe", "3-seat"), code: "30289", widthCm: 245, heightCm: 100 },
-      { label: piece("Kolltuk", "Armchair"), code: "30290", widthCm: 110, heightCm: 100 },
-    ],
-    setPriceEur: 3180,
-    notes: [
-      piece("Etiketa e çmimit e quan setin “ASTANA B”.", "The price tag calls the set “ASTANA B”."),
-    ],
+    drawing: { arm: "pillow", back: "rounded", base: "plinth" },
     spins: [
       {
         label: piece("3-vendëshe", "3-seat"),
@@ -173,185 +176,16 @@ export const FACTS: Record<string, ProductFacts> = {
         ],
       },
     ],
-    source: "Sofa Price LIST.pdf, p. 4; showroom price tag (photo, 2026-09-29)",
   },
-  "Sofa/Denver Sofa": {
-    set: "3+3+1",
-    variants: [
-      {
-        label: piece("3-vendëshe me “stamp”", "3-seat with stamp"),
-        code: "9224",
-        widthCm: 245,
-        heightCm: 95,
-      },
-      {
-        label: piece("3-vendëshe pa “stamp”", "3-seat without stamp"),
-        code: "9222",
-        widthCm: 245,
-        heightCm: 100,
-      },
-      { label: piece("Kolltuk", "Armchair"), code: "9227", widthCm: 80, heightCm: 85 },
-    ],
-    notes: [piece("Kodi 9227 shfaqet edhe te NILA.", "Code 9227 also appears under NILA.")],
-    source: "Sofa Price LIST.pdf, p. 8",
-  },
-  // Sizes below were matched to their model by position on the page (heading → codes → sizes).
-  "Sofa/Calvaro Sofa": {
-    set: "4+3+1",
-    variants: [
-      { label: piece("3-vendëshe", "3-seat"), code: "F21160", widthCm: 250, heightCm: 103 },
-      { label: piece("Kolltuk", "Armchair"), code: "F21161", widthCm: 115, heightCm: 103 },
-    ],
-    notes: [
-      piece(
-        "Katalogu shënon setin 4+3+1, por pjesët janë të etiketuara “3 SEAT”.",
-        "The catalog prints set 4+3+1, but the pieces are labelled “3 SEAT”.",
-      ),
-    ],
-    source: "Sofa Price LIST.pdf, p. 5",
-  },
-  "Sofa/Hudson Sofa": {
-    set: "3+3+1",
-    variants: [
-      { label: piece("3-vendëshe", "3-seat"), code: null, widthCm: 250, heightCm: 103 },
-      { label: piece("Kolltuk", "Armchair"), code: null, widthCm: 115, heightCm: 103 },
-    ],
-    notes: [
-      piece(
-        "Në katalog quhet “HUDSON L”; kodet nuk janë të shtypura.",
-        "Named “HUDSON L” in the catalog; no codes printed.",
-      ),
-      piece(
-        "Përmasat janë identike me CALVARO në të njëjtën faqe — të konfirmohen.",
-        "Sizes are identical to CALVARO on the same page — to be confirmed.",
-      ),
-    ],
-    source: "Sofa Price LIST.pdf, p. 5",
-  },
-  "Sofa/Milano Sofa": {
-    set: "4+3+1",
-    variants: [
-      { label: piece("4-vendëshe", "4-seat"), code: "F21136", widthCm: 290, heightCm: 100 },
-      { label: piece("3-vendëshe", "3-seat"), code: "9549", widthCm: 240, heightCm: 100 },
-      { label: piece("Kolltuk", "Armchair"), code: "9871", widthCm: 120, heightCm: 100 },
-    ],
-    source: "Sofa Price LIST.pdf, p. 6",
-  },
-  "Sofa/Nila Sofa": {
-    set: "3+3+1",
-    variants: [
-      { label: piece("3-vendëshe", "3-seat"), code: "F21126", widthCm: 240, heightCm: 100 },
-      { label: piece("Kolltuk", "Armchair"), code: "9227", widthCm: 100, heightCm: 90 },
-    ],
-    notes: [
-      piece(
-        "Kodi 9227 shfaqet edhe si kolltuku i DENVER.",
-        "Code 9227 also appears as the DENVER armchair.",
-      ),
-    ],
-    source: "Sofa Price LIST.pdf, p. 6",
-  },
-  "Sofa/Orange Sofa": {
-    set: "3+3+1",
-    variants: [
-      { label: piece("3-vendëshe", "3-seat"), code: "9190", widthCm: 248, heightCm: 110 },
-      { label: piece("Kolltuk", "Armchair"), code: "9189", widthCm: 72, heightCm: 100 },
-    ],
-    source: "Sofa Price LIST.pdf, p. 6",
-  },
-  "Sofa/Nila Corner": {
-    variants: [{ label: piece("Kënd", "Corner"), code: "F21109" }],
-    details: [
-      piece(
-        "Struktura: dru ahu, i ngjyrosur, i mbuluar me eko-lëkurë",
-        "Structure: beech wood, stained, covered with eco-leather",
-      ),
-      piece(
-        "Ulësja: sungjer ekologjik me pambuk Lijo",
-        "Seat: ecological foam wrapped in Lijo cotton",
-      ),
-      piece("Mbështetësja: sungjer i fortë me memoform", "Back: firm foam with memory foam"),
-      piece("Mekanizëm: mbështetësja lëviz 20 cm mbrapa", "Mechanism: back moves 20 cm backwards"),
-      piece(
-        "Këmbë standarde: 16 cm metal (e zezë ose krom); edhe dru (arrë ose bung)",
-        "Standard legs: 16 cm metal (black or chrome); also wood (walnut or oak colour)",
-      ),
-      piece(
-        "Module standarde: 115, 80, 25 (anësore) dhe 175 cm",
-        "Standard modules: 115, 80, 25 (arm) and 175 cm",
-      ),
-    ],
-    options: [
-      {
-        group: piece("Materiali", "Material"),
-        values: [
-          piece("Shtof", "Fabric"),
-          piece("Plish", "Plush"),
-          piece("Mikrofibër", "Microfiber"),
-        ],
-      },
-    ],
-    notes: [
-      piece(
-        "Eko-lëkura realizohet vetëm në anësore.",
-        "Eco-leather is only available on the arms.",
-      ),
-      piece(
-        "Përmasat totale nuk janë të shtypura (varen nga modulet).",
-        "Overall size not printed (depends on modules).",
-      ),
-    ],
-    source: "infogram per garnitura Nila copy.pdf",
-  },
-  "Sofa/Petra Corner": {
-    variants: [{ label: piece("Kënd", "Corner"), code: "9187", dimensionsText: "290x290" }],
-    details: [
-      piece("Struktura: dru ahu, i ngjyrosur", "Structure: beech wood, stained"),
-      piece(
-        "Ulësja: sungjer ekologjik me pambuk Lijo",
-        "Seat: ecological foam wrapped in Lijo cotton",
-      ),
-      piece("Mbështetësja: sungjer i fortë me memoform", "Back: firm foam with memory foam"),
-      piece("Mekanizëm: mbështetësja lëviz 20 cm mbrapa", "Mechanism: back moves 20 cm backwards"),
-      piece(
-        "Këmbë standarde: 17 cm, dru ahu (arrë ose bung)",
-        "Standard legs: 17 cm beech (walnut or oak colour)",
-      ),
-      piece(
-        "Module standarde: 115, 80, 25 (anësore) dhe 175 cm",
-        "Standard modules: 115, 80, 25 (arm) and 175 cm",
-      ),
-    ],
-    options: [
-      {
-        group: piece("Materiali", "Material"),
-        values: [
-          piece("Shtof", "Fabric"),
-          piece("Plish", "Plush"),
-          piece("Mikrofibër", "Microfiber"),
-        ],
-      },
-      {
-        group: piece("Fortësia e ulëses", "Seat firmness"),
-        values: [piece("E butë", "Soft"), piece("Mesatare", "Medium"), piece("E fortë", "Firm")],
-      },
-    ],
-    notes: [
-      piece(
-        "Eko-lëkura nuk realizohet për këtë model.",
-        "Eco-leather is not available for this model.",
-      ),
-      piece(
-        "Kodi 9187 shfaqet edhe te këndi HUDSON.",
-        "Code 9187 also appears for the HUDSON corner.",
-      ),
-    ],
-    source: "Petra info.pdf; Sofa Price LIST.pdf, p. 12",
-  },
-  "Sofa/Calvaro Corner": {
-    variants: [{ label: piece("Kënd", "Corner"), code: "F21149", dimensionsText: "345x290" }],
-    source: "Sofa Price LIST.pdf, p. 12",
-  },
+  "Sofa/Denver Sofa": { drawing: { arm: "rolled", back: "tufted", base: "wood" } },
+  "Sofa/Calvaro Sofa": { drawing: { arm: "track", back: "cushions", base: "sled" } },
+  "Sofa/Hudson Sofa": { drawing: { arm: "track", back: "cushions", base: "wood" } },
+  "Sofa/Milano Sofa": { drawing: { arm: "tub", back: "tufted", base: "wood" } },
+  "Sofa/Nila Sofa": { drawing: { arm: "shelf", back: "headrest", base: "metal" } },
+  "Sofa/Orange Sofa": { drawing: { arm: "slim", back: "low", base: "wood" } },
+};
+
+export const FACTS: Record<string, ProductFacts> = {
   "Door/Aspen": {
     variants: [{ label: piece("Derë", "Door"), code: "021", priceEur: 590 }],
     source: "Door catalog with prices, p. 4 and p. 11",

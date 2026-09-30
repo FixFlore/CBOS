@@ -36,23 +36,30 @@ describe("database connection and migrations", () => {
     expect(names).toEqual(expect.arrayContaining([...EXPECTED_TRIGGERS]));
   });
 
-  it("creates no product, pricing or inventory tables in Phase 1", async () => {
+  it("has the sofa catalog tables (ADR-028) but no option, offer or inventory tables yet", async () => {
     env = await createTestDb();
     const tables = (
       env.db.$client.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {
         name: string;
       }[]
     ).map((r) => r.name);
-    for (const forbidden of [
-      "products",
-      "variants",
-      "options",
-      "prices",
-      "price_lists",
+    expect(tables).toEqual(
+      expect.arrayContaining([
+        "products",
+        "sellables",
+        "bundle_components",
+        "price_lists",
+        "price_list_items",
+      ]),
+    );
+    for (const notYet of [
+      "option_groups",
+      "option_prices",
       "stock_movements",
       "offers",
+      "supplier_item_costs",
     ]) {
-      expect(tables).not.toContain(forbidden);
+      expect(tables).not.toContain(notYet);
     }
   });
 

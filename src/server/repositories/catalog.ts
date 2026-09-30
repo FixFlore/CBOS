@@ -1,0 +1,101 @@
+import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
+import type { Db } from "../db/client";
+import { bundleComponents, priceListItems, priceLists, products, sellables } from "../db/schema";
+
+// Query-only data access for catalog & pricing (bertoos-database rule 2). Imported only by use cases.
+type Tx = Pick<Db, "select" | "insert" | "update">;
+
+export function findPriceList(db: Tx, key: string) {
+  return db.select().from(priceLists).where(eq(priceLists.key, key)).get();
+}
+
+export function listActiveProducts(db: Tx, category: "sofa") {
+  return db
+    .select()
+    .from(products)
+    .where(and(eq(products.category, category), eq(products.status, "active")))
+    .orderBy(desc(products.kind), asc(products.name), asc(products.id)) // sofas before corners
+    .all();
+}
+
+export function findProduct(db: Tx, id: number) {
+  return db.select().from(products).where(eq(products.id, id)).get();
+}
+
+export function findProductByName(db: Tx, name: string, kind: "sofa" | "corner") {
+  return db
+    .select()
+    .from(products)
+    .where(and(eq(products.name, name), eq(products.kind, kind)))
+    .get();
+}
+
+export function listSellables(db: Tx, productIds: number[]) {
+  if (!productIds.length) return [];
+  return db
+    .select()
+    .from(sellables)
+    .where(and(inArray(sellables.productId, productIds), eq(sellables.status, "active")))
+    .orderBy(asc(sellables.productId), asc(sellables.position))
+    .all();
+}
+
+export function findSellable(db: Tx, id: number) {
+  return db.select().from(sellables).where(eq(sellables.id, id)).get();
+}
+
+export function listBundleComponents(db: Tx, bundleIds: number[]) {
+  if (!bundleIds.length) return [];
+  return db
+    .select()
+    .from(bundleComponents)
+    .where(inArray(bundleComponents.bundleId, bundleIds))
+    .all();
+}
+
+/** Price in effect at `at` per sellable = latest row with valid_from <= at (docs/product-model.md § 2). */
+export function currentPrices(db: Tx, priceListId: number, sellableIds: number[], at: string) {
+  const out = new Map<number, { amountMinor: number; validFrom: string; sourceRef: string }>();
+  if (!sellableIds.length) return out;
+  const rows = db
+    .select()
+    .from(priceListItems)
+    .where(
+      and(
+        eq(priceListItems.priceListId, priceListId),
+        inArray(priceListItems.sellableId, sellableIds),
+        lte(priceListItems.validFrom, at),
+      ),
+    )
+    .orderBy(asc(priceListItems.validFrom))
+    .all();
+  for (const r of rows) out.set(r.sellableId, r); // ascending → the latest wins
+  return out;
+}
+
+export function priceHistory(db: Tx, priceListId: number, sellableId: number) {
+  return db
+    .select()
+    .from(priceListItems)
+    .where(
+      and(eq(priceListItems.priceListId, priceListId), eq(priceListItems.sellableId, sellableId)),
+    )
+    .orderBy(desc(priceListItems.validFrom))
+    .all();
+}
+
+export function insertProduct(db: Tx, v: typeof products.$inferInsert) {
+  return db.insert(products).values(v).returning({ id: products.id }).get();
+}
+
+export function insertSellable(db: Tx, v: typeof sellables.$inferInsert) {
+  return db.insert(sellables).values(v).returning({ id: sellables.id }).get();
+}
+
+export function insertBundleComponent(db: Tx, v: typeof bundleComponents.$inferInsert) {
+  db.insert(bundleComponents).values(v).run();
+}
+
+export function insertPrice(db: Tx, v: typeof priceListItems.$inferInsert) {
+  return db.insert(priceListItems).values(v).returning({ id: priceListItems.id }).get();
+}

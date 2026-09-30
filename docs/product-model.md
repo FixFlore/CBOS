@@ -15,7 +15,7 @@ Evidence from real products: `product-validation.md`. Storage: `database.md`. Ac
 | Variant | Physical configuration with its own identity | ASTANA 3 SEAT (`30289`); DENVER 3 SEAT WITH STAMP (`9224`) |
 | Set / bundle | Priced composition of variants, possibly repeating one | ASTANA 4+3+1; NOAH 3+3+1 (two identical 3-seats) |
 | Service | Priced service from the owner-maintained service catalog | transport, measuring, installation, assembly |
-| Option group / value | A choice that changes price but **not** the item's identity/stock | pending A1 (legs? foam?). Sofas: fabric = choice **without** price change, all sofas × all fabrics; leather changes price (how: A3) |
+| Option group / value | A choice that changes price but **not** the item's identity/stock | pending A1 (legs? foam?). Sofas: fabric = choice **without** price change, all sofas × all fabrics; leather = 2 × fabric price (owner, 2026-09-30) |
 | Unit | How quantity is measured | piece, set, m, m², hour, km, lump sum |
 
 ### Identity rules (ADR-021)

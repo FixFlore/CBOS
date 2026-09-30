@@ -2,8 +2,10 @@
 // The shape is schematic: only the labelled numbers are data. Unknown sizes are labelled "?" and
 // drawn with a neutral value so the sketch still reads as a sofa.
 
+import { SofaElevation, type SofaStyle } from "./sofa-elevation";
+
 export type Sketch =
-  | { kind: "straight"; w: number; h: number; d: number | null }
+  | { kind: "straight"; w: number; h: number; d: number | null; style?: SofaStyle }
   | { kind: "corner"; a: number; b: number; h: number | null };
 
 type P3 = [x: number, y: number, z: number];
@@ -64,36 +66,11 @@ function legs(points: [number, number][]): Box[] {
 type Dim = { from: P3; to: P3; off: [number, number]; label: string };
 
 /** Boxes in painter's order (far to near) plus dimension lines. */
-function model(s: Sketch, fmt: (v: number | null) => string): { boxes: Box[]; dims: Dim[] } {
+function model(
+  s: Extract<Sketch, { kind: "corner" }>,
+  fmt: (v: number | null) => string,
+): { boxes: Box[]; dims: Dim[] } {
   const leg = 10;
-  if (s.kind === "straight") {
-    const { w } = s;
-    const h = s.h;
-    const d = s.d ?? NOMINAL_DEPTH;
-    const arm = Math.min(22, w * 0.14);
-    const bt = Math.min(24, d * 0.25);
-    const seat = h * 0.46;
-    return {
-      boxes: [
-        ...legs([
-          [4, d - 9],
-          [w - 9, d - 9],
-          [4, 4],
-          [w - 9, 4],
-        ]),
-        [0, w, leg, h, d - bt, d],
-        [0, arm, leg, h * 0.68, 0, d - bt],
-        [arm, w - arm, leg, seat - 12, 0, d - bt],
-        ...cushions(arm, w - arm, seat - 12, seat, 2, d - bt),
-        [w - arm, w, leg, h * 0.68, 0, d - bt],
-      ],
-      dims: [
-        { from: [0, h, d], to: [w, h, d], off: [0, -26], label: fmt(s.w) },
-        { from: [0, 0, 0], to: [0, h, 0], off: [-30, 0], label: fmt(s.h) },
-        { from: [w, 0, 0], to: [w, 0, d], off: [12, 22], label: fmt(s.d) },
-      ],
-    };
-  }
   // Corner: side "a" along the back, side "b" along the left return (as printed; hand not confirmed).
   const { a, b } = s;
   const h = s.h ?? NOMINAL_HEIGHT;
@@ -137,6 +114,8 @@ export function DimensionSketch({
   ariaLabel: string;
   unknown?: string;
 }) {
+  if (sketch.kind === "straight")
+    return <SofaElevation sketch={sketch} ariaLabel={ariaLabel} unknown={unknown} />;
   const { boxes, dims } = model(sketch, (v) => (v === null ? unknown : `${v} cm`));
   const polys = boxes.flatMap(faces);
 

@@ -2,14 +2,14 @@ import { Breadcrumb, PrototypeBanner, ProductTile } from "@/components/catalog/s
 import { EmptyState } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { requirePrincipal } from "@/server/auth/request-context";
-import { listCatalogCategories } from "@/server/usecases/prototype-catalog";
+import { listCategories } from "@/server/usecases/catalog";
 
 export default async function CatalogPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
   const { ctx } = await requirePrincipal(locale);
   const dict = getDictionary(locale);
-  const categories = listCatalogCategories(ctx);
+  const categories = listCategories(ctx);
 
   return (
     <>

@@ -4,6 +4,7 @@ exports[`permission matrix > matches docs/permissions.md for implemented feature
 [
   "audit.read",
   "catalog.read",
+  "catalog.write",
   "media.archive",
   "media.ingest",
   "media.link",
@@ -11,6 +12,8 @@ exports[`permission matrix > matches docs/permissions.md for implemented feature
   "media.original.download",
   "media.read",
   "media.review",
+  "price.read.local",
+  "price.write",
   "user.manage",
 ]
 `;

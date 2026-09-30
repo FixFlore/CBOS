@@ -117,6 +117,16 @@ stop reason, status, output, requester, reviewer).
 | 9 | `media_assets.sha256`, storage path, size, format immutable; original file write-once and hash-verified; no hard delete | Originals must never change (ADR-025) |
 | 10 | `media_review_events`, `media_ingest_rejections` append-only; `media_sources` never deleted and provenance columns immutable (only `status` and `last_verified_at` change on re-scans) | Provenance and review decisions are evidence; re-scans must be able to flag `missing`/`changed` files (ADR-027) |
 
+## Implemented (Phase 2 — sofas, 2026-09-30, ADR-028)
+
+Migrations `0003_catalog.sql` (generated) and `0004_catalog_invariants.sql` (5 triggers + the
+`retail_local` price list). Tables: `products` (category `sofa`, kind `sofa|corner`, photo folder,
+details/notes JSON, source ref), `sellables` (kind `variant|bundle`, exact `source_code`, labels
+sq/en, `width_mm/depth_mm/height_mm` for sofas — axes confirmed by the owner — or printed
+`dimensions_text` for corners), `bundle_components`, `price_lists`, `price_list_items`.
+Deviations from the requirements above (documented simplifications): `variants` are folded into
+`sellables`; labels are two columns instead of `sellable_translations`. Split when a category needs it.
+
 ## Implemented (Phase 1, 2026-09-29)
 
 Migrations `drizzle/0000_foundation.sql` (generated) and `drizzle/0001_invariants.sql` (14 triggers,

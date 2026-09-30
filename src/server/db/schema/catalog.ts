@@ -1,0 +1,142 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+import { users } from "./auth";
+
+// Catalog & pricing, Phase 2 — sofas first (ADR-028). docs/database.md § Catalog / Pricing.
+// Variants are folded into `sellables` (kind = 'variant', with dimensions) until a category needs
+// more variant-only columns; sets are sellables of kind 'bundle' with `bundle_components`.
+
+export const PRODUCT_CATEGORIES = ["sofa"] as const;
+export const PRODUCT_KINDS = ["sofa", "corner"] as const;
+export const CATALOG_STATUSES = ["active", "discontinued", "archived"] as const;
+export const SELLABLE_KINDS = ["variant", "bundle"] as const;
+export const UNIT_CODES = ["piece", "set"] as const;
+
+export const products = sqliteTable(
+  "products",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    category: text("category", { enum: PRODUCT_CATEGORIES }).notNull(),
+    kind: text("kind", { enum: PRODUCT_KINDS }).notNull(),
+    // Model name as used by Ciao Berto; never translated, not unique (ADR-021).
+    name: text("name").notNull(),
+    status: text("status", { enum: CATALOG_STATUSES }).notNull().default("active"),
+    // Image-library folder with this model's photos (media_sources.folder_hint), e.g. "Sofa/Astana Sofa".
+    photoFolder: text("photo_folder"),
+    // Bilingual fact bullets and staff notes: JSON [{ sq, en }], validated by Zod on read/write.
+    detailsJson: text("details_json").notNull().default("[]"),
+    notesJson: text("notes_json").notNull().default("[]"),
+    sourceRef: text("source_ref").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [
+    check("products_category_check", sql`${t.category} IN ('sofa')`),
+    check("products_kind_check", sql`${t.kind} IN ('sofa','corner')`),
+    check("products_status_check", sql`${t.status} IN ('active','discontinued','archived')`),
+    index("products_category_idx").on(t.category, t.status),
+  ],
+);
+
+export const sellables = sqliteTable(
+  "sellables",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "restrict" }),
+    kind: text("kind", { enum: SELLABLE_KINDS }).notNull(),
+    labelSq: text("label_sq").notNull(),
+    labelEn: text("label_en").notNull(),
+    // Exactly as printed; nullable and NOT unique (ADR-021). Search uses the normalized copy.
+    sourceCode: text("source_code"),
+    sourceCodeSearch: text("source_code_search"),
+    unitCode: text("unit_code", { enum: UNIT_CODES }).notNull(),
+    position: integer("position").notNull(),
+    // Variants only. Structured only where the axes are confirmed (owner, 2026-09-30 for sofas);
+    // otherwise the printed text (e.g. corner "290x290").
+    widthMm: integer("width_mm"),
+    depthMm: integer("depth_mm"),
+    heightMm: integer("height_mm"),
+    dimensionsText: text("dimensions_text"),
+    status: text("status", { enum: CATALOG_STATUSES }).notNull().default("active"),
+    sourceRef: text("source_ref").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [
+    check("sellables_kind_check", sql`${t.kind} IN ('variant','bundle')`),
+    check("sellables_unit_check", sql`${t.unitCode} IN ('piece','set')`),
+    check("sellables_status_check", sql`${t.status} IN ('active','discontinued','archived')`),
+    check(
+      "sellables_dims_check",
+      sql`(${t.kind} = 'variant' OR (${t.widthMm} IS NULL AND ${t.depthMm} IS NULL AND ${t.heightMm} IS NULL))
+        AND coalesce(${t.widthMm}, 1) > 0 AND coalesce(${t.depthMm}, 1) > 0 AND coalesce(${t.heightMm}, 1) > 0`,
+    ),
+    index("sellables_product_idx").on(t.productId, t.position),
+    index("sellables_code_idx").on(t.sourceCodeSearch),
+  ],
+);
+
+export const bundleComponents = sqliteTable(
+  "bundle_components",
+  {
+    bundleId: integer("bundle_id")
+      .notNull()
+      .references(() => sellables.id, { onDelete: "restrict" }),
+    componentId: integer("component_id")
+      .notNull()
+      .references(() => sellables.id, { onDelete: "restrict" }),
+    // Thousandths (ADR-022): 3+3+1 = 3-seat × 2000 + armchair × 1000.
+    qtyMilli: integer("qty_milli").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.bundleId, t.componentId] }),
+    check("bundle_components_qty_check", sql`${t.qtyMilli} > 0`),
+    check("bundle_components_not_self", sql`${t.bundleId} <> ${t.componentId}`),
+  ],
+);
+
+export const priceLists = sqliteTable(
+  "price_lists",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    key: text("key").notNull().unique(),
+    currency: text("currency").notNull(),
+    taxMode: text("tax_mode", { enum: ["gross", "net"] }).notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [check("price_lists_tax_mode_check", sql`${t.taxMode} IN ('gross','net')`)],
+);
+
+export const priceListItems = sqliteTable(
+  "price_list_items",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    priceListId: integer("price_list_id")
+      .notNull()
+      .references(() => priceLists.id, { onDelete: "restrict" }),
+    sellableId: integer("sellable_id")
+      .notNull()
+      .references(() => sellables.id, { onDelete: "restrict" }),
+    // Minor units in the list's currency (ADR-010). Price with FABRIC; leather is derived (ADR-028).
+    amountMinor: integer("amount_minor").notNull(),
+    validFrom: text("valid_from").notNull(),
+    sourceRef: text("source_ref").notNull(),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    check("price_list_items_amount_check", sql`${t.amountMinor} >= 0`),
+    uniqueIndex("price_list_items_unique").on(t.priceListId, t.sellableId, t.validFrom),
+  ],
+);

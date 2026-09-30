@@ -4,6 +4,7 @@ import {
   CurrencyMismatchError,
   money,
   multiplyByQuantity,
+  parseAmountToMinor,
   percentOf,
 } from "@/lib/shared/money";
 import { format, fromMilli, of, parse, QuantityError, type UnitSpec } from "@/lib/shared/quantity";
@@ -52,5 +53,24 @@ describe("quantity (thousandths)", () => {
     expect(format(parse("1,5", metre, "sq"), "sq")).toBe("1,5 m");
     expect(format(parse("2,25", sqm, "sq"), "sq")).toBe("2,25 m²");
     expect(format(parse("2.25", sqm, "en"), "en")).toBe("2.25 m²");
+  });
+});
+
+describe("typed amounts (price form)", () => {
+  it("accepts Albanian/English formats and never uses float cents", () => {
+    expect(parseAmountToMinor("3180")).toBe(318000);
+    expect(parseAmountToMinor("1.250,50")).toBe(125050);
+    expect(parseAmountToMinor("1250.5")).toBe(125050);
+    expect(parseAmountToMinor("1,250.05 €")).toBe(125005);
+    expect(parseAmountToMinor("0,1")).toBe(10);
+    for (const bad of ["", "abc", "-5", "12.345", "1e3"]) expect(parseAmountToMinor(bad)).toBeNaN();
+  });
+});
+
+describe("leather price rule (ADR-028)", () => {
+  it("is 2 × the fabric price, exactly", async () => {
+    const { leatherPrice } = await import("@/server/domain/catalog/pricing");
+    expect(leatherPrice(money(318000, "EUR"))).toEqual(money(636000, "EUR"));
+    expect(leatherPrice(money(80950, "EUR"))).toEqual(money(161900, "EUR"));
   });
 });

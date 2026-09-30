@@ -39,6 +39,19 @@ npm run media:ingest -- --as owner@example.com "D:\Ciao Berto\Produkts"
 - Re-running is safe and fast; changed or missing source files are detected and flagged.
 - Review decisions (usage status, duplicates) are made by the owner in the app under _Rishikimi_.
 
+## Sofa catalog
+
+The sofa section comes from the database (ADR-028). The owner's data sheet was converted to
+`scripts/seed/sofas-2026-09-30.json` and is imported once:
+
+```bash
+npm run db:migrate
+npm run catalog:import -- --as owner@example.com scripts/seed/sofas-2026-09-30.json
+```
+
+Models that already exist are skipped. After that, prices are changed in the app
+(product page → "Ndrysho çmimet"); leather is always 2 × the fabric price.
+
 ## Quality gates
 
 ```bash
@@ -46,7 +59,7 @@ npm run typecheck
 npm run lint
 npm run test         # unit + integration (real SQLite in temp dirs)
 npm run build
-npm run test:e2e     # production build + Playwright (isolated data/e2e, synthetic images)
+npm run test:e2e     # builds, then Playwright (isolated data/e2e, synthetic images)
 ```
 
 ## Backups

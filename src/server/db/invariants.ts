@@ -17,6 +17,11 @@ export const EXPECTED_TRIGGERS = [
   "media_review_events_no_delete",
   "media_dup_no_delete",
   "media_dup_pair_immutable",
+  "products_no_delete",
+  "sellables_no_delete",
+  "price_lists_currency_immutable",
+  "price_list_items_no_update",
+  "price_list_items_delete_future_only",
 ] as const;
 
 export type InvariantReport = {

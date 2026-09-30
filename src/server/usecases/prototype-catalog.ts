@@ -11,6 +11,7 @@ import {
   nameOf,
   slugOf,
   type ProductFacts,
+  type Spin,
   type Texture,
   type Upholstery,
 } from "../prototype/catalog-data";
@@ -58,8 +59,31 @@ function productGroups(ctx: Context, topFolder: string): Group[] {
   return [...own.values()].sort((a, b) => a.folder.localeCompare(b.folder));
 }
 
-function hiddenFor(ctx: Context): UsageStatus[] {
+export function hiddenFor(ctx: Context): UsageStatus[] {
   return ctx.principal?.role === "owner" ? [] : ["do_not_use"];
+}
+
+/** 360° views: frames in the configured order; missing or hidden photos are skipped. */
+export function resolveSpins(ctx: Context, spins: Spin[]) {
+  return spins
+    .map((s) => {
+      const byName = folderAssetsByFileName(ctx.db, s.folder, hiddenFor(ctx));
+      const frameIds = s.frames
+        .map((f) => byName.get(f))
+        .filter((id): id is number => id !== undefined);
+      return { label: s.label, frameIds, cutout: s.cutout ?? false };
+    })
+    .filter((s) => s.frameIds.length > 1);
+}
+
+/** Upholstery choices (same for every sofa/armchair); real swatches resolve to library photos. */
+export function resolveUpholstery(ctx: Context): ResolvedUpholstery[] {
+  return UPHOLSTERY.flatMap((u): ResolvedUpholstery[] => {
+    if ("color" in u.swatch)
+      return [{ ...u, swatch: { color: u.swatch.color, texture: u.swatch.texture } }];
+    const id = folderAssetsByFileName(ctx.db, u.swatch.folder, hiddenFor(ctx)).get(u.swatch.file);
+    return id === undefined ? [] : [{ ...u, swatch: { assetId: id } }];
+  });
 }
 
 function summary(facts: ProductFacts | undefined) {
@@ -76,15 +100,18 @@ function summary(facts: ProductFacts | undefined) {
 
 export function listCatalogCategories(ctx: Context) {
   authorize(ctx, "catalog.read");
-  return CATEGORIES.map((c) => {
-    const groups = productGroups(ctx, c.folder);
-    return {
-      key: c.key,
-      label: c.label,
-      products: groups.length,
-      coverAssetId: groups[0]?.coverId ?? null,
-    };
-  }).filter((c) => c.products > 0);
+  // Sofas are no longer a prototype: they come from the database (usecases/catalog.ts, ADR-028).
+  return CATEGORIES.filter((c) => c.key !== "sofa")
+    .map((c) => {
+      const groups = productGroups(ctx, c.folder);
+      return {
+        key: c.key,
+        label: c.label,
+        products: groups.length,
+        coverAssetId: groups[0]?.coverId ?? null,
+      };
+    })
+    .filter((c) => c.products > 0);
 }
 
 function categoryOf(categoryKey: string) {
@@ -117,33 +144,12 @@ export function getCatalogProduct(ctx: Context, categoryKey: string, slug: strin
   const group = groups.find((g) => slugOf(g.folder) === slug);
   if (!group) throw new NotFoundError();
   const facts = FACTS[group.folder] ?? null;
-  // 360° views: frames in the configured order; missing or hidden photos are skipped.
-  const spins = (facts?.spins ?? [])
-    .map((s) => {
-      const byName = folderAssetsByFileName(ctx.db, s.folder, hiddenFor(ctx));
-      const frameIds = s.frames
-        .map((f) => byName.get(f))
-        .filter((id): id is number => id !== undefined);
-      return { label: s.label, frameIds, cutout: s.cutout ?? false };
-    })
-    .filter((s) => s.frameIds.length > 1);
-  // Upholstery choices (same for every sofa/armchair); real swatches resolve to library photos.
-  const upholstery = UPHOLSTERY_CATEGORIES.includes(cat.key)
-    ? UPHOLSTERY.flatMap((u): ResolvedUpholstery[] => {
-        if ("color" in u.swatch)
-          return [{ ...u, swatch: { color: u.swatch.color, texture: u.swatch.texture } }];
-        const id = folderAssetsByFileName(ctx.db, u.swatch.folder, hiddenFor(ctx)).get(
-          u.swatch.file,
-        );
-        return id === undefined ? [] : [{ ...u, swatch: { assetId: id } }];
-      })
-    : [];
   return {
     category: { key: cat.key, label: cat.label },
     name: nameOf(group.folder),
     photoIds: listFolderAssetIds(ctx.db, group.folder, hiddenFor(ctx)),
-    spins,
-    upholstery,
+    spins: resolveSpins(ctx, facts?.spins ?? []),
+    upholstery: UPHOLSTERY_CATEGORIES.includes(cat.key) ? resolveUpholstery(ctx) : [],
     facts,
     related: groups
       .filter((g) => g !== group)
