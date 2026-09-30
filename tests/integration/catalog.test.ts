@@ -179,6 +179,30 @@ describe("sofa catalog (ADR-028)", () => {
     ]);
   });
 
+  it("adds the showroom folder Sofa/<name> to the gallery and lists pieces by seats", async () => {
+    const lib = path.join(env.dir, "Showroom");
+    await makeJpeg(path.join(lib, "Sofa", "Noah", "front.jpg"), { seed: 7 });
+    await makeJpeg(path.join(lib, "Sofa", "Petra Corner", "c.jpg"), { seed: 8 });
+    await ingestFolder(owner(), { rootPath: lib });
+    const [three, arm] = seed.products[0]!.pieces;
+    const four = { ...three!, labelSq: "Divan 4-vendësh", labelEn: "4-seat sofa", code: "4" };
+    importCatalog(owner(), {
+      ...seed,
+      products: [
+        { ...seed.products[0]!, pieces: [arm!, three!, four], sets: [] },
+        seed.products[1]!,
+      ],
+    });
+    const cards = listSofaCatalog(sales());
+    expect(cards.map((c) => [c.name, c.photos])).toEqual([
+      ["Noah", 1],
+      ["Petra", 1],
+    ]);
+    const noah = getSofaProduct(sales(), cards[0]!.slug);
+    expect(noah.photoIds).toEqual([cards[0]!.coverAssetId]);
+    expect(noah.pieces.map((x) => x.label.en)).toEqual(["4-seat sofa", "3-seat sofa", "Armchair"]);
+  });
+
   it("syncs an approved list: adds, updates codes/prices with history, archives missing sofas", () => {
     importCatalog(owner(), {
       ...seed,

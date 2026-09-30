@@ -101,7 +101,6 @@ function sofaView(
 ): ViewModel {
   const fmt = (minor: number | null) =>
     minor === null ? null : formatMoney(money(minor, p.currency), 2, locale);
-  const piecesById = new Map(p.pieces.map((x) => [x.id, x]));
   const set = p.sets[0];
   return {
     categoryKey: "sofa",
@@ -148,14 +147,17 @@ function sofaView(
           priceLeather: fmt(set.leatherMinor),
           note: t(dict, "catalog.vat_included"),
           awaiting: t(dict, "catalog.awaiting_short"),
-          pieces: set.components.map((c) => {
-            const x = piecesById.get(c.pieceId);
-            return {
-              label: `${c.qty > 1 ? `${c.qty} × ` : ""}${x?.label[locale] ?? "?"}`,
-              price: fmt(x?.priceMinor ?? null),
-              priceLeather: fmt(x?.leatherMinor ?? null),
-            };
-          }),
+          // One line per piece in the set (3+3+1 → three lines), in the pieces' display order.
+          pieces: p.pieces.flatMap((x) =>
+            Array.from(
+              { length: set.components.find((c) => c.pieceId === x.id)?.qty ?? 0 },
+              () => ({
+                label: x.label[locale],
+                price: fmt(x.priceMinor),
+                priceLeather: fmt(x.leatherMinor),
+              }),
+            ),
+          ),
         }
       : null,
     pieceAwaitingKey: "catalog.price_awaiting",

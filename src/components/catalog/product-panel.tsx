@@ -117,8 +117,8 @@ export function ProductPanel({
             </p>
             <p className="mt-1 text-xs text-stone">{set.note}</p>
             <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-              {set.pieces.map((p) => (
-                <div key={p.label} className="contents">
+              {set.pieces.map((p, k) => (
+                <div key={k} className="contents">
                   <dt>{p.label}</dt>
                   <dd className={p.price ? "text-right" : "text-right text-xs text-stone"}>
                     {p.price ?? set.awaiting}

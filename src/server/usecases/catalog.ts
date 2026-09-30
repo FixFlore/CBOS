@@ -5,7 +5,13 @@ import type { Context } from "../context";
 import { nowIso } from "../db/client";
 import { leatherPrice } from "../domain/catalog/pricing";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
-import { CATEGORIES, SOFA_PRESENTATION, slugOf, type Bilingual } from "../prototype/catalog-data";
+import {
+  CATEGORIES,
+  FOLDER_ALIASES,
+  SOFA_PRESENTATION,
+  slugOf,
+  type Bilingual,
+} from "../prototype/catalog-data";
 import {
   currentPrices,
   findPriceList,
@@ -79,6 +85,21 @@ export type SofaCard = {
   leatherOnly: boolean; // prices shown are leather prices
 };
 
+/**
+ * Photo folders of a model: the owner's showroom folder "Sofa/<model name>" ("<name> Corner" for
+ * corners) first, then the older library folder. Alias folders (FOLDER_ALIASES) hold 360° frames
+ * only and are never a gallery.
+ */
+function photoFolders(p: { name: string; kind: string; photoFolder: string | null }): string[] {
+  const showroom = `Sofa/${p.name}${p.kind === "corner" ? " Corner" : ""}`;
+  return [...new Set([FOLDER_ALIASES[showroom] ? null : showroom, p.photoFolder])].filter(
+    (f): f is string => f !== null,
+  );
+}
+
+/** Display order of pieces: most seats first (4-seat, 3-seat, armchair). */
+const seats = (labelEn: string) => Number(/(\d)-seat/.exec(labelEn)?.[1] ?? 1);
+
 function cards(ctx: Context, products: ReturnType<typeof listActiveProducts>): SofaCard[] {
   const list = priceList(ctx);
   const covers = new Map(
@@ -101,14 +122,14 @@ function cards(ctx: Context, products: ReturnType<typeof listActiveProducts>): S
     const piecePrices = pieces
       .map((s) => prices.get(s.id)?.amountMinor)
       .filter((v): v is number => v !== undefined);
-    const cover = p.photoFolder ? covers.get(p.photoFolder) : undefined;
+    const groups = photoFolders(p).flatMap((f) => covers.get(f) ?? []);
     return {
       id: p.id,
       slug: productSlug(p),
       name: p.name,
       kind: p.kind,
-      coverAssetId: cover?.coverId ?? null,
-      photos: cover?.photos ?? 0,
+      coverAssetId: groups[0]?.coverId ?? null,
+      photos: groups.reduce((n, g) => n + g.photos, 0),
       pieces: pieces.length,
       code: pieces.length === 1 ? (pieces[0]!.sourceCode ?? null) : null,
       setLabel: set ? { sq: set.labelSq, en: set.labelEn } : null,
@@ -163,7 +184,8 @@ export function getSofaProduct(ctx: Context, slug: string) {
       heightCm: s.heightMm === null ? null : s.heightMm / 10,
       dimensionsText: s.dimensionsText,
       ...withLeather(prices.get(s.id)?.amountMinor, list.currency, product.leatherOnly),
-    }));
+    }))
+    .sort((a, b) => seats(b.label.en) - seats(a.label.en));
   const sets = bundles.map((b) => ({
     id: b.id,
     label: { sq: b.labelSq, en: b.labelEn },
@@ -174,7 +196,7 @@ export function getSofaProduct(ctx: Context, slug: string) {
   }));
   const presentation = product.photoFolder ? SOFA_PRESENTATION[product.photoFolder] : undefined;
   const related = listActiveProducts(ctx.db, "sofa").filter(
-    (p) => p.id !== product.id && p.kind === product.kind && p.photoFolder,
+    (p) => p.id !== product.id && p.kind === product.kind,
   );
   return {
     id: product.id,
@@ -186,9 +208,11 @@ export function getSofaProduct(ctx: Context, slug: string) {
     sourceRef: product.sourceRef,
     pieces,
     sets,
-    photoIds: product.photoFolder
-      ? listFolderAssetIds(ctx.db, product.photoFolder, hiddenFor(ctx))
-      : [],
+    photoIds: [
+      ...new Set(
+        photoFolders(product).flatMap((f) => listFolderAssetIds(ctx.db, f, hiddenFor(ctx))),
+      ),
+    ],
     spins: resolveSpins(ctx, presentation?.spins ?? []),
     drawing: presentation?.drawing,
     upholstery: resolveUpholstery(ctx).filter((u) => !product.leatherOnly || u.kind === "leather"),
