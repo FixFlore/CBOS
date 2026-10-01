@@ -59,6 +59,13 @@ sizes, new prices as dated rows; sofas missing from the list are archived, corne
 npm run catalog:sync -- --as owner@example.com scripts/seed/sofas-sync-2026-09-30.json
 ```
 
+Doors, handles and hinges come from the owner's door sheet (converted to JSON); existing doors and
+options are skipped, never overwritten:
+
+```bash
+npm run catalog:import-doors -- --as owner@example.com scripts/seed/doors-2026-10-01.json
+```
+
 ## Quality gates
 
 ```bash

@@ -37,8 +37,9 @@ afterEach(() => env.cleanup());
 
 describe("prototype catalog (photo folders + verified facts)", () => {
   it("groups photos into products per category, with verified facts only", () => {
+    // Doors moved to the database (ADR-030): no longer a prototype tile (the folder logic below
+    // still works for the categories that remain prototypes).
     expect(listCatalogCategories(owner()).map((c) => [c.key, c.products])).toEqual([
-      ["door", 2],
       ["kitchen", 1],
     ]);
     const doors = listCatalogCategory(owner(), "door").products;

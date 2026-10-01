@@ -228,6 +228,14 @@ export default async function OfferPrintPage({
                             {l.materialText ? ` ${l.materialText}` : ""}
                           </p>
                         )}
+                        {l.options
+                          .filter((x) => x.group !== "size" || x.priceMinor > 0)
+                          .map((x) => (
+                            <p key={x.group}>
+                              *{t(d, `offer_doc.option_${x.group}`)}: {x.label}
+                              {x.priceMinor > 0 ? ` (+${fmt(x.priceMinor)})` : ""}
+                            </p>
+                          ))}
                         {l.description?.split("\n").map((x, k) => (
                           <p key={`d${k}`}>*{x}</p>
                         ))}

@@ -109,3 +109,37 @@ test("sales collects products in the cart and makes one offer for a new client",
   await page.goto("/sq/offers/cart");
   await expect(page.getByText(/Shporta është bosh/)).toBeVisible();
 });
+
+test("sales configures a door (size, hinges) and makes an offer from the cart", async ({
+  page,
+}) => {
+  await page.goto("/sq/login");
+  await page.locator('input[name="email"]').fill("sales@e2e.test");
+  await page.locator('input[name="password"]').fill(E2E_ENV.E2E_SALES_PASSWORD);
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/sq$/);
+
+  await page.goto("/sq/catalog/door");
+  await page.getByRole("link", { name: /^RIGA/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dera RIGA");
+  const panel = page.locator("aside").last();
+  await expect(panel.getByText(/^440,00\s€$/).first()).toBeVisible();
+
+  // 100 × 210 (+20 €) and the hidden hinges H12 (+20 €) → 480 €.
+  await panel.getByLabel("Gjerësia").fill("100");
+  await panel.getByLabel("Lartësia").fill("210");
+  await panel.getByRole("button", { name: /H12/ }).click();
+  await expect(panel.getByText(/^480,00\s€$/).first()).toBeVisible();
+  // Handles have no price and no standard yet: they cannot be chosen.
+  await expect(panel.getByRole("button", { name: /^001/ })).toBeDisabled();
+
+  await panel.getByRole("button", { name: "Shto në ofertë" }).click();
+  await panel.getByRole("link", { name: /Shiko shportën/ }).click();
+  await page.locator('input[name="name"]').fill("Klient Dyer");
+  await page.getByRole("button", { name: "Bëj ofertën" }).click();
+  await expect(page).toHaveURL(/\/sq\/offers\/\d+\?cart=done/);
+  const row = page.locator("tbody tr", { hasText: "Derë RIGA" });
+  await expect(row).toContainText(/480,00\s€/);
+  await expect(row).toContainText("Menteshat: H12 3D");
+  await expect(row).toContainText("Madhësia: 100 × 210 cm (+20,00");
+});

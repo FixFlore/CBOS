@@ -17,7 +17,8 @@ export async function setPriceAction(formData: FormData) {
   const raw = String(formData.get("locale") ?? "sq");
   const locale = isLocale(raw) ? raw : "sq";
   const slug = String(formData.get("slug") ?? "").replace(/[^a-z0-9-]/g, "");
-  const back = `/${locale}/catalog/sofa/${slug}/prices`;
+  const category = String(formData.get("category") ?? "") === "door" ? "door" : "sofa";
+  const back = `/${locale}/catalog/${category}/${slug}/prices`;
   const ctx = await getRequestContext();
   let error: PriceActionError | null = null;
   try {

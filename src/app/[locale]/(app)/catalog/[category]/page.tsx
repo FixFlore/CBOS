@@ -7,6 +7,7 @@ import { formatMoney, money } from "@/lib/shared/money";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { isAppError } from "@/server/errors";
 import { listCategories, listSofaCatalog } from "@/server/usecases/catalog";
+import { listDoorCatalog } from "@/server/usecases/doors";
 import { listCatalogCategory } from "@/server/usecases/prototype-catalog";
 
 type Tile = {
@@ -57,6 +58,22 @@ export default async function CategoryPage({
         ].join(" · "),
       };
     });
+  } else if (category === "door") {
+    // Doors from the database (ADR-030).
+    banner = t(dict, "catalog.door_banner");
+    tiles = listDoorCatalog(ctx).map((p) => ({
+      slug: p.slug,
+      name: p.name,
+      coverAssetId: p.coverAssetId,
+      price:
+        p.priceMinor !== null ? formatMoney(money(p.priceMinor, p.currency), 2, locale) : awaiting,
+      meta: [
+        p.code ? `${t(dict, "catalog.code")} ${p.code}` : null,
+        p.widthCm ? `${p.widthCm} × ${p.heightCm} cm` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    }));
   } else {
     banner = t(dict, "catalog.prototype_banner");
     let data;

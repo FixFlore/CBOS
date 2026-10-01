@@ -31,9 +31,10 @@ export type OfferActionError =
   | "extra_too_big"
   | "no_price"
   | "leather_only"
+  | "option_no_price"
   | "internal";
 
-const REASONS = ["extra_too_big", "no_price", "leather_only"] as const;
+const REASONS = ["extra_too_big", "no_price", "leather_only", "option_no_price"] as const;
 
 function errorCode(e: unknown): OfferActionError {
   if (!isAppError(e)) return "internal";
@@ -48,6 +49,14 @@ function errorCode(e: unknown): OfferActionError {
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 const num = (f: FormData, k: string) => Number(f.get(k));
+/** Invalid JSON → undefined, which the use case's schema rejects. */
+const json = (raw: string): unknown => {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+};
 /** "7,5" → 750 basis points; empty → 0. */
 const bp = (f: FormData, k: string) => (str(f, k).trim() ? parseAmountToMinor(str(f, k)) : 0);
 const euros = (f: FormData, k: string) => (str(f, k).trim() ? parseAmountToMinor(str(f, k)) : 0);
@@ -186,8 +195,9 @@ export async function addFromCatalogAction(f: FormData) {
       offerId: num(f, "offerId"),
       version: getOffer(ctx, num(f, "offerId")).revision.version,
       sellableId: num(f, str(f, "setId") ? "setId" : "sellableId"),
-      material: str(f, "material"),
+      material: str(f, "material") || null,
       materialText: str(f, "materialText"),
+      door: str(f, "door") ? json(str(f, "door")) : null,
       qty: num(f, "qty"),
     }),
   );

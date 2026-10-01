@@ -36,7 +36,7 @@ describe("database connection and migrations", () => {
     expect(names).toEqual(expect.arrayContaining([...EXPECTED_TRIGGERS]));
   });
 
-  it("has the sofa catalog and offer tables but no option or inventory tables yet", async () => {
+  it("has the catalog (sofas, doors, options) and offer tables but no inventory tables yet", async () => {
     env = await createTestDb();
     const tables = (
       env.db.$client.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {
@@ -55,15 +55,13 @@ describe("database connection and migrations", () => {
         "offer_revisions",
         "offer_lines",
         "offer_events",
+        "option_values",
+        "option_prices",
+        "product_option_defaults",
       ]),
     );
-    // No warehouse stock in V1 (ADR-029); options and suppliers not built yet.
-    for (const notYet of [
-      "option_groups",
-      "option_prices",
-      "stock_movements",
-      "supplier_item_costs",
-    ]) {
+    // No warehouse stock in V1 (ADR-029); sofa options and suppliers not built yet.
+    for (const notYet of ["stock_movements", "supplier_item_costs"]) {
       expect(tables).not.toContain(notYet);
     }
   });

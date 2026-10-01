@@ -1,6 +1,15 @@
 import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { bundleComponents, priceListItems, priceLists, products, sellables } from "../db/schema";
+import {
+  bundleComponents,
+  optionPrices,
+  optionValues,
+  priceListItems,
+  priceLists,
+  productOptionDefaults,
+  products,
+  sellables,
+} from "../db/schema";
 
 // Query-only data access for catalog & pricing (bertoos-database rule 2). Imported only by use cases.
 type Tx = Pick<Db, "select" | "insert" | "update">;
@@ -9,7 +18,7 @@ export function findPriceList(db: Tx, key: string) {
   return db.select().from(priceLists).where(eq(priceLists.key, key)).get();
 }
 
-export function listActiveProducts(db: Tx, category: "sofa") {
+export function listActiveProducts(db: Tx, category: "sofa" | "door") {
   return db
     .select()
     .from(products)
@@ -22,7 +31,7 @@ export function findProduct(db: Tx, id: number) {
   return db.select().from(products).where(eq(products.id, id)).get();
 }
 
-export function findProductByName(db: Tx, name: string, kind: "sofa" | "corner") {
+export function findProductByName(db: Tx, name: string, kind: "sofa" | "corner" | "door") {
   return db
     .select()
     .from(products)
@@ -129,4 +138,69 @@ export function updateSellable(
   > & { updatedAt: string },
 ) {
   db.update(sellables).set(v).where(eq(sellables.id, id)).run();
+}
+
+// ---- options (doors: handles, hinges; ADR-030) -------------------------------------------------
+
+export function listOptionValues(db: Tx, category: "door") {
+  return db
+    .select()
+    .from(optionValues)
+    .where(and(eq(optionValues.category, category), eq(optionValues.status, "active")))
+    .orderBy(asc(optionValues.group), asc(optionValues.position), asc(optionValues.id))
+    .all();
+}
+
+export function findOptionValue(db: Tx, id: number) {
+  return db.select().from(optionValues).where(eq(optionValues.id, id)).get();
+}
+
+export function insertOptionValue(db: Tx, v: typeof optionValues.$inferInsert) {
+  return db.insert(optionValues).values(v).returning().get();
+}
+
+export function insertOptionPrice(db: Tx, v: typeof optionPrices.$inferInsert) {
+  return db.insert(optionPrices).values(v).returning().get();
+}
+
+/** Option price in effect at `at` = latest row with valid_from <= at. */
+export function currentOptionPrices(db: Tx, priceListId: number, ids: number[], at: string) {
+  const out = new Map<number, { id: number; amountMinor: number }>();
+  if (!ids.length) return out;
+  const rows = db
+    .select()
+    .from(optionPrices)
+    .where(
+      and(
+        eq(optionPrices.priceListId, priceListId),
+        inArray(optionPrices.optionValueId, ids),
+        lte(optionPrices.validFrom, at),
+      ),
+    )
+    .orderBy(asc(optionPrices.validFrom))
+    .all();
+  for (const r of rows) out.set(r.optionValueId, r);
+  return out;
+}
+
+export function listProductDefaults(db: Tx, productIds: number[]) {
+  if (!productIds.length) return [];
+  return db
+    .select()
+    .from(productOptionDefaults)
+    .where(inArray(productOptionDefaults.productId, productIds))
+    .all();
+}
+
+export function setProductDefault(
+  db: Tx,
+  v: { productId: number; group: "handle" | "hinge"; optionValueId: number },
+) {
+  db.insert(productOptionDefaults)
+    .values(v)
+    .onConflictDoUpdate({
+      target: [productOptionDefaults.productId, productOptionDefaults.group],
+      set: { optionValueId: v.optionValueId },
+    })
+    .run();
 }

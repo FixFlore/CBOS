@@ -28,6 +28,7 @@ import { isAppError } from "@/server/errors";
 import { getSofaProduct } from "@/server/usecases/catalog";
 import { listOffers } from "@/server/usecases/offers";
 import { getCatalogProduct } from "@/server/usecases/prototype-catalog";
+import { DoorView } from "./door-view";
 
 /** Everything the product page shows, from the database (sofas) or the prototype (others). */
 type ViewModel = {
@@ -320,6 +321,7 @@ export default async function ProductPage({
   const { locale: raw, category, product } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
   const { ctx } = await requirePrincipal(locale);
+  if (category === "door") return <DoorView ctx={ctx} locale={locale} slug={product} />;
   const dict = getDictionary(locale);
   let vm: ViewModel;
   try {

@@ -21,6 +21,7 @@ const { runMigrations } = await import("@/server/db/migrate");
 const { createFirstOwner, createUser } = await import("@/server/usecases/users");
 const { ingestFolder } = await import("@/server/usecases/media/ingest");
 const { importCatalog } = await import("@/server/usecases/catalog");
+const { importDoors } = await import("@/server/usecases/doors");
 const { makeJpeg, makePng } = await import("../tests/helpers/images");
 
 const config = loadConfig({ ...process.env, DATA_DIR: dataDir });
@@ -66,6 +67,7 @@ await makePng(path.join(libDir, "Kitchen", "Adore", "front.png"), 3);
 const r = await ingestFolder(ctx, { rootPath: libDir, mode: "reference" });
 // The real sofa data sheet (ADR-028), so e2e runs against the same catalog as the showroom.
 importCatalog(ctx, JSON.parse(fs.readFileSync("scripts/seed/sofas-2026-09-30.json", "utf8")));
+importDoors(ctx, JSON.parse(fs.readFileSync("scripts/seed/doors-2026-10-01.json", "utf8")));
 db.$client.close();
 console.log(
   `e2e ready: ${r.assetsNew} assets, ${r.nearDuplicateCandidates} near-duplicate candidates`,

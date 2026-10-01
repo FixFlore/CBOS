@@ -25,6 +25,7 @@
     "media:ingest": "tsx --conditions=react-server scripts/media-ingest.ts",
     "catalog:import": "tsx --conditions=react-server scripts/import-sofas.ts",
     "catalog:sync": "tsx --conditions=react-server scripts/sync-sofas.ts",
+    "catalog:import-doors": "tsx --conditions=react-server scripts/import-doors.ts",
     "backup": "tsx --conditions=react-server scripts/backup.ts",
     "backup:restore": "tsx --conditions=react-server scripts/restore.ts",
     "backup:test": "vitest run tests/integration/backup.test.ts"

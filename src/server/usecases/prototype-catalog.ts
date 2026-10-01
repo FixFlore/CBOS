@@ -100,8 +100,8 @@ function summary(facts: ProductFacts | undefined) {
 
 export function listCatalogCategories(ctx: Context) {
   authorize(ctx, "catalog.read");
-  // Sofas are no longer a prototype: they come from the database (usecases/catalog.ts, ADR-028).
-  return CATEGORIES.filter((c) => c.key !== "sofa")
+  // Sofas and doors come from the database (ADR-028, ADR-030), no longer from the prototype.
+  return CATEGORIES.filter((c) => c.key !== "sofa" && c.key !== "door")
     .map((c) => {
       const groups = productGroups(ctx, c.folder);
       return {

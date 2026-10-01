@@ -81,6 +81,10 @@ catalog pages from the database, photos from the showroom folders. Open for sofa
 models, Denver/Rain/Nordic corrections, corner prices, real fabric swatches (TEST placeholders),
 options (legs, firmness).
 
+**Doors ✅ (2026-10-01, ADR-030):** 58 doors from the owner's sheet with standard size and price,
+handles 001–010 and hinges H11/H12 as options, size surcharge, door pages with live price, doors in
+offers, the cart and the PDF. Open: handle prices, standard handle per door, locks and other extras.
+
 ## Phase 3 — Clients, offers & reservations
 **Step 1 ✅ (2026-09-30, ADR-029):** clients; draft offers (domestic/export) with sofa pieces and
 sets in fabric or leather, custom lines, % per line + extra € discount, groups with subtotals,

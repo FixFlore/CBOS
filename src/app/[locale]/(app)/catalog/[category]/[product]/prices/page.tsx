@@ -24,7 +24,7 @@ export default async function PricesPage({
   const locale: Locale = isLocale(raw) ? raw : "sq";
   const { ctx } = await requirePrincipal(locale);
   const dict = getDictionary(locale);
-  if (category !== "sofa") notFound();
+  if (category !== "sofa" && category !== "door") notFound();
   let data;
   try {
     data = getSofaPrices(ctx, product);
@@ -46,8 +46,11 @@ export default async function PricesPage({
       <Breadcrumb
         items={[
           { label: t(dict, "catalog.title"), href: `/${locale}/catalog` },
-          { label: t(dict, "catalog.sofa_category"), href: `/${locale}/catalog/sofa` },
-          { label: name, href: `/${locale}/catalog/sofa/${product}` },
+          {
+            label: t(dict, category === "door" ? "catalog.door_category" : "catalog.sofa_category"),
+            href: `/${locale}/catalog/${category}`,
+          },
+          { label: name, href: `/${locale}/catalog/${category}/${product}` },
           { label: t(dict, "catalog.prices_title") },
         ]}
       />
@@ -84,7 +87,9 @@ export default async function PricesPage({
                 {item.code ? `${t(dict, "catalog.code")} ${item.code}` : t(dict, "catalog.set")}
               </p>
               <p className="mt-2 text-sm">
-                {data.leatherOnly ? (
+                {data.kind === "door" ? (
+                  <strong>{fmt(item.priceMinor)}</strong>
+                ) : data.leatherOnly ? (
                   <>
                     {t(dict, "catalog.leather")}: <strong>{fmt(item.leatherMinor)}</strong> ·{" "}
                     {t(dict, "catalog.leather_only_short")}
@@ -114,6 +119,7 @@ export default async function PricesPage({
             <form action={setPriceAction} className="flex items-end gap-2">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="slug" value={product} />
+              <input type="hidden" name="category" value={category} />
               <input type="hidden" name="sellableId" value={item.id} />
               <label className="flex flex-col gap-1 text-xs text-stone">
                 {t(dict, data.leatherOnly ? "catalog.new_price_leather" : "catalog.new_price")}

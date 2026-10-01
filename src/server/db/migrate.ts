@@ -70,7 +70,15 @@ export async function runMigrations(opts: {
       backupFile = file;
       logger.info("pre-migration backup created", { file });
     }
-    migrate(db, { migrationsFolder: folder });
+    // Table rebuilds (SQLite cannot alter a CHECK) need foreign keys off; the PRAGMA is ignored
+    // inside the migrator's transaction, so it is set around it. assertInvariants then verifies
+    // every reference (foreign_key_check) before anything is used.
+    sqlite.pragma("foreign_keys = OFF");
+    try {
+      migrate(db, { migrationsFolder: folder });
+    } finally {
+      sqlite.pragma("foreign_keys = ON");
+    }
     assertInvariants(sqlite);
     const applied = appliedCount(sqlite) - before;
     if (applied > 0) {

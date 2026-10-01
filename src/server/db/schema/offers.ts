@@ -118,6 +118,9 @@ export const offerLines = sqliteTable(
     materialText: text("material_text"), // e.g. "Monaco 14"
     dimensionsText: text("dimensions_text"),
     componentsJson: text("components_json"), // sets: [{ code, name, qty }]
+    // Doors: chosen size and options with their prices, as added (ADR-030):
+    // [{ group: "size" | "handle" | "hinge", code, label, priceMinor, standard }]
+    optionsJson: text("options_json"),
     unitCode: text("unit_code").notNull(),
     qtyMilli: integer("qty_milli").notNull(),
     unitPriceMinor: integer("unit_price_minor").notNull(),

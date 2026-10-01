@@ -311,6 +311,26 @@ B5, B7, C3–C14) and the owner's OK on the Phase 3 plan.
 **Build order:** step 1 clients + draft offers with totals; step 2 approval, send, numbering,
 revisions; step 3 the PDF in the current layout and acceptance (display pieces).
 
+### ADR-030 — Doors with handle and hinge options · accepted · 2026-10-01
+**Context:** owner door sheet (`BertoOS - Dyert v4.xlsx`, 2026-10-01: 58 doors, sizes, frame
+included; PASSION and VENTURA no longer sold), the catalog's handle (001–010) and hinge (H11, H12)
+pages, and the owner's rules (A1 for doors).
+**Decision:**
+- Doors are catalog products (`category = 'door'`), one variant each with its standard size
+  (width × height) and list price. `products` was rebuilt for the new category (0008); the
+  migration runner switches foreign keys off around migrations and re-verifies them after.
+- Handles and hinges are **option values** shared by all doors (`option_values`), with dated,
+  append-only `option_prices`; each door's standard handle/hinges are in
+  `product_option_defaults`. The standard is included in the door price; another value adds its
+  **full** price. A value without a price can only be used when it is the door's standard.
+- Size: every started 10 cm above the door's standard size, in width or height, adds 10 €.
+  Smaller than standard = standard price (assumption, to confirm). The rule lives in
+  `lib/shared/door-pricing.ts` so the page and the server price identically.
+- Offer lines snapshot the chosen size and options with their prices (`offer_lines.options_json`).
+  Export = the whole line ÷ 1.18 (ADR-029).
+**Open:** handle prices, each door's standard handle, lock types (WC / without lock), filling,
+wall thickness above 30 cm, frame widening — owner to give prices.
+
 ## Dependencies (runtime, beyond baseline)
 
 | Dependency | Why | Alternative rejected |

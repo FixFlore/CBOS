@@ -57,6 +57,20 @@
       "when": 1790775692059,
       "tag": "0007_offers_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1790852696620,
+      "tag": "0008_doors",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1790852716703,
+      "tag": "0009_doors_invariants",
+      "breakpoints": true
     }
   ]
 }

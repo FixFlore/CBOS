@@ -42,10 +42,11 @@ export function CartView({ labels, catalogHref }: { labels: Labels; catalogHref:
         type="hidden"
         name="items"
         value={JSON.stringify(
-          items.map(({ sellableId, material, materialText, qty }) => ({
+          items.map(({ sellableId, material, materialText, door, qty }) => ({
             sellableId,
             material,
             materialText,
+            door: door ?? null,
             qty,
           })),
         )}
@@ -53,15 +54,19 @@ export function CartView({ labels, catalogHref }: { labels: Labels; catalogHref:
       <ul className="flex flex-col divide-y divide-line">
         {items.map((x, i) => (
           <li
-            key={`${x.sellableId}-${x.material}-${x.materialText}`}
+            key={`${x.sellableId}-${x.material}-${x.materialText}-${JSON.stringify(x.door ?? null)}`}
             className="flex items-center gap-3 py-3"
           >
             <div className="min-w-0 flex-1">
               <p className="font-medium">{x.name}</p>
               <p className="text-xs text-stone">
-                {x.material === "leather" ? labels.leather : labels.fabric}
-                {x.materialText ? ` · ${x.materialText}` : ""}
-                {x.price ? ` · ${x.price}` : ""}
+                {[
+                  x.material && (x.material === "leather" ? labels.leather : labels.fabric),
+                  x.materialText,
+                  x.price,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
             <div className="flex items-center">

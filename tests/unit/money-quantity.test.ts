@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   add,
   CurrencyMismatchError,
+  formatMoney,
   money,
   multiplyByQuantity,
   parseAmountToMinor,
@@ -72,5 +73,20 @@ describe("leather price rule (ADR-028)", () => {
     const { leatherPrice } = await import("@/server/domain/catalog/pricing");
     expect(leatherPrice(money(318000, "EUR"))).toEqual(money(636000, "EUR"));
     expect(leatherPrice(money(80950, "EUR"))).toEqual(money(161900, "EUR"));
+  });
+});
+
+describe("formatMoney (EUR without Intl, equal to Node's sq-AL / en-GB)", () => {
+  it("matches Intl for typical amounts", () => {
+    for (const minor of [0, 50, 44000, 318000, 1234550, 123456789])
+      for (const locale of ["sq", "en"] as const)
+        expect(formatMoney(money(minor, "EUR"), 2, locale)).toBe(
+          new Intl.NumberFormat(locale === "sq" ? "sq-AL" : "en-GB", {
+            style: "currency",
+            currency: "EUR",
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          }).format(minor / 100),
+        );
   });
 });

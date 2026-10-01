@@ -31,6 +31,7 @@ import {
 } from "../repositories/catalog";
 import { listFolderAssetIds, listFolderGroups } from "../repositories/media";
 import { recordAudit } from "./audit";
+import { listDoorCatalog } from "./doors";
 import {
   hiddenFor,
   listCatalogCategories,
@@ -51,7 +52,7 @@ function priceList(ctx: Context) {
 }
 
 /** URL slug: name (+ "kend" for corners) + internal id, because names are not unique (ADR-021). */
-export function productSlug(p: { id: number; name: string; kind: "sofa" | "corner" }) {
+export function productSlug(p: { id: number; name: string; kind: string }) {
   return `${slugOf(p.name)}${p.kind === "corner" ? "-kend" : ""}-${p.id}`;
 }
 
@@ -73,7 +74,7 @@ export type SofaCard = {
   id: number;
   slug: string;
   name: string;
-  kind: "sofa" | "corner";
+  kind: "sofa" | "corner" | "door";
   coverAssetId: number | null;
   photos: number;
   pieces: number;
@@ -225,7 +226,11 @@ export function getSofaProduct(ctx: Context, slug: string) {
 export function getSofaPrices(ctx: Context, slug: string) {
   authorize(ctx, "price.write");
   const product = findProduct(ctx.db, idFromSlug(slug));
-  if (!product || product.category !== "sofa" || productSlug(product) !== slug)
+  if (
+    !product ||
+    (product.category !== "sofa" && product.category !== "door") ||
+    productSlug(product) !== slug
+  )
     throw new NotFoundError();
   const list = priceList(ctx);
   return {
@@ -592,15 +597,24 @@ export function syncSofaCatalog(ctx: Context, input: SofaSync) {
   });
 }
 
-/** Category tiles: sofas from the database, the other categories from the design prototype. */
+/** Category tiles: sofas and doors from the database, the others from the design prototype. */
 export function listCategories(ctx: Context) {
-  const sofas = listSofaCatalog(ctx);
-  const sofa = CATEGORIES.find((c) => c.key === "sofa")!;
-  const sofaTile = {
-    key: sofa.key,
-    label: sofa.label,
-    products: sofas.length,
-    coverAssetId: sofas.find((s) => s.coverAssetId !== null)?.coverAssetId ?? null,
+  const tile = (key: string, items: { coverAssetId: number | null }[]) => {
+    const c = CATEGORIES.find((x) => x.key === key)!;
+    return items.length
+      ? [
+          {
+            key: c.key,
+            label: c.label,
+            products: items.length,
+            coverAssetId: items.find((s) => s.coverAssetId !== null)?.coverAssetId ?? null,
+          },
+        ]
+      : [];
   };
-  return [...(sofas.length ? [sofaTile] : []), ...listCatalogCategories(ctx)];
+  return [
+    ...tile("sofa", listSofaCatalog(ctx)),
+    ...tile("door", listDoorCatalog(ctx)),
+    ...listCatalogCategories(ctx),
+  ];
 }

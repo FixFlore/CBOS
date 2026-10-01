@@ -118,6 +118,14 @@ stop reason, status, output, requester, reviewer).
 | 10 | `media_review_events`, `media_ingest_rejections` append-only; `media_sources` never deleted and provenance columns immutable (only `status` and `last_verified_at` change on re-scans) | Provenance and review decisions are evidence; re-scans must be able to flag `missing`/`changed` files (ADR-027) |
 
 ## Implemented (Phase 2 — sofas, 2026-09-30, ADR-028)
+## Implemented (doors & options, 2026-10-01, ADR-030)
+
+Migrations `0008_doors.sql` (generated: `option_values`, `option_prices`,
+`product_option_defaults`, `products` rebuilt for category/kind `door`, `offer_lines.options_json`)
+and `0009_doors_invariants.sql` (restores `products_no_delete`; option values never deleted; option
+prices append-only, future rows deletable). Migrations run with foreign keys off and are verified
+afterwards (`PRAGMA foreign_key_check`), because SQLite rebuilds tables to change a CHECK.
+
 ## Implemented (Phase 3 step 1 — clients & draft offers, 2026-09-30, ADR-029)
 
 Migrations `0006_offers.sql` (generated) and `0007_offers_invariants.sql` (10 triggers). Tables:

@@ -45,6 +45,7 @@ import {
   updateLine as updateLineRow,
 } from "../repositories/offers";
 import { recordAudit } from "./audit";
+import { doorChoice, priceDoorLine, type LineOption } from "./doors";
 
 // Clients & draft offers — Phase 3 step 1 (ADR-029, docs/product-model.md § 4, § 6).
 // Catalog lines snapshot name, code, dimensions and price when added (ADR-013); only custom
@@ -332,8 +333,10 @@ const catalogLineInput = z.object({
   offerId,
   version,
   sellableId: z.number().int().positive(),
-  material: z.enum(["fabric", "leather"]),
+  // Sofas: fabric or leather (required). Doors: size and options instead (ADR-030).
+  material: z.enum(["fabric", "leather"]).nullable().default(null),
   materialText: text(120),
+  door: doorChoice.nullable().default(null),
   description: text(1000),
   groupLabel: text(80),
   qty,
@@ -342,7 +345,10 @@ const catalogLineInput = z.object({
 
 const cmText = (mm: number | null) => (mm === null ? "?" : String(mm / 10));
 
-/** Adds a sofa piece or set at today's list price (fabric, or leather = 2 × fabric). */
+/**
+ * Adds a catalog item at today's list price: a sofa piece or set (fabric, or leather = 2 × fabric),
+ * or a door with its size and handle/hinges (ADR-030).
+ */
 export function addCatalogLine(ctx: Context, raw: unknown) {
   const input = parse(catalogLineInput, raw);
   return editDraft(ctx, input, "line_added", (tx, rev, offer) => {
@@ -353,9 +359,18 @@ export function addCatalogLine(ctx: Context, raw: unknown) {
     const list = findPriceList(tx, LIST);
     const row = list && currentPrices(tx, list.id, [s.id], nowIso()).get(s.id);
     if (!row) throw new ValidationError("no price", { reason: "no_price" });
-    const unit = unitPrices(row.amountMinor, product.leatherOnly);
-    const local = input.material === "leather" ? unit.leatherMinor : unit.fabricMinor;
-    if (local === null) throw new ValidationError("leather only", { reason: "leather_only" });
+    let local: number;
+    let door: ReturnType<typeof priceDoorLine> | null = null;
+    if (product.category === "door") {
+      door = priceDoorLine(tx, product.id, s, row.amountMinor, input.door ?? doorChoice.parse({}));
+      local = door.unitPriceMinor;
+    } else {
+      if (!input.material) throw new ValidationError("material required");
+      const unit = unitPrices(row.amountMinor, product.leatherOnly);
+      const price = input.material === "leather" ? unit.leatherMinor : unit.fabricMinor;
+      if (price === null) throw new ValidationError("leather only", { reason: "leather_only" });
+      local = price;
+    }
     const unitPriceMinor = offer.kind === "export" ? exportPrice(local, rev.vatRateBp) : local;
     const components =
       s.kind === "bundle"
@@ -377,15 +392,17 @@ export function addCatalogLine(ctx: Context, raw: unknown) {
       priceSourceId: row.id,
       groupLabel: input.groupLabel,
       displayCode: s.sourceCode,
-      name: `${product.name} — ${s.labelSq}`,
+      name: door ? `${s.labelSq} ${product.name}` : `${product.name} — ${s.labelSq}`,
       description: input.description,
-      material: input.material,
-      materialText: input.materialText,
-      dimensionsText:
-        s.widthMm !== null
+      material: door ? null : input.material,
+      materialText: door ? null : input.materialText,
+      dimensionsText: door
+        ? door.dimensionsText
+        : s.widthMm !== null
           ? `${cmText(s.widthMm)} × ${cmText(s.depthMm)} × ${cmText(s.heightMm)} cm`
           : s.dimensionsText,
       componentsJson: components && JSON.stringify(components),
+      optionsJson: door && JSON.stringify(door.options),
       unitCode: s.unitCode,
       qtyMilli,
       unitPriceMinor,
@@ -498,6 +515,7 @@ export function getOffer(ctx: Context, id: number) {
     components: l.componentsJson
       ? (JSON.parse(l.componentsJson) as { code: string | null; name: string; qty: number }[])
       : [],
+    options: l.optionsJson ? (JSON.parse(l.optionsJson) as LineOption[]) : [],
   }));
   const isExport = offer.kind === "export";
   const totals = offerTotals(lines, { ...rev, export: isExport });
@@ -529,8 +547,9 @@ const cartInput = z.object({
     .array(
       z.object({
         sellableId: z.number().int().positive(),
-        material: z.enum(["fabric", "leather"]),
+        material: z.enum(["fabric", "leather"]).nullable().default(null),
         materialText: z.string().max(120).default(""),
+        door: doorChoice.nullable().default(null),
         qty,
       }),
     )

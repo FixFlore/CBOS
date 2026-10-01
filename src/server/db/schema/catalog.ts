@@ -14,8 +14,9 @@ import { users } from "./auth";
 // Variants are folded into `sellables` (kind = 'variant', with dimensions) until a category needs
 // more variant-only columns; sets are sellables of kind 'bundle' with `bundle_components`.
 
-export const PRODUCT_CATEGORIES = ["sofa"] as const;
-export const PRODUCT_KINDS = ["sofa", "corner"] as const;
+export const PRODUCT_CATEGORIES = ["sofa", "door"] as const;
+export const PRODUCT_KINDS = ["sofa", "corner", "door"] as const;
+export const OPTION_GROUPS = ["handle", "hinge"] as const;
 export const CATALOG_STATUSES = ["active", "discontinued", "archived"] as const;
 export const SELLABLE_KINDS = ["variant", "bundle"] as const;
 export const UNIT_CODES = ["piece", "set"] as const;
@@ -42,8 +43,8 @@ export const products = sqliteTable(
     updatedAt: text("updated_at").notNull(),
   },
   (t) => [
-    check("products_category_check", sql`${t.category} IN ('sofa')`),
-    check("products_kind_check", sql`${t.kind} IN ('sofa','corner')`),
+    check("products_category_check", sql`${t.category} IN ('sofa','door')`),
+    check("products_kind_check", sql`${t.kind} IN ('sofa','corner','door')`),
     check("products_status_check", sql`${t.status} IN ('active','discontinued','archived')`),
     index("products_category_idx").on(t.category, t.status),
   ],
@@ -141,4 +142,69 @@ export const priceListItems = sqliteTable(
     check("price_list_items_amount_check", sql`${t.amountMinor} >= 0`),
     uniqueIndex("price_list_items_unique").on(t.priceListId, t.sellableId, t.validFrom),
   ],
+);
+
+// ---- options (doors: handles and hinges; ADR-030) ----------------------------------------------
+// Every door has a standard handle and standard hinges included in its price; another value adds
+// its own full price (owner, 2026-10-01). Values are shared by every door of the category.
+
+export const optionValues = sqliteTable(
+  "option_values",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    category: text("category", { enum: PRODUCT_CATEGORIES }).notNull(),
+    group: text("option_group", { enum: OPTION_GROUPS }).notNull(),
+    // Exactly as printed in the catalog ("001", "H12"); not unique (ADR-021).
+    code: text("code"),
+    labelSq: text("label_sq").notNull(),
+    labelEn: text("label_en").notNull(),
+    photoFolder: text("photo_folder"),
+    position: integer("position").notNull(),
+    status: text("status", { enum: CATALOG_STATUSES }).notNull().default("active"),
+    sourceRef: text("source_ref").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    check("option_values_group_check", sql`${t.group} IN ('handle','hinge')`),
+    check("option_values_status_check", sql`${t.status} IN ('active','discontinued','archived')`),
+    index("option_values_idx").on(t.category, t.group, t.position),
+  ],
+);
+
+/** Dated option prices per list — append-only like price_list_items (database.md invariant 3). */
+export const optionPrices = sqliteTable(
+  "option_prices",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    priceListId: integer("price_list_id")
+      .notNull()
+      .references(() => priceLists.id, { onDelete: "restrict" }),
+    optionValueId: integer("option_value_id")
+      .notNull()
+      .references(() => optionValues.id, { onDelete: "restrict" }),
+    amountMinor: integer("amount_minor").notNull(),
+    validFrom: text("valid_from").notNull(),
+    sourceRef: text("source_ref").notNull(),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    check("option_prices_amount_check", sql`${t.amountMinor} >= 0`),
+    uniqueIndex("option_prices_unique").on(t.priceListId, t.optionValueId, t.validFrom),
+  ],
+);
+
+/** The standard value of each option group per product (included in the product's price). */
+export const productOptionDefaults = sqliteTable(
+  "product_option_defaults",
+  {
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "restrict" }),
+    group: text("option_group", { enum: OPTION_GROUPS }).notNull(),
+    optionValueId: integer("option_value_id")
+      .notNull()
+      .references(() => optionValues.id, { onDelete: "restrict" }),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.group] })],
 );

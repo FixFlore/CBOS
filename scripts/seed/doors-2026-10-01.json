@@ -1,0 +1,1539 @@
+{
+  "sourceRef": "BertoOS - Dyert v4.xlsx (owner, 2026-10-01)",
+  "options": [
+    {
+      "group": "handle",
+      "code": "001",
+      "labelSq": "Rozetë e rrumbullakët, krah i hapur (unazë) — e zezë",
+      "labelEn": "Round rose, open loop lever — black",
+      "photoFolder": "Dyer/Doreza/001",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "002",
+      "labelSq": "Rozetë katrore, krah me brazda — e zezë",
+      "labelEn": "Square rose, fluted lever — black",
+      "photoFolder": "Dyer/Doreza/002",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "003",
+      "labelSq": "Rozetë katrore, krah i drejtë — e zezë",
+      "labelEn": "Square rose, straight lever — black",
+      "photoFolder": "Dyer/Doreza/003",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "004",
+      "labelSq": "Rozetë katrore, krah modern i lakuar — e zezë",
+      "labelEn": "Square rose, modern curved lever — black",
+      "photoFolder": "Dyer/Doreza/004",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "005",
+      "labelSq": "Dorezë minimaliste katrore — e zezë",
+      "labelEn": "Minimal square handle — black",
+      "photoFolder": "Dyer/Doreza/005",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "006",
+      "labelSq": "Dorezë minimaliste katrore — gri",
+      "labelEn": "Minimal square handle — grey",
+      "photoFolder": "Dyer/Doreza/006",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "007",
+      "labelSq": "Rozetë e rrumbullakët, krah i drejtë — e zezë",
+      "labelEn": "Round rose, straight lever — black",
+      "photoFolder": "Dyer/Doreza/007",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "008",
+      "labelSq": "Dorezë për derë xhami (me bravë) — e zezë",
+      "labelEn": "Glass-door handle with lock — black",
+      "photoFolder": "Dyer/Doreza/008",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "009",
+      "labelSq": "Rozetë katrore, krah i drejtë — bronz",
+      "labelEn": "Square rose, straight lever — bronze",
+      "photoFolder": "Dyer/Doreza/009",
+      "priceEur": null
+    },
+    {
+      "group": "handle",
+      "code": "010",
+      "labelSq": "Rozetë e rrumbullakët, krah i lakuar — bronz",
+      "labelEn": "Round rose, curved lever — bronze",
+      "photoFolder": "Dyer/Doreza/010",
+      "priceEur": null
+    },
+    {
+      "group": "hinge",
+      "code": "H11",
+      "labelSq": "H11 Outside — mentesha të dukshme",
+      "labelEn": "H11 Outside — visible hinges",
+      "photoFolder": "Dyer/Menteshat/H11 Outside",
+      "priceEur": null
+    },
+    {
+      "group": "hinge",
+      "code": "H12",
+      "labelSq": "H12 3D — mentesha të fshehura, të rregullueshme",
+      "labelEn": "H12 3D — hidden, adjustable hinges",
+      "photoFolder": "Dyer/Menteshat/H12 3D",
+      "priceEur": 20.0
+    }
+  ],
+  "doors": [
+    {
+      "name": "RIGA",
+      "code": "1010",
+      "priceEur": 440.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/RIGA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "INFINITE",
+      "code": "1100",
+      "priceEur": 430.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/INFINITE",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "LYSANDRE",
+      "code": "1115",
+      "priceEur": 490.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/LYSANDRE",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "ENIGMA",
+      "code": "Modeli A",
+      "priceEur": 660.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/ENIGMA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "ASPEN",
+      "code": "021",
+      "priceEur": 590.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/ASPEN",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "CLASSIC",
+      "code": "023",
+      "priceEur": 390.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/CLASSIC",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "LINEA",
+      "code": "070",
+      "priceEur": 320.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/LINEA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "OZZO",
+      "code": "089",
+      "priceEur": 290.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/OZZO",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "BELLA",
+      "code": "049",
+      "priceEur": 390.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/BELLA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "STYLE",
+      "code": "024",
+      "priceEur": 290.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/STYLE",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "NARA",
+      "code": "004",
+      "priceEur": 290.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/NARA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "CRAFT",
+      "code": "016",
+      "priceEur": 540.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/CRAFT",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "ONDA",
+      "code": "006",
+      "priceEur": 290.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/ONDA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "SLIDE",
+      "code": "shiber",
+      "priceEur": 370.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/SLIDE",
+      "details": [
+        {
+          "sq": "Rrëshqitëse",
+          "en": "Sliding"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "DOVE",
+      "code": "038",
+      "priceEur": 390.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/DOVE",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "HAZELNUT",
+      "code": "1000",
+      "priceEur": 590.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/HAZELNUT",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "RAIN",
+      "code": "046",
+      "priceEur": 440.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/RAIN",
+      "details": [
+        {
+          "sq": "1 krah + dritare sipër",
+          "en": "Single leaf with transom window"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "DREAM",
+      "code": "029",
+      "priceEur": 390.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/DREAM",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "SILVER",
+      "code": "010",
+      "priceEur": 390.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/SILVER",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "BETA",
+      "code": "060",
+      "priceEur": 460.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/BETA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "MERANO",
+      "code": "043",
+      "priceEur": 430.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/MERANO",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "VALENCIA",
+      "code": "040",
+      "priceEur": 390.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/VALENCIA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "MOSAIC",
+      "code": "041",
+      "priceEur": 570.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/MOSAIC",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "MAISON",
+      "code": "048",
+      "priceEur": 640.0,
+      "widthCm": 200.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/MAISON",
+      "details": [
+        {
+          "sq": "2 krahë",
+          "en": "Double leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "SIMPLE",
+      "code": "0049",
+      "priceEur": 760.0,
+      "widthCm": 200.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/SIMPLE",
+      "details": [
+        {
+          "sq": "2 krahë",
+          "en": "Double leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "ICON",
+      "code": "066",
+      "priceEur": 490.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/ICON",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "VISION",
+      "code": "050",
+      "priceEur": 560.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/VISION",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Derë xhami",
+          "en": "Glass door"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "LIVIA",
+      "code": "051",
+      "priceEur": 560.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/LIVIA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Derë xhami",
+          "en": "Glass door"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "CASA",
+      "code": "050",
+      "priceEur": 470.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/CASA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "ABSTRACT",
+      "code": "052",
+      "priceEur": 560.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/ABSTRACT",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Derë xhami",
+          "en": "Glass door"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "CASTELLO",
+      "code": "051",
+      "priceEur": 620.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/CASTELLO",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "TERRAZZO",
+      "code": "1050",
+      "priceEur": 580.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/TERRAZZO",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "CONCEPT",
+      "code": "1060",
+      "priceEur": 430.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/CONCEPT",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "QUATRO",
+      "code": "046",
+      "priceEur": 440.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/QUATRO",
+      "details": [
+        {
+          "sq": "1 krah + dritare sipër",
+          "en": "Single leaf with transom window"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "MARINERO",
+      "code": "0043",
+      "priceEur": 645.0,
+      "widthCm": 140.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/MARINERO",
+      "details": [
+        {
+          "sq": "1.5 krah",
+          "en": "One-and-a-half leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "MONDRIAN",
+      "code": "0049",
+      "priceEur": 580.0,
+      "widthCm": 140.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/MONDRIAN",
+      "details": [
+        {
+          "sq": "1.5 krah",
+          "en": "One-and-a-half leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "PLATINUM",
+      "code": "1070",
+      "priceEur": 350.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/PLATINUM",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "FUTURA",
+      "code": "1080",
+      "priceEur": 490.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/FUTURA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "DIAMOND",
+      "code": "1090",
+      "priceEur": 350.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/DIAMOND",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "EXCLUSIVE",
+      "code": "1100",
+      "priceEur": 540.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/EXCLUSIVE",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "PREMIUM",
+      "code": "1110",
+      "priceEur": 630.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/PREMIUM",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "CLASSIC 2",
+      "code": "023",
+      "priceEur": 490.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/CLASSIC 2",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "DREAM 2",
+      "code": "029",
+      "priceEur": 394.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/DREAM 2",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "LUMINA",
+      "code": "2000",
+      "priceEur": 680.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/LUMINA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "SONATA",
+      "code": "2001",
+      "priceEur": 560.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/SONATA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Derë xhami",
+          "en": "Glass door"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "ZENITH",
+      "code": "2010",
+      "priceEur": 380.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/ZENITH",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "AVANTI",
+      "code": "2200",
+      "priceEur": 630.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/AVANTI",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "INFINITE L",
+      "code": "1200",
+      "priceEur": 480.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/INFINITE L",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "NOVARA",
+      "code": "2111",
+      "priceEur": 740.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/NOVARA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "ELITANO",
+      "code": "2020",
+      "priceEur": 885.0,
+      "widthCm": 200.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/ELITANO",
+      "details": [
+        {
+          "sq": "2 krahë",
+          "en": "Double leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "SAVONA",
+      "code": "2002",
+      "priceEur": 835.0,
+      "widthCm": 200.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/SAVONA",
+      "details": [
+        {
+          "sq": "2 krahë",
+          "en": "Double leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "CASA L",
+      "code": "050",
+      "priceEur": 520.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/CASA L",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Rimeso druri (furnir)",
+          "en": "Wood veneer"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "CORTINA",
+      "code": "2011",
+      "priceEur": 640.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/CORTINA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "MOREA",
+      "code": "2211",
+      "priceEur": 330.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/MOREA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "VOLTERO",
+      "code": "dere e blinduar",
+      "priceEur": 690.0,
+      "widthCm": 90.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/VOLTERO",
+      "details": [
+        {
+          "sq": "E blinduar (hyrëse)",
+          "en": "Armoured entrance door"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "RENOVA",
+      "code": "2250",
+      "priceEur": 580.0,
+      "widthCm": 90.0,
+      "heightCm": 250.0,
+      "photoFolder": "Dyer/RENOVA",
+      "details": [
+        {
+          "sq": "1 krah",
+          "en": "Single leaf"
+        },
+        {
+          "sq": "Pa xham",
+          "en": "Without glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "OCTANE",
+      "code": "2525",
+      "priceEur": 820.0,
+      "widthCm": 140.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/OCTANE",
+      "details": [
+        {
+          "sq": "1.5 krah",
+          "en": "One-and-a-half leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    },
+    {
+      "name": "SERAPHINE",
+      "code": null,
+      "priceEur": null,
+      "widthCm": 200.0,
+      "heightCm": 200.0,
+      "photoFolder": "Dyer/SERAPHINE",
+      "details": [
+        {
+          "sq": "2 krahë",
+          "en": "Double leaf"
+        },
+        {
+          "sq": "Me xham",
+          "en": "With glass"
+        },
+        {
+          "sq": "Kasa e përfshirë në çmim",
+          "en": "Frame included in the price"
+        }
+      ],
+      "standardHandle": null,
+      "standardHinge": "H11"
+    }
+  ]
+}

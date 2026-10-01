@@ -284,7 +284,10 @@
     "new_offer": "Create a new offer",
     "cart_option": "Cart — new offer",
     "added_to_cart": "{name} was added to the cart.",
-    "go_to_cart": "View cart / make the offer"
+    "go_to_cart": "View cart / make the offer",
+    "door_banner": "Doors come from the owner's data (Excel, 01.10.2026) and the catalog. Prices include VAT; the standard handle and hinges are included.",
+    "door_category": "Doors",
+    "door_title": "{name} door"
   },
   "clients": {
     "title": "Clients",
@@ -386,7 +389,11 @@
     "read_only": "Only the offer's salesperson or the owner can change it.",
     "terms": "70 % is paid when the offer is contracted, 30 % when the product is ready for delivery — or 100 % up front. The offer is valid for {days} days.",
     "saved": "Saved.",
-    "open_pdf": "View / print PDF"
+    "open_pdf": "View / print PDF",
+    "option_size": "Size",
+    "option_handle": "Handle",
+    "option_hinge": "Hinges",
+    "option_standard": "standard"
   },
   "offer_errors": {
     "invalid": "Check the fields — something is not valid.",
@@ -396,7 +403,8 @@
     "extra_too_big": "The extra discount cannot exceed the total.",
     "no_price": "This product has no price yet.",
     "leather_only": "This model is made only in leather.",
-    "internal": "Something went wrong. Try again."
+    "internal": "Something went wrong. Try again.",
+    "option_no_price": "This handle / hinge has no price yet."
   },
   "offer_doc": {
     "domestic": "Domestic offer",
@@ -462,7 +470,10 @@
     "vat_rate": "VAT: {rate} %",
     "total_net": "Total without VAT",
     "vat": "VAT",
-    "to_pay": "Amount to pay"
+    "to_pay": "Amount to pay",
+    "option_size": "Size",
+    "option_handle": "Handle",
+    "option_hinge": "Hinges"
   },
   "cart": {
     "title": "Cart",
@@ -474,5 +485,19 @@
     "new_client_below": "— New client (fill in below) —",
     "new_client": "New client details",
     "make_offer": "Make the offer"
+  },
+  "doors": {
+    "step_size": "1. Size",
+    "width": "Width",
+    "height": "Height",
+    "size_rule": "Standard {size}. Every started 10 cm more (width or height): +10 €.",
+    "step_handle": "2. Handle",
+    "step_hinge": "3. Hinges",
+    "standard": "standard",
+    "no_standard": "This door's standard has not been set yet; items without a price cannot be chosen.",
+    "awaiting": "price awaiting",
+    "door_price": "Door",
+    "size_extra": "Size",
+    "total": "Total"
   }
 }

@@ -62,8 +62,23 @@ export function percentOf(price: Money, bp: number): Money {
   );
 }
 
+const NBSP = " ";
+
+/**
+ * "3180,00 €" (sq) / "€3,180.00" (en). EUR is formatted here, without Intl, because browsers
+ * without Albanian locale data would print the English form; the output equals Node's sq-AL /
+ * en-GB formatting (sq groups thousands only from 5 integer digits, with no-break spaces).
+ */
 export function formatMoney(m: Money, minorDigits: number, locale: "sq" | "en"): string {
   const factor = 10 ** minorDigits;
+  if (m.currency === "EUR" && m.amountMinor >= 0) {
+    const whole = String(Math.floor(m.amountMinor / factor));
+    const frac = String(m.amountMinor % factor).padStart(minorDigits, "0");
+    const group = (sep: string) => whole.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    return locale === "sq"
+      ? `${whole.length >= 5 ? group(NBSP) : whole}${minorDigits ? `,${frac}` : ""}${NBSP}€`
+      : `€${group(",")}${minorDigits ? `.${frac}` : ""}`;
+  }
   return new Intl.NumberFormat(locale === "sq" ? "sq-AL" : "en-GB", {
     style: "currency",
     currency: m.currency,

@@ -5,10 +5,18 @@
 // the server prices every line again when the offer is made.
 // ponytail: per-device cart; move to a table if sales need the same cart on several devices.
 
+export type CartDoor = {
+  widthCm: number | null;
+  heightCm: number | null;
+  handleId: number | null;
+  hingeId: number | null;
+};
+
 export type CartItem = {
   sellableId: number;
-  material: "fabric" | "leather";
+  material: "fabric" | "leather" | null; // sofas
   materialText: string;
+  door?: CartDoor | null; // doors: size, handle, hinges
   qty: number;
   name: string; // "Astana — Divan 4-vendësh", display only
   price: string | null; // formatted unit price, display only
@@ -35,14 +43,15 @@ export function writeCart(items: CartItem[]) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** Same product + material → quantities add up. */
+/** Same product + material/door choices → quantities add up. */
 export function addToCart(item: CartItem) {
   const items = readCart();
   const same = items.find(
     (i) =>
       i.sellableId === item.sellableId &&
       i.material === item.material &&
-      i.materialText === item.materialText,
+      i.materialText === item.materialText &&
+      JSON.stringify(i.door ?? null) === JSON.stringify(item.door ?? null),
   );
   if (same) same.qty += item.qty;
   else items.push(item);

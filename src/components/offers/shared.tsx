@@ -11,6 +11,7 @@ const ERRORS = [
   "extra_too_big",
   "no_price",
   "leather_only",
+  "option_no_price",
   "internal",
 ] as const;
 

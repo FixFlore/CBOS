@@ -225,6 +225,18 @@ export default async function OfferPage({
                           {l.materialText ? ` ${l.materialText}` : ""}
                         </li>
                       )}
+                      {l.options
+                        .filter((x) => x.group !== "size" || x.priceMinor > 0)
+                        .map((x) => (
+                          <li key={x.group}>
+                            *{t(dict, `offers.option_${x.group}`)}: {x.label}
+                            {x.priceMinor > 0
+                              ? ` (+${fmt(x.priceMinor)})`
+                              : x.standard
+                                ? ` (${t(dict, "offers.option_standard")})`
+                                : ""}
+                          </li>
+                        ))}
                       {l.description?.split("\n").map((d, k) => (
                         <li key={`d${k}`}>*{d}</li>
                       ))}

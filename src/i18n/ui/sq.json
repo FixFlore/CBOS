@@ -284,7 +284,10 @@
     "new_offer": "Krijo ofertë të re",
     "cart_option": "Shporta — ofertë e re",
     "added_to_cart": "{name} u shtua në shportë.",
-    "go_to_cart": "Shiko shportën / bëj ofertën"
+    "go_to_cart": "Shiko shportën / bëj ofertën",
+    "door_banner": "Dyert vijnë nga të dhënat e pronarit (Excel, 01.10.2026) dhe katalogu. Çmimet janë me TVSH; doreza dhe menteshat standarde janë të përfshira.",
+    "door_category": "Dyer",
+    "door_title": "Dera {name}"
   },
   "clients": {
     "title": "Klientët",
@@ -386,7 +389,11 @@
     "read_only": "Vetëm shitësi i ofertës ose pronari mund ta ndryshojë.",
     "terms": "70 % e pagesës bëhet me kontraktimin e ofertës, 30 % kur produkti është gati për liferim — ose 100 % paraprakisht. Oferta vlen {days} ditë.",
     "saved": "U ruajt.",
-    "open_pdf": "Shiko / printo PDF"
+    "open_pdf": "Shiko / printo PDF",
+    "option_size": "Madhësia",
+    "option_handle": "Doreza",
+    "option_hinge": "Menteshat",
+    "option_standard": "standarde"
   },
   "offer_errors": {
     "invalid": "Kontrolloni fushat — diçka nuk është e vlefshme.",
@@ -396,7 +403,8 @@
     "extra_too_big": "Extra zbritja nuk mund të jetë më e madhe se totali.",
     "no_price": "Ky produkt nuk ka ende çmim.",
     "leather_only": "Ky model realizohet vetëm me lëkurë.",
-    "internal": "Ndodhi një gabim. Provoni sërish."
+    "internal": "Ndodhi një gabim. Provoni sërish.",
+    "option_no_price": "Kjo dorezë / mentesha nuk ka ende çmim."
   },
   "offer_doc": {
     "domestic": "Ofertë vendore",
@@ -462,7 +470,10 @@
     "vat_rate": "TVSH: {rate} %",
     "total_net": "Vlera totale pa TVSH",
     "vat": "TVSH",
-    "to_pay": "Vlera për pagesë"
+    "to_pay": "Vlera për pagesë",
+    "option_size": "Madhësia",
+    "option_handle": "Doreza",
+    "option_hinge": "Menteshat"
   },
   "cart": {
     "title": "Shporta",
@@ -474,5 +485,19 @@
     "new_client_below": "— Klient i ri (plotësoni më poshtë) —",
     "new_client": "Të dhënat e klientit të ri",
     "make_offer": "Bëj ofertën"
+  },
+  "doors": {
+    "step_size": "1. Madhësia",
+    "width": "Gjerësia",
+    "height": "Lartësia",
+    "size_rule": "Standard {size}. Çdo 10 cm më shumë (gjerësi ose lartësi): +10 €.",
+    "step_handle": "2. Doreza",
+    "step_hinge": "3. Menteshat",
+    "standard": "standarde",
+    "no_standard": "Doreza standarde e kësaj dere nuk është caktuar ende; dorezat pa çmim nuk mund të zgjidhen.",
+    "awaiting": "çmimi në pritje",
+    "door_price": "Dera",
+    "size_extra": "Madhësia",
+    "total": "Gjithsej"
   }
 }
