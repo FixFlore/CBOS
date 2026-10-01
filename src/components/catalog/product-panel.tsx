@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
 import { useSelection } from "./selection-context";
 import { Swatch } from "./swatch";
+import { addToCart } from "@/components/offers/cart";
 import { addFromCatalogAction } from "@/server/actions/offers";
 import type { PanelOfferTarget, PanelSetPrice, PanelUpholstery, PanelVariant } from "./types";
 
@@ -36,6 +37,9 @@ type Labels = {
   chooseOffer: string;
   noDrafts: string;
   newOffer: string;
+  cartOption: string;
+  addedToCart: string; // "{name} u shtua në shportë."
+  goToCart: string;
 };
 
 /** One numbered, collapsible step (CB2: "1. Size  104" Sofa   2 options  —"). */
@@ -95,9 +99,17 @@ export function ProductPanel({
   const [kind, setKind] = useState<"fabric" | "leather">(upholstery[0]?.kind ?? "fabric");
   const [showAll, setShowAll] = useState(false);
   const [qty, setQty] = useState(1);
+  const [target, setTarget] = useState("cart");
+  const [added, setAdded] = useState<string | null>(null);
   const chosen = upholstery[u];
   // Prices follow the chosen material: leather = 2 × fabric (computed on the server).
   const leather = chosen?.kind === "leather";
+  const material = chosen?.kind ?? "fabric";
+  const materialText = chosen ? `${chosen.collection} — ${chosen.name}` : "";
+  const toCart = (sellableId: number, name: string, price: string | null) => {
+    addToCart({ sellableId, material, materialText, qty, name, price });
+    setAdded(labels.addedToCart.replace("{name}", name));
+  };
   const pick = (x: { price: string | null; priceLeather: string | null }) =>
     leather && x.priceLeather !== null ? x.priceLeather : x.price;
   const cur = variants[i];
@@ -366,57 +378,76 @@ export function ProductPanel({
           </p>
         </div>
         {offerTarget && cur?.sellableId ? (
-          offerTarget.drafts.length ? (
-            // Adds the chosen size (or the whole set) with the chosen material to a draft offer.
-            <form action={addFromCatalogAction} className="mt-3 flex flex-col gap-2">
-              <input type="hidden" name="locale" value={offerTarget.locale} />
-              <input type="hidden" name="sellableId" value={cur.sellableId} />
-              <input type="hidden" name="material" value={chosen?.kind ?? "fabric"} />
-              <input
-                type="hidden"
-                name="materialText"
-                value={chosen ? `${chosen.collection} — ${chosen.name}` : ""}
-              />
-              <input type="hidden" name="qty" value={qty} />
-              <label className="flex items-center gap-2 text-xs text-stone">
-                {labels.chooseOffer}
-                <select
-                  name="offerId"
-                  required
-                  className="min-h-11 min-w-0 flex-1 border border-line bg-paper px-2 text-sm text-ink"
-                >
-                  {offerTarget.drafts.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="submit"
-                className="min-h-12 w-full bg-ink text-sm tracking-widest text-ivory hover:bg-bronze-dark"
+          // Into the cart (a new offer, made later) or straight into one of the user's drafts.
+          <form action={addFromCatalogAction} className="mt-3 flex flex-col gap-2">
+            <input type="hidden" name="locale" value={offerTarget.locale} />
+            <input type="hidden" name="sellableId" value={cur.sellableId} />
+            <input type="hidden" name="material" value={material} />
+            <input type="hidden" name="materialText" value={materialText} />
+            <input type="hidden" name="qty" value={qty} />
+            <label className="flex items-center gap-2 text-xs text-stone">
+              {labels.chooseOffer}
+              <select
+                name="offerId"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+                className="min-h-11 min-w-0 flex-1 border border-line bg-paper px-2 text-sm text-ink"
               >
-                {labels.addToOffer}
+                <option value="cart">{labels.cartOption}</option>
+                {offerTarget.drafts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type={target === "cart" ? "button" : "submit"}
+              disabled={!v?.price && !v?.priceLeather}
+              onClick={
+                target === "cart"
+                  ? () =>
+                      toCart(
+                        cur.sellableId!,
+                        `${offerTarget.productName} — ${cur.label}`,
+                        v?.price ?? null,
+                      )
+                  : undefined
+              }
+              className="min-h-12 w-full bg-ink text-sm tracking-widest text-ivory hover:bg-bronze-dark disabled:opacity-50"
+            >
+              {labels.addToOffer}
+            </button>
+            {setPrice?.sellableId && (
+              <button
+                type={target === "cart" ? "button" : "submit"}
+                disabled={!set?.price}
+                name="setId"
+                value={setPrice.sellableId}
+                onClick={
+                  target === "cart"
+                    ? () =>
+                        toCart(
+                          setPrice.sellableId!,
+                          `${offerTarget.productName} — ${setPrice.label}`,
+                          set?.price ?? null,
+                        )
+                    : undefined
+                }
+                className="min-h-11 w-full border border-ink text-sm tracking-wide hover:border-bronze hover:text-bronze-dark disabled:opacity-50"
+              >
+                {labels.addSet} ({setPrice.label})
               </button>
-              {setPrice?.sellableId && (
-                <button
-                  type="submit"
-                  name="setId"
-                  value={setPrice.sellableId}
-                  className="min-h-11 w-full border border-ink text-sm tracking-wide hover:border-bronze hover:text-bronze-dark"
-                >
-                  {labels.addSet} ({setPrice.label})
-                </button>
-              )}
-            </form>
-          ) : (
-            <p className="mt-3 text-center text-sm text-stone">
-              {labels.noDrafts}{" "}
-              <a href={offerTarget.newOfferHref} className="text-ink underline">
-                {labels.newOffer}
-              </a>
-            </p>
-          )
+            )}
+            {added && (
+              <p role="status" className="text-center text-sm text-moss">
+                {added}{" "}
+                <a href={offerTarget.cartHref} className="text-ink underline">
+                  {labels.goToCart}
+                </a>
+              </p>
+            )}
+          </form>
         ) : (
           <>
             <button

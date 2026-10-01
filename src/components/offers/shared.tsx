@@ -49,7 +49,15 @@ type ClientValues = {
 };
 
 /** The client fields, as on the real offer (Klienti, Nr. tel., Adresa, Objekti, Kati, Nr. TVSH, E-mail). */
-export function ClientFields({ dict, c }: { dict: Dictionary; c?: ClientValues }) {
+export function ClientFields({
+  dict,
+  c,
+  requireName = true,
+}: {
+  dict: Dictionary;
+  c?: ClientValues;
+  requireName?: boolean;
+}) {
   const input = (name: keyof ClientValues, label: MessageKey, hint?: MessageKey, type = "text") => (
     <Field label={t(dict, label)}>
       <input
@@ -57,7 +65,7 @@ export function ClientFields({ dict, c }: { dict: Dictionary; c?: ClientValues }
         type={type}
         defaultValue={c?.[name] ?? ""}
         placeholder={hint ? t(dict, hint) : undefined}
-        required={name === "name"}
+        required={requireName && name === "name"}
         autoComplete="off"
         className={inputClass}
       />

@@ -12,6 +12,7 @@ import {
   addCustomLine,
   createClient,
   createOffer,
+  createOfferFromCart,
   discardDraft,
   getOffer,
   removeLine,
@@ -189,5 +190,28 @@ export async function addFromCatalogAction(f: FormData) {
       materialText: str(f, "materialText"),
       qty: num(f, "qty"),
     }),
+  );
+}
+
+/** "Bëj ofertën" from the cart: new offer (new or existing client) with every cart item. */
+export async function createOfferFromCartAction(f: FormData) {
+  await run(
+    f,
+    (l, r) =>
+      r ? `/${l}/offers/${(r as { offerId: number }).offerId}?cart=done` : `/${l}/offers/cart`,
+    (ctx) => {
+      let items: unknown = [];
+      try {
+        items = JSON.parse(str(f, "items"));
+      } catch {
+        // invalid JSON → empty list → validation error
+      }
+      return createOfferFromCart(ctx, {
+        kind: str(f, "kind"),
+        clientId: str(f, "clientId") ? num(f, "clientId") : null,
+        client: clientFields(f),
+        items,
+      });
+    },
   );
 }

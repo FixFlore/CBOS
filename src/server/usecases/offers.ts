@@ -518,3 +518,42 @@ export function getOffer(ctx: Context, id: number) {
     canEdit: rev.status === "draft" && (p.role === "owner" || offer.salespersonId === p.userId),
   };
 }
+
+// ---- cart → offer ----------------------------------------------------------------------------
+
+const cartInput = z.object({
+  kind: z.enum(["domestic", "export"]),
+  clientId: z.number().int().positive().nullable(),
+  client: z.unknown(), // new client fields, used when clientId is null
+  items: z
+    .array(
+      z.object({
+        sellableId: z.number().int().positive(),
+        material: z.enum(["fabric", "leather"]),
+        materialText: z.string().max(120).default(""),
+        qty,
+      }),
+    )
+    .min(1)
+    .max(100),
+});
+
+/**
+ * "Bëj ofertën": a new offer (with a new or existing client) holding every cart item, each priced
+ * by the server now. Built from the same use cases as the editor, so the same rules apply.
+ */
+export function createOfferFromCart(ctx: Context, raw: unknown) {
+  const input = parse(cartInput, raw);
+  // All or nothing: the inner use-case transactions become savepoints (better-sqlite3).
+  return ctx.db.transaction(() => {
+    const clientId = input.clientId ?? createClient(ctx, input.client).id;
+    const { offerId } = createOffer(ctx, { clientId, kind: input.kind });
+    for (const item of input.items)
+      addCatalogLine(ctx, {
+        ...item,
+        offerId,
+        version: latestRevision(ctx.db, offerId)!.version,
+      });
+    return { offerId };
+  });
+}

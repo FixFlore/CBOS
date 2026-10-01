@@ -344,6 +344,8 @@ export default async function ProductPage({
       ? {
           locale,
           newOfferHref: `/${locale}/offers/new`,
+          cartHref: `/${locale}/offers/cart`,
+          productName: vm.name,
           drafts: listOffers(ctx)
             .filter((o) => o.status === "draft" && (o.mine || role === "owner"))
             .map((o) => ({
@@ -436,6 +438,9 @@ export default async function ProductPage({
                 chooseOffer: t(dict, "catalog.choose_offer"),
                 noDrafts: t(dict, "catalog.no_draft_offers"),
                 newOffer: t(dict, "catalog.new_offer"),
+                cartOption: t(dict, "catalog.cart_option"),
+                addedToCart: t(dict, "catalog.added_to_cart"),
+                goToCart: t(dict, "catalog.go_to_cart"),
               }}
             />
           </aside>

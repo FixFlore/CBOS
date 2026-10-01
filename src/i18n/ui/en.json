@@ -15,7 +15,8 @@
     "account": "My account",
     "catalog": "Catalog",
     "offers": "Offers",
-    "clients": "Clients"
+    "clients": "Clients",
+    "cart": "Cart"
   },
   "roles": {
     "owner": "Owner",
@@ -280,7 +281,10 @@
     "add_set_to_offer": "Add the whole set",
     "choose_offer": "Offer",
     "no_draft_offers": "You have no draft offer.",
-    "new_offer": "Create a new offer"
+    "new_offer": "Create a new offer",
+    "cart_option": "Cart — new offer",
+    "added_to_cart": "{name} was added to the cart.",
+    "go_to_cart": "View cart / make the offer"
   },
   "clients": {
     "title": "Clients",
@@ -459,5 +463,16 @@
     "total_net": "Total without VAT",
     "vat": "VAT",
     "to_pay": "Amount to pay"
+  },
+  "cart": {
+    "title": "Cart",
+    "subtitle": "Products picked in the catalog. When ready, choose the client and make the offer.",
+    "items": "Products",
+    "empty": "The cart is empty. Add products from the catalog",
+    "price_note": "Prices are calculated again when the offer is made. The cart is kept on this device only.",
+    "existing_client": "Existing client",
+    "new_client_below": "— New client (fill in below) —",
+    "new_client": "New client details",
+    "make_offer": "Make the offer"
   }
 }

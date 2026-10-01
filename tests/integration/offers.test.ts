@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { offerEvents, offerLines, offerRevisions, offers } from "@/server/db/schema";
+import { clients, offerEvents, offerLines, offerRevisions, offers } from "@/server/db/schema";
 import { importCatalog, type CatalogSeed } from "@/server/usecases/catalog";
 import {
   addCatalogLine,
   addCustomLine,
   createClient,
   createOffer,
+  createOfferFromCart,
   discardDraft,
   getOffer,
   listOfferCatalog,
@@ -221,5 +222,42 @@ describe("offers step 1 (ADR-029)", () => {
         })
         .run(),
     ).toThrow(/draft/);
+  });
+
+  it("the cart becomes one offer with a new client — all or nothing", () => {
+    const set = item("Set 3+3+1");
+    const arm = item("Armchair");
+    const { offerId } = createOfferFromCart(sales(), {
+      kind: "domestic",
+      clientId: null,
+      client: { type: "individual", name: "Nga shporta", phone: "049 000 000" },
+      items: [
+        { sellableId: set.sellableId, material: "fabric", materialText: "Monaco 14", qty: 1 },
+        { sellableId: arm.sellableId, material: "leather", qty: 2 },
+      ],
+    });
+    const o = getOffer(sales(), offerId);
+    expect(o.client.name).toBe("Nga shporta");
+    expect(o.lines.map((l) => [l.name, l.qty, l.unitPriceMinor, l.materialText])).toEqual([
+      ["Calvaro — Seti 3+3+1", 1, 212200, "Monaco 14"],
+      ["Calvaro — Kolltuk", 2, 100800, null],
+    ]);
+
+    // One bad item (unknown product): no client, no offer, no lines are left behind.
+    const before = [clients, offers, offerLines].map((t) => env.db.select().from(t).all().length);
+    expect(() =>
+      createOfferFromCart(sales(), {
+        kind: "domestic",
+        clientId: null,
+        client: { type: "individual", name: "Nuk duhet të mbetet" },
+        items: [
+          { sellableId: set.sellableId, material: "fabric", qty: 1 },
+          { sellableId: 99999, material: "fabric", qty: 1 },
+        ],
+      }),
+    ).toThrow(expect.objectContaining({ code: "not_found" }));
+    expect([clients, offers, offerLines].map((t) => env.db.select().from(t).all().length)).toEqual(
+      before,
+    );
   });
 });

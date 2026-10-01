@@ -30,6 +30,8 @@ export type PanelOfferTarget = {
   locale: string;
   drafts: { id: number; label: string }[];
   newOfferHref: string;
+  cartHref: string;
+  productName: string;
 };
 
 export type PanelUpholstery = {

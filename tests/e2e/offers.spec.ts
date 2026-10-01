@@ -47,6 +47,7 @@ test("sales adds a client, builds a draft offer with a leather set and a discoun
     .getByRole("link", { name: /^Astana/ })
     .first()
     .click();
+  await page.locator("select[name=offerId]").selectOption({ index: 1 }); // the draft, not the cart
   await page.getByRole("button", { name: /Shto tërë setin/ }).click();
   await expect(page).toHaveURL(/\/sq\/offers\/\d+\?ok=saved/);
   await expect(page.locator("tbody tr", { hasText: "Astana — Seti 4+3+1" })).toContainText(
@@ -66,4 +67,45 @@ test("sales adds a client, builds a draft offer with a leather set and a discoun
 
   await page.goto("/sq/offers");
   await expect(page.locator("tbody tr", { hasText: "Klient E2E" })).toContainText(/8004,00\s€/);
+});
+
+test("sales collects products in the cart and makes one offer for a new client", async ({
+  page,
+}) => {
+  await page.goto("/sq/login");
+  await page.locator('input[name="email"]').fill("sales@e2e.test");
+  await page.locator('input[name="password"]').fill(E2E_ENV.E2E_SALES_PASSWORD);
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/sq$/);
+
+  // Noah: whole set into the cart; then the 3-seat sofa twice.
+  await page.goto("/sq/catalog/sofa");
+  await page
+    .getByRole("link", { name: /^Noah Seti/ })
+    .first()
+    .click();
+  const panel = page.locator("aside").last();
+  await panel.locator("select[name=offerId]").selectOption("cart");
+  await panel.getByRole("button", { name: /Shto tërë setin/ }).click();
+  await expect(panel.getByRole("status")).toContainText("u shtua në shportë");
+  await panel.getByRole("button", { name: /^Divan 3-vendësh/ }).click();
+  await panel.getByRole("button", { name: "Shto në ofertë" }).click();
+  await panel.getByRole("button", { name: "Shto në ofertë" }).click();
+  await expect(page.getByRole("link", { name: /Shporta\s*3/ }).first()).toBeAttached();
+
+  await panel.getByRole("link", { name: /Shiko shportën/ }).click();
+  await expect(page).toHaveURL(/\/sq\/offers\/cart$/);
+  await expect(page.getByText("Noah — Seti 3+3+1")).toBeVisible();
+  await expect(page.locator("li", { hasText: "Noah — Divan 3-vendësh" })).toContainText("2");
+  await page.locator('input[name="name"]').fill("Klient Shporta");
+  await page.getByRole("button", { name: "Bëj ofertën" }).click();
+
+  await expect(page).toHaveURL(/\/sq\/offers\/\d+\?cart=done/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Klient Shporta");
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(page.locator("tbody tr", { hasText: "Noah — Divan 3-vendësh" })).toContainText(
+    /2100,00\s€/, // 2 × 1050
+  );
+  await page.goto("/sq/offers/cart");
+  await expect(page.getByText(/Shporta është bosh/)).toBeVisible();
 });

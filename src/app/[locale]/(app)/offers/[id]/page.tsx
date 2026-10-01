@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ClearCart } from "@/components/offers/cart-view";
 import { Flash } from "@/components/offers/shared";
 import {
   Badge,
@@ -31,7 +32,7 @@ export default async function OfferPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; cart?: string }>;
 }) {
   const { locale: raw, id } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
@@ -44,7 +45,7 @@ export default async function OfferPage({
     if (isAppError(e) && (e.code === "not_found" || e.code === "forbidden")) notFound();
     throw e;
   }
-  const { ok, error } = await searchParams;
+  const { ok, error, cart } = await searchParams;
   const catalog = o.canEdit ? listOfferCatalog(ctx) : [];
   const fmt = (minor: number) => formatMoney(money(minor, o.currency), 2, locale);
   const pct = (bp: number) =>
@@ -86,6 +87,7 @@ export default async function OfferPage({
         }
       />
       <Flash dict={dict} ok={ok} error={error} />
+      {cart === "done" && <ClearCart />}
       {r.status === "discarded" && (
         <p className="mb-6 text-sm text-stone">{t(dict, "offers.discarded_note")}</p>
       )}

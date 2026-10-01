@@ -15,7 +15,8 @@
     "account": "Llogaria ime",
     "catalog": "Katalogu",
     "offers": "Ofertat",
-    "clients": "Klientët"
+    "clients": "Klientët",
+    "cart": "Shporta"
   },
   "roles": {
     "owner": "Pronar",
@@ -280,7 +281,10 @@
     "add_set_to_offer": "Shto tërë setin",
     "choose_offer": "Oferta",
     "no_draft_offers": "Nuk keni ofertë draft.",
-    "new_offer": "Krijo ofertë të re"
+    "new_offer": "Krijo ofertë të re",
+    "cart_option": "Shporta — ofertë e re",
+    "added_to_cart": "{name} u shtua në shportë.",
+    "go_to_cart": "Shiko shportën / bëj ofertën"
   },
   "clients": {
     "title": "Klientët",
@@ -459,5 +463,16 @@
     "total_net": "Vlera totale pa TVSH",
     "vat": "TVSH",
     "to_pay": "Vlera për pagesë"
+  },
+  "cart": {
+    "title": "Shporta",
+    "subtitle": "Produktet e zgjedhura nga katalogu. Kur të jeni gati, zgjidhni klientin dhe bëni ofertën.",
+    "items": "Produktet",
+    "empty": "Shporta është bosh. Shtoni produkte nga katalogu",
+    "price_note": "Çmimet llogariten sërish kur bëhet oferta. Shporta ruhet vetëm në këtë pajisje.",
+    "existing_client": "Klient ekzistues",
+    "new_client_below": "— Klient i ri (plotësoni më poshtë) —",
+    "new_client": "Të dhënat e klientit të ri",
+    "make_offer": "Bëj ofertën"
   }
 }

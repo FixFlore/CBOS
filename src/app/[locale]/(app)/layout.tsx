@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
+import { CartCount } from "@/components/offers/cart-view";
 import { Wordmark } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Dictionary, type Locale } from "@/lib/shared/i18n";
 import { logoutAction } from "@/server/actions/auth";
@@ -18,6 +19,9 @@ function navItems(locale: Locale, dict: Dictionary, principal: Principal) {
       : []),
     ...(can(principal.role, "offer.read")
       ? [{ href: `/${locale}/offers`, label: t(dict, "nav.offers") }]
+      : []),
+    ...(can(principal.role, "offer.create")
+      ? [{ href: `/${locale}/offers/cart`, label: t(dict, "nav.cart"), cart: true }]
       : []),
     ...(can(principal.role, "client.read")
       ? [{ href: `/${locale}/clients`, label: t(dict, "nav.clients") }]
@@ -68,6 +72,7 @@ export default async function AppLayout({
             className="flex min-h-11 items-center rounded-[var(--radius-card)] px-3 text-sm text-stone transition-colors hover:text-ink aria-[current=page]:bg-sand aria-[current=page]:text-ink"
           >
             {i.label}
+            {"cart" in i && <CartCount />}
           </a>
         </li>
       ))}
