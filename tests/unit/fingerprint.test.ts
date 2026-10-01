@@ -57,7 +57,8 @@ describe("format detection and helpers", () => {
       "png",
     );
     expect(sniffFormat(Buffer.from("<svg xmlns"))).toBeNull();
-    expect(sniffFormat(Buffer.from("RIFF....WEBP"))).toBeNull();
+    expect(sniffFormat(Buffer.from("RIFF....WEBP"))).toBe("webp");
+    expect(sniffFormat(Buffer.from("RIFF....WAVE"))).toBeNull();
   });
   it("skips OS system files", () => {
     expect(isSystemFile("Thumbs.db")).toBe(true);

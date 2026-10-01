@@ -57,7 +57,7 @@ Scanned 402 JPG/PNG files in `Desktop/Produkts`, `Dera Avanti/Classic/Elitano/Lu
   person decides.
 - Folder and file names are stored as **hints** (e.g. `Door/Bella`) and can be shown as link
   suggestions; they never create links automatically.
-- Accepted formats V1: JPEG, PNG (WebP/TIFF/HEIC/RAW/PSD pending M3). SVG and video: no.
+- Accepted formats V1: JPEG, PNG, WebP (WebP added 2026-10-01 for the ciaoberto.hu door photos; TIFF/HEIC/RAW/PSD pending M3). SVG and video: no.
 
 ### Duplicates
 - **Exact duplicates** (same SHA-256): stored once; every source location recorded. Lossless — no review needed.
