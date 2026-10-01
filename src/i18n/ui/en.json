@@ -276,7 +276,11 @@
     "price_error_internal": "Something went wrong. Please try again.",
     "leather_only": "Made only in leather — the price shown is the leather price.",
     "leather_only_short": "leather only",
-    "new_price_leather": "New price (€, leather)"
+    "new_price_leather": "New price (€, leather)",
+    "add_set_to_offer": "Add the whole set",
+    "choose_offer": "Offer",
+    "no_draft_offers": "You have no draft offer.",
+    "new_offer": "Create a new offer"
   },
   "clients": {
     "title": "Clients",

@@ -276,7 +276,11 @@
     "price_error_internal": "Diçka shkoi keq. Provoni përsëri.",
     "leather_only": "Realizohet vetëm me lëkurë — çmimi i shfaqur është me lëkurë.",
     "leather_only_short": "vetëm me lëkurë",
-    "new_price_leather": "Çmimi i ri (€, me lëkurë)"
+    "new_price_leather": "Çmimi i ri (€, me lëkurë)",
+    "add_set_to_offer": "Shto tërë setin",
+    "choose_offer": "Oferta",
+    "no_draft_offers": "Nuk keni ofertë draft.",
+    "new_offer": "Krijo ofertë të re"
   },
   "clients": {
     "title": "Klientët",

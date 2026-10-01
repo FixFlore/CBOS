@@ -6,7 +6,12 @@ import { ProductPanel } from "@/components/catalog/product-panel";
 import { SelectionProvider } from "@/components/catalog/selection-context";
 import { Breadcrumb, PrototypeBanner, ProductTile } from "@/components/catalog/shared";
 import type { SpinData } from "@/components/catalog/spin-viewer";
-import type { PanelSetPrice, PanelUpholstery, PanelVariant } from "@/components/catalog/types";
+import type {
+  PanelOfferTarget,
+  PanelSetPrice,
+  PanelUpholstery,
+  PanelVariant,
+} from "@/components/catalog/types";
 import { SectionTitle } from "@/components/ui/primitives";
 import {
   getDictionary,
@@ -21,6 +26,7 @@ import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { isAppError } from "@/server/errors";
 import { getSofaProduct } from "@/server/usecases/catalog";
+import { listOffers } from "@/server/usecases/offers";
 import { getCatalogProduct } from "@/server/usecases/prototype-catalog";
 
 /** Everything the product page shows, from the database (sofas) or the prototype (others). */
@@ -118,6 +124,7 @@ function sofaView(
           ? { kind: "straight", w: x.widthCm, h: x.heightCm, d: x.depthCm, style: p.drawing }
           : cornerSketch(x.dimensionsText);
       return {
+        sellableId: x.id,
         label: x.label[locale],
         code: x.code,
         price: fmt(x.priceMinor),
@@ -141,6 +148,7 @@ function sofaView(
     otherOptions: [],
     setPrice: set
       ? {
+          sellableId: set.id,
           label: set.label[locale],
           totalLabel: set.label[locale],
           price: fmt(set.priceMinor),
@@ -329,6 +337,21 @@ export default async function ProductPage({
     if (isAppError(e) && e.code === "not_found") notFound();
     throw e;
   }
+  // Sofas from the database can go straight into a draft offer the user may edit.
+  const role = ctx.principal?.role;
+  const offerTarget: PanelOfferTarget | null =
+    category === "sofa" && can(role, "offer.edit_draft")
+      ? {
+          locale,
+          newOfferHref: `/${locale}/offers/new`,
+          drafts: listOffers(ctx)
+            .filter((o) => o.status === "draft" && (o.mine || role === "owner"))
+            .map((o) => ({
+              id: o.id,
+              label: `${o.number ?? t(dict, "offers.draft_label", { id: o.id })} — ${o.clientName}`,
+            })),
+        }
+      : null;
 
   return (
     <>
@@ -378,6 +401,7 @@ export default async function ProductPage({
               upholstery={vm.upholstery}
               otherOptions={vm.otherOptions}
               setPrice={vm.setPrice}
+              offerTarget={offerTarget}
               labels={{
                 code: t(dict, "catalog.code"),
                 stepSize: t(dict, "catalog.step_size"),
@@ -408,6 +432,10 @@ export default async function ProductPage({
                 increase: t(dict, "catalog.increase"),
                 addToOffer: t(dict, "catalog.add_to_offer"),
                 addToOfferSoon: t(dict, "catalog.add_to_offer_soon"),
+                addSet: t(dict, "catalog.add_set_to_offer"),
+                chooseOffer: t(dict, "catalog.choose_offer"),
+                noDrafts: t(dict, "catalog.no_draft_offers"),
+                newOffer: t(dict, "catalog.new_offer"),
               }}
             />
           </aside>

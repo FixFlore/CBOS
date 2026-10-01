@@ -13,6 +13,7 @@ import {
   createClient,
   createOffer,
   discardDraft,
+  getOffer,
   removeLine,
   updateClient,
   updateLine,
@@ -175,4 +176,18 @@ export async function removeLineAction(f: FormData) {
 
 export async function discardDraftAction(f: FormData) {
   await run(f, offerBack(f), (ctx) => discardDraft(ctx, base(f)));
+}
+
+/** From the catalog page: the chosen size (or the whole set) into one of the user's draft offers. */
+export async function addFromCatalogAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) =>
+    addCatalogLine(ctx, {
+      offerId: num(f, "offerId"),
+      version: getOffer(ctx, num(f, "offerId")).revision.version,
+      sellableId: num(f, str(f, "setId") ? "setId" : "sellableId"),
+      material: str(f, "material"),
+      materialText: str(f, "materialText"),
+      qty: num(f, "qty"),
+    }),
+  );
 }

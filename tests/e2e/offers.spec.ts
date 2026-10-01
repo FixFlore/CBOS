@@ -41,14 +41,29 @@ test("sales adds a client, builds a draft offer with a leather set and a discoun
   await expect(page.getByText(/zbritja mbi 5\s%/)).toBeVisible();
   await expect(page.locator("dd", { hasText: /^3376,80\s€$/ })).toBeVisible(); // 70 % advance
 
+  // From the catalog page straight into the draft: the whole set with the chosen material.
+  await page.goto("/sq/catalog/sofa");
+  await page
+    .getByRole("link", { name: /^Astana/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Shto tërë setin/ }).click();
+  await expect(page).toHaveURL(/\/sq\/offers\/\d+\?ok=saved/);
+  await expect(page.locator("tbody tr", { hasText: "Astana — Seti 4+3+1" })).toContainText(
+    /3180,00\s€/,
+  );
+  await expect(page.locator("tbody tr", { hasText: "Astana — Seti 4+3+1" })).toContainText(
+    /\*Shtof .+ — /, // the chosen swatch: "collection — colour"
+  );
+
   // Printable offer: the current layout, always DRAFT until approval and sending exist.
   await page.getByRole("link", { name: "Shiko / printo PDF" }).click();
   await expect(page).toHaveURL(/\/sq\/offer-print\/\d+$/);
   await expect(page.getByText(/nuk është ofertë e vlefshme/)).toBeVisible();
   await expect(page.getByText("810690372")).toBeVisible();
-  await expect(page.getByText(/Vlera për pagesë: 4824,00\s€/)).toBeVisible();
+  await expect(page.getByText(/Vlera për pagesë: 8004,00\s€/)).toBeVisible();
   await expect(page.getByText("(Nënshkrimi)")).toHaveCount(0);
 
   await page.goto("/sq/offers");
-  await expect(page.locator("tbody tr", { hasText: "Klient E2E" })).toContainText(/4824,00\s€/);
+  await expect(page.locator("tbody tr", { hasText: "Klient E2E" })).toContainText(/8004,00\s€/);
 });

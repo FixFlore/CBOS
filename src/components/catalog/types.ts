@@ -3,6 +3,7 @@ import type { SwatchArt } from "./swatch";
 
 /** One size/piece of a product, already localized and formatted by the page. */
 export type PanelVariant = {
+  sellableId?: number; // database sofas: can be added to an offer
   label: string;
   code: string | null;
   price: string | null; // with fabric
@@ -14,6 +15,7 @@ export type PanelVariant = {
 
 /** Whole-set price with the price of each piece (null = not known yet). */
 export type PanelSetPrice = {
+  sellableId?: number;
   label: string;
   totalLabel: string;
   price: string | null;
@@ -21,6 +23,13 @@ export type PanelSetPrice = {
   note: string;
   awaiting: string;
   pieces: { label: string; price: string | null; priceLeather: string | null }[];
+};
+
+/** Draft offers the user may add to (database sofas only). */
+export type PanelOfferTarget = {
+  locale: string;
+  drafts: { id: number; label: string }[];
+  newOfferHref: string;
 };
 
 export type PanelUpholstery = {

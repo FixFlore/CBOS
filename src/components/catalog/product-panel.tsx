@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
 import { useSelection } from "./selection-context";
 import { Swatch } from "./swatch";
-import type { PanelSetPrice, PanelUpholstery, PanelVariant } from "./types";
+import { addFromCatalogAction } from "@/server/actions/offers";
+import type { PanelOfferTarget, PanelSetPrice, PanelUpholstery, PanelVariant } from "./types";
 
 const SWATCHES_FIRST = 12; // CB2 shows a first batch, then "Load 12 more"
 
@@ -31,6 +32,10 @@ type Labels = {
   increase: string;
   addToOffer: string;
   addToOfferSoon: string;
+  addSet: string;
+  chooseOffer: string;
+  noDrafts: string;
+  newOffer: string;
 };
 
 /** One numbered, collapsible step (CB2: "1. Size  104" Sofa   2 options  —"). */
@@ -76,12 +81,14 @@ export function ProductPanel({
   upholstery,
   otherOptions,
   setPrice,
+  offerTarget = null,
   labels,
 }: {
   variants: PanelVariant[];
   upholstery: PanelUpholstery[];
   otherOptions: { group: string; values: string[] }[];
   setPrice: PanelSetPrice | null;
+  offerTarget?: PanelOfferTarget | null;
   labels: Labels;
 }) {
   const { variant: i, setVariant, upholstery: u, setUpholstery } = useSelection();
@@ -358,14 +365,70 @@ export function ProductPanel({
             )}
           </p>
         </div>
-        <button
-          type="button"
-          disabled
-          className="mt-3 min-h-12 w-full bg-ink text-sm tracking-widest text-ivory disabled:opacity-60"
-        >
-          {labels.addToOffer}
-        </button>
-        <p className="mt-1.5 text-center text-xs text-stone">{labels.addToOfferSoon}</p>
+        {offerTarget && cur?.sellableId ? (
+          offerTarget.drafts.length ? (
+            // Adds the chosen size (or the whole set) with the chosen material to a draft offer.
+            <form action={addFromCatalogAction} className="mt-3 flex flex-col gap-2">
+              <input type="hidden" name="locale" value={offerTarget.locale} />
+              <input type="hidden" name="sellableId" value={cur.sellableId} />
+              <input type="hidden" name="material" value={chosen?.kind ?? "fabric"} />
+              <input
+                type="hidden"
+                name="materialText"
+                value={chosen ? `${chosen.collection} — ${chosen.name}` : ""}
+              />
+              <input type="hidden" name="qty" value={qty} />
+              <label className="flex items-center gap-2 text-xs text-stone">
+                {labels.chooseOffer}
+                <select
+                  name="offerId"
+                  required
+                  className="min-h-11 min-w-0 flex-1 border border-line bg-paper px-2 text-sm text-ink"
+                >
+                  {offerTarget.drafts.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                className="min-h-12 w-full bg-ink text-sm tracking-widest text-ivory hover:bg-bronze-dark"
+              >
+                {labels.addToOffer}
+              </button>
+              {setPrice?.sellableId && (
+                <button
+                  type="submit"
+                  name="setId"
+                  value={setPrice.sellableId}
+                  className="min-h-11 w-full border border-ink text-sm tracking-wide hover:border-bronze hover:text-bronze-dark"
+                >
+                  {labels.addSet} ({setPrice.label})
+                </button>
+              )}
+            </form>
+          ) : (
+            <p className="mt-3 text-center text-sm text-stone">
+              {labels.noDrafts}{" "}
+              <a href={offerTarget.newOfferHref} className="text-ink underline">
+                {labels.newOffer}
+              </a>
+            </p>
+          )
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled
+              className="mt-3 min-h-12 w-full bg-ink text-sm tracking-widest text-ivory disabled:opacity-60"
+            >
+              {labels.addToOffer}
+            </button>
+            <p className="mt-1.5 text-center text-xs text-stone">{labels.addToOfferSoon}</p>
+          </>
+        )}
       </div>
     </div>
   );
