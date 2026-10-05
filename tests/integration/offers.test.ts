@@ -176,6 +176,7 @@ describe("offers step 1 (ADR-029)", () => {
       email: "sales2@example.test",
       password: "sales-password-456",
       role: "sales",
+      showroomIds: [1],
     });
     const otherCtx = ctxFor(env.db, config, {
       userId: other.id,

@@ -33,7 +33,7 @@ export default async function AssetPage({
 }) {
   const { locale: raw, assetId } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
-  const { ctx, principal } = await requirePrincipal(locale);
+  const { ctx } = await requirePrincipal(locale);
   const dict = getDictionary(locale);
   const id = Number(assetId);
   if (!Number.isInteger(id) || id <= 0) notFound();
@@ -46,7 +46,7 @@ export default async function AssetPage({
     throw e;
   }
   const { error } = await searchParams;
-  const canReview = can(principal.role, "media.review");
+  const canReview = can(ctx, "media.review");
   const returnTo = `/${locale}/media/${asset.id}`;
   const hidden = (
     <>
@@ -142,7 +142,7 @@ export default async function AssetPage({
               <dt className="text-stone">{t(dict, "media.usage")}</dt>
               <dd>{t(dict, `usage.${asset.usageStatus}`)}</dd>
             </dl>
-            {can(principal.role, "media.original.download") && (
+            {can(ctx, "media.originals") && (
               <a
                 href={`/api/media/${asset.id}/original`}
                 download
@@ -229,7 +229,7 @@ export default async function AssetPage({
                     <Button type="submit">{t(dict, "media.mark_reviewed")}</Button>
                   </form>
                 )}
-                {can(principal.role, "media.archive") && (
+                {can(ctx, "media.archive") && (
                   <form action={archiveAssetAction}>
                     {hidden}
                     <Button type="submit" variant="danger">

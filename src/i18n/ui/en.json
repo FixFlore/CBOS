@@ -11,16 +11,12 @@
     "logout": "Sign out",
     "menu": "Menu",
     "language": "Language",
-    "users": "Users",
     "account": "My account",
     "catalog": "Catalog",
     "offers": "Offers",
     "clients": "Clients",
-    "cart": "Cart"
-  },
-  "roles": {
-    "owner": "Owner",
-    "sales": "Sales"
+    "cart": "Cart",
+    "settings": "Settings"
   },
   "login": {
     "title": "Sign in",
@@ -148,7 +144,7 @@
   },
   "users": {
     "title": "Users",
-    "subtitle": "Staff with access to BertoOS. Users are never deleted — they are deactivated.",
+    "subtitle": "Staff with access to BertoOS: role, status and showroom. Users are never deleted — they are disabled.",
     "create_title": "Add user",
     "name": "Name",
     "email": "Email",
@@ -168,7 +164,16 @@
     "reset_submit": "Set",
     "ok_created": "User added.",
     "ok_updated": "Change saved. The user's sessions were ended.",
-    "ok_password_reset": "Password set. The user's sessions were ended."
+    "ok_password_reset": "Password set. The user's sessions were ended.",
+    "phone": "Phone",
+    "showrooms": "Showrooms",
+    "all_showrooms": "All showrooms",
+    "last_login": "Last sign-in",
+    "manage": "Manage",
+    "save": "Save",
+    "status_active": "Active",
+    "status_suspended": "Suspended",
+    "status_disabled": "Disabled"
   },
   "account": {
     "title": "My account",
@@ -191,7 +196,9 @@
     "same_password": "The new password must differ from the current one.",
     "rate_limited": "Too many attempts. Try again in a few minutes.",
     "forbidden": "You don't have permission for this action.",
-    "internal": "Something went wrong. Please try again."
+    "internal": "Something went wrong. Please try again.",
+    "self_role": "You cannot change your own role.",
+    "showroom_required": "Choose at least one showroom for this role."
   },
   "catalog": {
     "title": "Catalog",
@@ -314,7 +321,9 @@
     "create_submit": "Add client",
     "edit": "Edit",
     "empty": "No clients yet.",
-    "list_title": "All clients"
+    "list_title": "All clients",
+    "showroom": "Showroom",
+    "read_only": "Only the client's creator (or a manager) can change it."
   },
   "offers": {
     "title": "Offers",
@@ -504,5 +513,82 @@
     "door_price": "Door",
     "size_extra": "Size",
     "total": "Total"
+  },
+  "settings": {
+    "users": "Users",
+    "users_hint": "Create, change role and showroom, disable.",
+    "roles": "Roles & permissions",
+    "roles_hint": "What each role may do.",
+    "roles_subtitle": "The owner always has every permission. Changes apply immediately.",
+    "showrooms": "Showrooms",
+    "showrooms_hint": "Prishtina, Vushtrri — clients and offers belong to a showroom.",
+    "audit": "Audit log",
+    "audit_hint": "Who did what, and when.",
+    "audit_subtitle": "The latest 200 events you may see. Personal data is recorded only as “[changed]”.",
+    "audit_filter": "Filter by action",
+    "audit_when": "When",
+    "audit_who": "Who",
+    "audit_action": "Action",
+    "audit_entity": "Entity",
+    "audit_details": "Details",
+    "audit_system": "System",
+    "permission": "Permission",
+    "all_permissions": "all permissions",
+    "save_role": "Save",
+    "scopes_hint": "“Own” = only records the person created; “Showroom” = everything of their showroom; “All” = every showroom.",
+    "new_role": "New role",
+    "role_key": "Key (e.g. finance_staff)",
+    "role_name_sq": "Name (Albanian)",
+    "role_name_en": "Name (English)",
+    "role_scoped": "Works in assigned showrooms",
+    "create_role": "Create role",
+    "showroom_name": "Name",
+    "new_showroom": "New showroom",
+    "create_showroom": "Add showroom"
+  },
+  "scopes": {
+    "own": "Own",
+    "showroom": "Showroom",
+    "all": "All"
+  },
+  "perm_groups": {
+    "products": "Products & prices",
+    "media": "Image library",
+    "customers": "Customers",
+    "offers": "Offers",
+    "users": "Users & roles",
+    "showrooms": "Showrooms",
+    "audit": "Audit"
+  },
+  "perms": {
+    "products_view": "View products",
+    "products_edit": "Edit products (import, cover)",
+    "products_prices_view": "View prices",
+    "products_prices_edit": "Change prices",
+    "media_view": "View images",
+    "media_hidden_view": "See “do not use” images",
+    "media_ingest": "Import images",
+    "media_review": "Review images",
+    "media_link": "Link images to products",
+    "media_originals": "Download originals",
+    "media_location": "See location (GPS)",
+    "media_archive": "Archive images",
+    "customers_view": "View customers",
+    "customers_create": "Create customers",
+    "customers_edit": "Edit customers",
+    "offers_view": "View offers",
+    "offers_create": "Create offers",
+    "offers_edit": "Edit offers (draft)",
+    "offers_discard": "Discard drafts",
+    "offers_approve": "Approve offers (coming)",
+    "users_view": "View users",
+    "users_create": "Create users",
+    "users_edit": "Edit users (role, showroom, password)",
+    "users_disable": "Disable / suspend users",
+    "roles_view": "View roles & permissions",
+    "roles_manage": "Manage roles & permissions",
+    "showroom_view": "View showrooms",
+    "showroom_manage": "Manage showrooms",
+    "audit_view": "View the audit log"
   }
 }

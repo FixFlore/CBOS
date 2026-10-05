@@ -85,6 +85,10 @@ options (legs, firmness).
 handles 001–010 and hinges H11/H12 as options, size surcharge above the free size (single doors up to 100 cm wide), door pages with live price, doors in
 offers, the cart and the PDF. Open: handle prices, standard handle per door, locks and other extras.
 
+**Roles & showrooms ✅ (2026-10-05, ADR-031):** Owner / Showroom manager / Sales / System admin
+as data, editable permissions with scope, showrooms Prishtina and Vushtrri, Settings → Users,
+Roles & permissions, Showrooms, Audit log.
+
 ## Phase 3 — Clients, offers & reservations
 **Step 1 ✅ (2026-09-30, ADR-029):** clients; draft offers (domestic/export) with sofa pieces and
 sets in fabric or leather, custom lines, % per line + extra € discount, groups with subtotals,

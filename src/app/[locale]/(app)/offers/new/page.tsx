@@ -12,6 +12,7 @@ import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { createClientAction, createOfferAction } from "@/server/actions/offers";
 import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
+import { myShowrooms } from "@/server/usecases/access";
 import { listClients } from "@/server/usecases/offers";
 
 export default async function NewOfferPage({
@@ -23,9 +24,10 @@ export default async function NewOfferPage({
 }) {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
-  const { ctx, principal } = await requirePrincipal(locale);
-  if (!can(principal.role, "offer.create")) notFound();
+  const { ctx } = await requirePrincipal(locale);
+  if (!can(ctx, "offers.create")) notFound();
   const dict = getDictionary(locale);
+  const rooms = myShowrooms(ctx);
   const clients = listClients(ctx);
   const { ok, error, client } = await searchParams;
 
@@ -76,7 +78,7 @@ export default async function NewOfferPage({
             <form action={createClientAction} className="flex flex-col gap-4">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="return" value="offers" />
-              <ClientFields dict={dict} />
+              <ClientFields dict={dict} showrooms={rooms} />
               <Button type="submit" variant="secondary" className="self-start">
                 {t(dict, "clients.create_submit")}
               </Button>

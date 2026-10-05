@@ -24,13 +24,18 @@ e-commerce, any public/client-facing web access, currency conversion. Each needs
 
 ## Users
 
+Roles are **data** (ADR-031): `roles` + `role_permissions` (scope all / showroom / own); users are
+assigned showrooms (Prishtina, Vushtrri). Feature code checks permissions, never role names.
+
 | Role | Who | Summary |
 |---|---|---|
-| `owner` | Owner / admin | Everything: costs, margins, approvals, prices, users, settings |
-| `sales` | Showroom sales staff | Catalog, local prices, own offers, stock view; approvals needed above limits |
+| `owner` | Owner (locked, all permissions) | Everything, incl. technical settings during the test phase |
+| `showroom_manager` | Manages assigned showrooms | Their showrooms' customers, offers, sales users, audit |
+| `sales` | Showroom sales staff | Catalog, prices, whole showroom's customers/offers; edits own |
+| `system_admin` | Technical administration | No business access (no permissions seeded yet) |
 | client | External customer | **No app access in V1** — receives the final offer PDF |
 
-Full matrix: `docs/permissions.md`.
+Full matrix: `docs/permissions.md` (editable in Settings → Roles & permissions).
 
 ## Non-negotiable constraints
 

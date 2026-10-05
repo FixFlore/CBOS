@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { showrooms } from "./access";
 import { users } from "./auth";
 import { priceListItems, sellables } from "./catalog";
 
@@ -25,6 +26,8 @@ export const clients = sqliteTable(
     building: text("building"), // "Objekti", e.g. Banesë
     floor: text("floor"), // "Kati", e.g. 10 / ka lift
     vatNumber: text("vat_number"), // "Nr. TVSH" (companies)
+    // ADR-031: the showroom the client belongs to (scopes who sees the client and its offers).
+    showroomId: integer("showroom_id").references(() => showrooms.id, { onDelete: "restrict" }),
     anonymizedAt: text("anonymized_at"),
     createdBy: integer("created_by")
       .notNull()
@@ -50,6 +53,8 @@ export const offers = sqliteTable(
       .references(() => users.id, { onDelete: "restrict" }),
     kind: text("kind", { enum: OFFER_KINDS }).notNull(),
     currency: text("currency").notNull(),
+    // ADR-031: the client's showroom when the offer was created.
+    showroomId: integer("showroom_id").references(() => showrooms.id, { onDelete: "restrict" }),
     createdAt: text("created_at").notNull(),
   },
   (t) => [

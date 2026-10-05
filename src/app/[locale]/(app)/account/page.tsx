@@ -41,7 +41,7 @@ export default async function AccountPage({
             </div>
             <div>
               <dt className="eyebrow">{t(dict, "users.role")}</dt>
-              <dd className="mt-1">{t(dict, `roles.${me.role}`)}</dd>
+              <dd className="mt-1">{me.roleName[locale]}</dd>
             </div>
           </dl>
         </Card>

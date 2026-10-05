@@ -32,7 +32,7 @@ export async function DoorView({
     throw e;
   }
   const role = ctx.principal?.role;
-  const offerTarget = can(role, "offer.edit_draft")
+  const offerTarget = can(ctx, "offers.edit")
     ? {
         locale,
         newOfferHref: `/${locale}/offers/new`,
@@ -86,7 +86,7 @@ export async function DoorView({
             <h1 className="mb-4 font-[family-name:var(--font-sans)] text-2xl leading-snug">
               {t(dict, "catalog.door_title", { name: door.name })}
             </h1>
-            {can(role, "price.write") && (
+            {can(ctx, "products.prices.edit") && (
               <a
                 href={`/${locale}/catalog/door/${slug}/prices`}
                 className="mb-4 self-start text-xs underline"

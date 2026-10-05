@@ -118,6 +118,16 @@ stop reason, status, output, requester, reviewer).
 | 10 | `media_review_events`, `media_ingest_rejections` append-only; `media_sources` never deleted and provenance columns immutable (only `status` and `last_verified_at` change on re-scans) | Provenance and review decisions are evidence; re-scans must be able to flag `missing`/`changed` files (ADR-027) |
 
 ## Implemented (Phase 2 — sofas, 2026-09-30, ADR-028)
+## Implemented (roles, permissions, showrooms, 2026-10-05, ADR-031)
+
+Migrations `0011_roles_showrooms.sql` (generated + hand-corrected data copy: `active` → `status`
+active/disabled; `users` rebuilt with `role` → `roles.key`, `status`, `phone`, `last_login_at`,
+`created_by`; new `roles`, `role_permissions`, `showrooms`, `user_showrooms`;
+`clients.showroom_id`, `offers.showroom_id`), `0012_drop_user_active.sql`, and
+`0013_roles_seed.sql` (restores `users_no_delete`; `showrooms_no_delete`, `roles_no_delete`;
+seeds Prishtina + Vushtrri, the four roles and their grants; existing users, clients and offers
+assigned to Prishtina).
+
 ## Implemented (doors & options, 2026-10-01, ADR-030)
 
 Migrations `0008_doors.sql` (generated: `option_values`, `option_prices`,

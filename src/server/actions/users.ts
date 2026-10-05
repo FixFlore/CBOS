@@ -10,10 +10,10 @@ import { isAppError } from "../errors";
 import { logger } from "../logger";
 import {
   changeOwnPassword,
-  changeRole,
   createUser,
   resetUserPassword,
-  setUserActive,
+  setUserStatus,
+  updateUserProfile,
 } from "../usecases/users";
 
 // Thin adapters for user management. Outcomes are reported with short, non-sensitive codes in the
@@ -26,6 +26,8 @@ export type UserActionError =
   | "conflict"
   | "last_owner"
   | "self_deactivate"
+  | "self_role"
+  | "showroom_required"
   | "wrong_current"
   | "mismatch"
   | "same_password"
@@ -41,7 +43,13 @@ function localeOf(formData: FormData) {
 function errorCode(e: unknown): UserActionError {
   if (!isAppError(e)) return "internal";
   const reason = (e.details as { reason?: string } | undefined)?.reason;
-  if (reason === "password_policy" || reason === "last_owner" || reason === "self_deactivate") {
+  if (
+    reason === "password_policy" ||
+    reason === "last_owner" ||
+    reason === "self_deactivate" ||
+    reason === "self_role" ||
+    reason === "showroom_required"
+  ) {
     return reason;
   }
   if (reason === "same_password") return "same_password";
@@ -81,6 +89,8 @@ async function run(
 
 const num = (formData: FormData, key: string) => Number(formData.get(key));
 
+const showroomIds = (formData: FormData) => formData.getAll("showroomIds").map((v) => Number(v));
+
 export async function createUserAction(formData: FormData) {
   await run(
     formData,
@@ -88,34 +98,39 @@ export async function createUserAction(formData: FormData) {
       createUser(ctx, {
         name: formData.get("name"),
         email: formData.get("email"),
+        phone: String(formData.get("phone") ?? ""),
         password: formData.get("password"),
         role: formData.get("role"),
+        showroomIds: showroomIds(formData),
       }),
     "created",
   );
 }
 
-export async function changeRoleAction(formData: FormData) {
+export async function updateUserAction(formData: FormData) {
   await run(
     formData,
     (ctx) =>
-      changeRole(ctx, {
+      updateUserProfile(ctx, {
         userId: num(formData, "userId"),
         version: num(formData, "version"),
+        name: formData.get("name"),
+        phone: String(formData.get("phone") ?? ""),
         role: formData.get("role"),
+        showroomIds: showroomIds(formData),
       }),
     "updated",
   );
 }
 
-export async function setUserActiveAction(formData: FormData) {
+export async function setUserStatusAction(formData: FormData) {
   await run(
     formData,
     (ctx) =>
-      setUserActive(ctx, {
+      setUserStatus(ctx, {
         userId: num(formData, "userId"),
         version: num(formData, "version"),
-        active: formData.get("active") === "true",
+        status: formData.get("status"),
       }),
     "updated",
   );

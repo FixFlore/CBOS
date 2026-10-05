@@ -1,4 +1,4 @@
-import { authorize } from "../auth/permissions";
+import { authorize, can } from "../auth/permissions";
 import type { Context } from "../context";
 import type { UsageStatus } from "../db/schema";
 import { NotFoundError } from "../errors";
@@ -60,7 +60,7 @@ function productGroups(ctx: Context, topFolder: string): Group[] {
 }
 
 export function hiddenFor(ctx: Context): UsageStatus[] {
-  return ctx.principal?.role === "owner" ? [] : ["do_not_use"];
+  return can(ctx, "media.hidden.view") ? [] : ["do_not_use"];
 }
 
 /** 360° views: frames in the configured order; missing or hidden photos are skipped. */
@@ -99,7 +99,7 @@ function summary(facts: ProductFacts | undefined) {
 }
 
 export function listCatalogCategories(ctx: Context) {
-  authorize(ctx, "catalog.read");
+  authorize(ctx, "products.view");
   // Sofas and doors come from the database (ADR-028, ADR-030), no longer from the prototype.
   return CATEGORIES.filter((c) => c.key !== "sofa" && c.key !== "door")
     .map((c) => {
@@ -131,14 +131,14 @@ function card(g: Group): ProductCard {
 }
 
 export function listCatalogCategory(ctx: Context, categoryKey: string) {
-  authorize(ctx, "catalog.read");
+  authorize(ctx, "products.view");
   const cat = categoryOf(categoryKey);
   const products = productGroups(ctx, cat.folder).map(card);
   return { key: cat.key, label: cat.label, products };
 }
 
 export function getCatalogProduct(ctx: Context, categoryKey: string, slug: string) {
-  authorize(ctx, "catalog.read");
+  authorize(ctx, "products.view");
   const cat = categoryOf(categoryKey);
   const groups = productGroups(ctx, cat.folder);
   const group = groups.find((g) => slugOf(g.folder) === slug);

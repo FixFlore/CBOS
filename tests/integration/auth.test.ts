@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { users, sessions } from "@/server/db/schema";
 import { login, logout, resolveSession } from "@/server/usecases/auth";
 import {
-  changeRole,
   createFirstOwner,
   recoverOwnerPasswordLocal,
   resetUserPassword,
-  setUserActive,
+  setUserStatus,
+  updateUserProfile,
 } from "@/server/usecases/users";
 import { createTestDb, type TestEnv } from "../helpers/db";
 import { ctxFor, OWNER_PASSWORD, SALES_PASSWORD, seedUsers, testConfig } from "../helpers/context";
@@ -58,10 +58,10 @@ describe("authentication foundation", () => {
       await expect(login(deps(), b, { ip: "9.9.9.9" })).rejects.toMatchObject({
         code: "invalid_credentials",
       });
-    setUserActive(ctxFor(env.db, config, ownerP), {
+    setUserStatus(ctxFor(env.db, config, ownerP), {
       userId: sales.id,
       version: sales.version,
-      active: false,
+      status: "disabled",
     });
     await expect(
       login(deps(), { email: "sales@example.test", password: SALES_PASSWORD }, { ip: "8.8.8.8" }),
@@ -138,7 +138,13 @@ describe("authentication foundation", () => {
       login(deps(), { email: "sales@example.test", password: SALES_PASSWORD }, { ip: "2.2.2.2" });
 
     let s = await loginSales();
-    let u = changeRole(ownerCtx, { userId: sales.id, version: sales.version, role: "sales" });
+    let u = updateUserProfile(ownerCtx, {
+      userId: sales.id,
+      version: sales.version,
+      name: "Sales One",
+      role: "showroom_manager",
+      showroomIds: [1],
+    });
     expect(resolveSession(deps(), s.token)).toBeNull();
 
     s = await loginSales();
@@ -154,35 +160,39 @@ describe("authentication foundation", () => {
       { email: "sales@example.test", password: "new-sales-password-1" },
       { ip: "2.2.2.2" },
     );
-    setUserActive(ownerCtx, { userId: sales.id, version: u.version, active: false });
+    setUserStatus(ownerCtx, { userId: sales.id, version: u.version, status: "disabled" });
     expect(resolveSession(deps(), s.token)).toBeNull();
   });
 
   it("detects concurrent edits with optimistic locking", async () => {
     const { ownerP, sales } = await seedUsers(env.db, config);
     const ownerCtx = ctxFor(env.db, config, ownerP);
-    changeRole(ownerCtx, { userId: sales.id, version: sales.version, role: "sales" });
-    expect(() =>
-      changeRole(ownerCtx, { userId: sales.id, version: sales.version, role: "owner" }),
-    ).toThrow(/Changed by someone else/);
+    const edit = { userId: sales.id, version: sales.version, name: "S", showroomIds: [1] };
+    updateUserProfile(ownerCtx, { ...edit, role: "sales" });
+    expect(() => updateUserProfile(ownerCtx, { ...edit, role: "showroom_manager" })).toThrow(
+      /Changed by someone else/,
+    );
   });
 
   it("never leaves the system without an active owner", async () => {
     const { ownerP, owner } = await seedUsers(env.db, config);
-    // The only owner demoting themselves would leave no owner.
+    // Nobody changes their own role (so the owner cannot demote themselves); the last-owner rule
+    // in the use cases is a second line of defence.
     expect(() =>
-      changeRole(ctxFor(env.db, config, ownerP), {
+      updateUserProfile(ctxFor(env.db, config, ownerP), {
         userId: owner.id,
         version: owner.version,
+        name: owner.name,
         role: "sales",
+        showroomIds: [1],
       }),
-    ).toThrow(expect.objectContaining({ details: { reason: "last_owner" } }));
+    ).toThrow(expect.objectContaining({ details: { reason: "self_role" } }));
     // Self-deactivation is refused separately (see users.test.ts).
     expect(() =>
-      setUserActive(ctxFor(env.db, config, ownerP), {
+      setUserStatus(ctxFor(env.db, config, ownerP), {
         userId: owner.id,
         version: owner.version,
-        active: false,
+        status: "disabled",
       }),
     ).toThrow(expect.objectContaining({ details: { reason: "self_deactivate" } }));
   });

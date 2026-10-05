@@ -11,16 +11,12 @@
     "logout": "Dil",
     "menu": "Menyja",
     "language": "Gjuha",
-    "users": "Përdoruesit",
     "account": "Llogaria ime",
     "catalog": "Katalogu",
     "offers": "Ofertat",
     "clients": "Klientët",
-    "cart": "Shporta"
-  },
-  "roles": {
-    "owner": "Pronar",
-    "sales": "Shitje"
+    "cart": "Shporta",
+    "settings": "Cilësimet"
   },
   "login": {
     "title": "Hyrje",
@@ -148,7 +144,7 @@
   },
   "users": {
     "title": "Përdoruesit",
-    "subtitle": "Stafi që ka qasje në BertoOS. Përdoruesit nuk fshihen kurrë — çaktivizohen.",
+    "subtitle": "Stafi që ka qasje në BertoOS: roli, statusi dhe salloni. Përdoruesit nuk fshihen kurrë — çaktivizohen.",
     "create_title": "Shto përdorues",
     "name": "Emri",
     "email": "Email",
@@ -168,7 +164,16 @@
     "reset_submit": "Vendos",
     "ok_created": "Përdoruesi u shtua.",
     "ok_updated": "Ndryshimi u ruajt. Seancat e përdoruesit u mbyllën.",
-    "ok_password_reset": "Fjalëkalimi u vendos. Seancat e përdoruesit u mbyllën."
+    "ok_password_reset": "Fjalëkalimi u vendos. Seancat e përdoruesit u mbyllën.",
+    "phone": "Telefoni",
+    "showrooms": "Sallonet",
+    "all_showrooms": "Të gjitha sallonet",
+    "last_login": "Hyrja e fundit",
+    "manage": "Menaxho",
+    "save": "Ruaj",
+    "status_active": "Aktiv",
+    "status_suspended": "Pezulluar",
+    "status_disabled": "Çaktivizuar"
   },
   "account": {
     "title": "Llogaria ime",
@@ -191,7 +196,9 @@
     "same_password": "Fjalëkalimi i ri duhet të jetë i ndryshëm nga ai aktual.",
     "rate_limited": "Shumë tentime. Provoni përsëri pas pak minutash.",
     "forbidden": "Nuk keni leje për këtë veprim.",
-    "internal": "Diçka shkoi keq. Provoni përsëri."
+    "internal": "Diçka shkoi keq. Provoni përsëri.",
+    "self_role": "Nuk mund ta ndryshoni rolin tuaj.",
+    "showroom_required": "Zgjidhni të paktën një sallon për këtë rol."
   },
   "catalog": {
     "title": "Katalogu",
@@ -314,7 +321,9 @@
     "create_submit": "Shto klientin",
     "edit": "Ndrysho",
     "empty": "Ende nuk ka klientë.",
-    "list_title": "Të gjithë klientët"
+    "list_title": "Të gjithë klientët",
+    "showroom": "Salloni",
+    "read_only": "Vetëm krijuesi i klientit (ose menaxheri) mund ta ndryshojë."
   },
   "offers": {
     "title": "Ofertat",
@@ -504,5 +513,82 @@
     "door_price": "Dera",
     "size_extra": "Madhësia",
     "total": "Gjithsej"
+  },
+  "settings": {
+    "users": "Përdoruesit",
+    "users_hint": "Krijo, ndrysho rolin dhe sallonin, çaktivizo.",
+    "roles": "Rolet dhe lejet",
+    "roles_hint": "Çfarë mund të bëjë secili rol.",
+    "roles_subtitle": "Pronari ka gjithmonë të gjitha lejet. Ndryshimet vlejnë menjëherë.",
+    "showrooms": "Sallonet",
+    "showrooms_hint": "Prishtina, Vushtrri — klientët dhe ofertat i përkasin një salloni.",
+    "audit": "Regjistri i veprimeve",
+    "audit_hint": "Kush bëri çfarë dhe kur.",
+    "audit_subtitle": "200 veprimet e fundit që keni të drejtë t’i shihni. Të dhënat personale shënohen vetëm si “[changed]”.",
+    "audit_filter": "Filtro sipas veprimit",
+    "audit_when": "Kur",
+    "audit_who": "Kush",
+    "audit_action": "Veprimi",
+    "audit_entity": "Objekti",
+    "audit_details": "Detajet",
+    "audit_system": "Sistemi",
+    "permission": "Leja",
+    "all_permissions": "të gjitha lejet",
+    "save_role": "Ruaj",
+    "scopes_hint": "“Të vetat” = vetëm të dhënat që i ka krijuar personi; “Salloni” = të gjitha të dhënat e sallonit të tij; “Të gjitha” = çdo sallon.",
+    "new_role": "Rol i ri",
+    "role_key": "Kodi (p.sh. finance_staff)",
+    "role_name_sq": "Emri (shqip)",
+    "role_name_en": "Emri (anglisht)",
+    "role_scoped": "Punon në sallone të caktuara",
+    "create_role": "Krijo rolin",
+    "showroom_name": "Emri",
+    "new_showroom": "Sallon i ri",
+    "create_showroom": "Shto sallonin"
+  },
+  "scopes": {
+    "own": "Të vetat",
+    "showroom": "Salloni",
+    "all": "Të gjitha"
+  },
+  "perm_groups": {
+    "products": "Produktet dhe çmimet",
+    "media": "Biblioteka e imazheve",
+    "customers": "Klientët",
+    "offers": "Ofertat",
+    "users": "Përdoruesit dhe rolet",
+    "showrooms": "Sallonet",
+    "audit": "Regjistri"
+  },
+  "perms": {
+    "products_view": "Shiko produktet",
+    "products_edit": "Ndrysho produktet (import, kopertina)",
+    "products_prices_view": "Shiko çmimet",
+    "products_prices_edit": "Ndrysho çmimet",
+    "media_view": "Shiko imazhet",
+    "media_hidden_view": "Shiko imazhet “mos përdor”",
+    "media_ingest": "Importo imazhe",
+    "media_review": "Rishiko imazhet",
+    "media_link": "Lidh imazhet me produkte",
+    "media_originals": "Shkarko origjinalet",
+    "media_location": "Shiko vendndodhjen (GPS)",
+    "media_archive": "Arkivo imazhe",
+    "customers_view": "Shiko klientët",
+    "customers_create": "Krijo klientë",
+    "customers_edit": "Ndrysho klientët",
+    "offers_view": "Shiko ofertat",
+    "offers_create": "Krijo oferta",
+    "offers_edit": "Ndrysho ofertat (draft)",
+    "offers_discard": "Anulo draftet",
+    "offers_approve": "Mirato ofertat (së shpejti)",
+    "users_view": "Shiko përdoruesit",
+    "users_create": "Krijo përdorues",
+    "users_edit": "Ndrysho përdoruesit (rol, sallon, fjalëkalim)",
+    "users_disable": "Çaktivizo / pezullo përdorues",
+    "roles_view": "Shiko rolet dhe lejet",
+    "roles_manage": "Ndrysho rolet dhe lejet",
+    "showroom_view": "Shiko sallonet",
+    "showroom_manage": "Menaxho sallonet",
+    "audit_view": "Shiko regjistrin e veprimeve"
   }
 }

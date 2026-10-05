@@ -72,7 +72,7 @@ export type DoorsSeed = z.input<typeof doorsSeed>;
 
 /** Owner: creates missing option values and doors (same name = skipped, never overwritten). */
 export function importDoors(ctx: Context, raw: DoorsSeed) {
-  const p = authorize(ctx, "catalog.write");
+  const p = authorize(ctx, "products.edit");
   const seed = doorsSeed.safeParse(raw);
   if (!seed.success) throw new ValidationError("invalid door sheet", seed.error.issues);
   const { sourceRef, options, doors } = seed.data;
@@ -228,8 +228,8 @@ function coverInfo(ctx: Context, id: number | null) {
 }
 
 export function listDoorCatalog(ctx: Context): DoorCard[] {
-  authorize(ctx, "catalog.read");
-  authorize(ctx, "price.read.local");
+  authorize(ctx, "products.view");
+  authorize(ctx, "products.prices.view");
   return doorCards(ctx, listActiveProducts(ctx.db, "door"));
 }
 
@@ -266,8 +266,8 @@ function doorOptions(ctx: Context, productId: number): DoorOption[] {
 }
 
 export function getDoorProduct(ctx: Context, slug: string) {
-  authorize(ctx, "catalog.read");
-  authorize(ctx, "price.read.local");
+  authorize(ctx, "products.view");
+  authorize(ctx, "products.prices.view");
   const id = Number(/-(\d+)$/.exec(slug)?.[1]);
   const product = id ? findProduct(ctx.db, id) : undefined;
   if (

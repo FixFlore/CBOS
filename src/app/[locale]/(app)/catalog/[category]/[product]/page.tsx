@@ -330,7 +330,7 @@ export default async function ProductPage({
   const { ok, error } = await searchParams;
   // Owner: choose the cover among the product's photos (database categories only).
   const coverFor = (currentId: number | null) =>
-    can(ctx.principal?.role, "catalog.write")
+    can(ctx, "products.edit")
       ? {
           locale,
           category,
@@ -367,7 +367,7 @@ export default async function ProductPage({
             locale,
             dict,
             product,
-            can(ctx.principal?.role, "price.write"),
+            can(ctx, "products.prices.edit"),
           )
         : prototypeView(getCatalogProduct(ctx, category, product), locale, dict);
   } catch (e) {
@@ -377,7 +377,7 @@ export default async function ProductPage({
   // Sofas from the database can go straight into a draft offer the user may edit.
   const role = ctx.principal?.role;
   const offerTarget: PanelOfferTarget | null =
-    category === "sofa" && can(role, "offer.edit_draft")
+    category === "sofa" && can(ctx, "offers.edit")
       ? {
           locale,
           newOfferHref: `/${locale}/offers/new`,

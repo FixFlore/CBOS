@@ -1,6 +1,6 @@
-import { and, asc, count, desc, eq, ne } from "drizzle-orm";
+import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { sessions, users, type Role } from "../db/schema";
+import { roles, sessions, userShowrooms, users, type Role, type UserStatus } from "../db/schema";
 
 // Query-only data access (bertoos-database rule 2). Imported only by use cases.
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
@@ -13,23 +13,34 @@ export function findUserById(db: Tx, id: number) {
   return db.select().from(users).where(eq(users.id, id)).get();
 }
 
-export function countOwners(db: Tx): number {
-  return db.select({ n: count() }).from(users).where(eq(users.role, "owner")).get()?.n ?? 0;
+/** Users whose role has every permission (the locked Owner role) — the business authority. */
+const superUser = sql`${users.role} IN (SELECT ${roles.key} FROM ${roles} WHERE ${roles.allPermissions} = 1)`;
+
+export function countSuperUsers(db: Tx): number {
+  return db.select({ n: count() }).from(users).where(superUser).get()?.n ?? 0;
 }
 
-export function countActiveOwnersExcept(db: Tx, exceptId: number): number {
+export function countActiveSuperUsersExcept(db: Tx, exceptId: number): number {
   return (
     db
       .select({ n: count() })
       .from(users)
-      .where(and(eq(users.role, "owner"), eq(users.active, true), ne(users.id, exceptId)))
+      .where(and(superUser, eq(users.status, "active"), ne(users.id, exceptId)))
       .get()?.n ?? 0
   );
 }
 
 export function insertUser(
   db: Tx,
-  values: { name: string; email: string; passwordHash: string; role: Role; now: string },
+  values: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    role: Role;
+    phone?: string | null;
+    createdBy?: number | null;
+    now: string;
+  },
 ) {
   return db
     .insert(users)
@@ -38,6 +49,8 @@ export function insertUser(
       email: values.email,
       passwordHash: values.passwordHash,
       role: values.role,
+      phone: values.phone ?? null,
+      createdBy: values.createdBy ?? null,
       createdAt: values.now,
       updatedAt: values.now,
     })
@@ -50,7 +63,13 @@ export function updateUser(
   db: Tx,
   id: number,
   expectedVersion: number,
-  values: Partial<{ role: Role; active: boolean; passwordHash: string; name: string }>,
+  values: Partial<{
+    role: Role;
+    status: UserStatus;
+    passwordHash: string;
+    name: string;
+    phone: string | null;
+  }>,
   now: string,
 ) {
   return db
@@ -61,11 +80,32 @@ export function updateUser(
     .get();
 }
 
+export function setLastLogin(db: Tx, id: number, now: string) {
+  db.update(users).set({ lastLoginAt: now }).where(eq(users.id, id)).run();
+}
+
 export function deleteSessionsForUser(db: Tx, userId: number): number {
   return db.delete(sessions).where(eq(sessions.userId, userId)).run().changes;
 }
 
 /** All users, active first, then by name. The table is small (showroom staff). */
 export function listAllUsers(db: Tx) {
-  return db.select().from(users).orderBy(desc(users.active), asc(users.name)).all();
+  return db
+    .select()
+    .from(users)
+    .orderBy(sql`${users.status} <> 'active'`, asc(users.name))
+    .all();
+}
+
+export function listUserShowrooms(db: Tx, userIds: number[]) {
+  if (!userIds.length) return [];
+  return db.select().from(userShowrooms).where(inArray(userShowrooms.userId, userIds)).all();
+}
+
+export function replaceUserShowrooms(db: Tx, userId: number, showroomIds: number[]) {
+  db.delete(userShowrooms).where(eq(userShowrooms.userId, userId)).run();
+  if (showroomIds.length)
+    db.insert(userShowrooms)
+      .values(showroomIds.map((showroomId) => ({ userId, showroomId })))
+      .run();
 }

@@ -48,6 +48,7 @@ await createUser(ctx, {
   email: "sales@e2e.test",
   password: process.env.E2E_SALES_PASSWORD!,
   role: "sales",
+  showroomIds: [1], // Prishtina (migration 0013)
 });
 
 await makeJpeg(path.join(libDir, "Door", "Bella", "25252.jpg"), { seed: 1, gps: true });

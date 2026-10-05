@@ -16,8 +16,8 @@ export default async function OffersPage({
 }) {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
-  const { ctx, principal } = await requirePrincipal(locale);
-  if (!can(principal.role, "offer.read")) notFound();
+  const { ctx } = await requirePrincipal(locale);
+  if (!can(ctx, "offers.view")) notFound();
   const dict = getDictionary(locale);
   const offers = listOffers(ctx);
   const { ok, error } = await searchParams;
@@ -28,7 +28,7 @@ export default async function OffersPage({
         title={t(dict, "offers.title")}
         subtitle={t(dict, "offers.subtitle")}
         actions={
-          can(principal.role, "offer.create") && (
+          can(ctx, "offers.create") && (
             <a
               href={`/${locale}/offers/new`}
               className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-ink px-5 text-sm tracking-wide text-ivory hover:bg-bronze-dark"

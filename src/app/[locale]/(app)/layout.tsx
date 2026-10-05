@@ -6,34 +6,35 @@ import { getDictionary, isLocale, t, type Dictionary, type Locale } from "@/lib/
 import { logoutAction } from "@/server/actions/auth";
 import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
-import type { Principal } from "@/server/context";
+import type { Context } from "@/server/context";
+import { getOwnAccount } from "@/server/usecases/users";
 
 // Application shell: sidebar on desktop, compact top bar + disclosure menu on tablet/phone.
 // Only implemented areas appear in the navigation; nothing implies features that do not exist.
 
-function navItems(locale: Locale, dict: Dictionary, principal: Principal) {
+function navItems(locale: Locale, dict: Dictionary, ctx: Context) {
   return [
     { href: `/${locale}`, label: t(dict, "nav.home") },
-    ...(can(principal.role, "catalog.read")
+    ...(can(ctx, "products.view")
       ? [{ href: `/${locale}/catalog`, label: t(dict, "nav.catalog") }]
       : []),
-    ...(can(principal.role, "offer.read")
+    ...(can(ctx, "offers.view")
       ? [{ href: `/${locale}/offers`, label: t(dict, "nav.offers") }]
       : []),
-    ...(can(principal.role, "offer.create")
+    ...(can(ctx, "offers.create")
       ? [{ href: `/${locale}/offers/cart`, label: t(dict, "nav.cart"), cart: true }]
       : []),
-    ...(can(principal.role, "client.read")
+    ...(can(ctx, "customers.view")
       ? [{ href: `/${locale}/clients`, label: t(dict, "nav.clients") }]
       : []),
-    ...(can(principal.role, "media.read")
-      ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }]
-      : []),
-    ...(can(principal.role, "media.review")
+    ...(can(ctx, "media.view") ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }] : []),
+    ...(can(ctx, "media.review")
       ? [{ href: `/${locale}/media/review`, label: t(dict, "nav.review") }]
       : []),
-    ...(can(principal.role, "user.manage")
-      ? [{ href: `/${locale}/users`, label: t(dict, "nav.users") }]
+    ...((["users.view", "roles.view", "showroom.view", "audit.view"] as const).some((p) =>
+      can(ctx, p),
+    )
+      ? [{ href: `/${locale}/settings`, label: t(dict, "nav.settings") }]
       : []),
   ];
 }
@@ -47,10 +48,11 @@ export default async function AppLayout({
 }) {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
-  const { principal } = await requirePrincipal(locale);
+  const { ctx, principal } = await requirePrincipal(locale);
   const dict = getDictionary(locale);
+  const me = getOwnAccount(ctx);
   const pathname = (await headers()).get("x-pathname") ?? `/${locale}`;
-  const items = navItems(locale, dict, principal);
+  const items = navItems(locale, dict, ctx);
   const otherLocale: Locale = locale === "sq" ? "en" : "sq";
   const switchHref = pathname.replace(/^\/(sq|en)(?=\/|$)/, `/${otherLocale}`);
   const isActive = (href: string) =>
@@ -89,7 +91,7 @@ export default async function AppLayout({
       >
         <p className="truncate">{principal.name}</p>
         <p className="eyebrow mt-1">
-          {t(dict, `roles.${principal.role}`)} · {t(dict, "nav.account")}
+          {me.roleName[locale]} · {t(dict, "nav.account")}
         </p>
       </a>
       <div className="flex items-center justify-between gap-2">

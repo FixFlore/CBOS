@@ -32,6 +32,7 @@ export async function seedUsers(db: Db, config: AppConfig) {
     email: "sales@example.test",
     password: SALES_PASSWORD,
     role: "sales",
+    showroomIds: [1], // Prishtina (migration 0013)
   });
   const salesP: Principal = {
     userId: sales.id,

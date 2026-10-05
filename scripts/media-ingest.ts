@@ -27,7 +27,7 @@ try {
   configureLogger({ level: config.logLevel, dir: path.join(config.dataDir, "logs") });
   const db = openDatabase(config.databasePath);
   const u = db.select().from(users).where(eq(users.email, flags.as.toLowerCase())).get();
-  if (!u || !u.active) fail(`No active user ${flags.as}`);
+  if (!u || u.status !== "active") fail(`No active user ${flags.as}`);
   const ctx = {
     db,
     config,

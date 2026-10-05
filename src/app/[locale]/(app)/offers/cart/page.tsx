@@ -13,6 +13,7 @@ import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { createOfferFromCartAction } from "@/server/actions/offers";
 import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
+import { myShowrooms } from "@/server/usecases/access";
 import { listClients } from "@/server/usecases/offers";
 
 // The offer cart: products picked on catalog pages → "Bëj ofertën" with a new or existing client.
@@ -26,9 +27,10 @@ export default async function CartPage({
 }) {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
-  const { ctx, principal } = await requirePrincipal(locale);
-  if (!can(principal.role, "offer.create")) notFound();
+  const { ctx } = await requirePrincipal(locale);
+  if (!can(ctx, "offers.create")) notFound();
   const dict = getDictionary(locale);
+  const rooms = myShowrooms(ctx);
   const clients = listClients(ctx);
   const { ok, error } = await searchParams;
 
@@ -74,7 +76,7 @@ export default async function CartPage({
             </Field>
             <div>
               <p className="eyebrow mb-3">{t(dict, "cart.new_client")}</p>
-              <ClientFields dict={dict} requireName={false} />
+              <ClientFields dict={dict} requireName={false} showrooms={rooms} />
             </div>
             <fieldset className="flex flex-col gap-1">
               <legend className="eyebrow mb-1.5">{t(dict, "offers.kind")}</legend>

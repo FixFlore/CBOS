@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditLog } from "@/server/db/schema";
 import { listAudit } from "@/server/usecases/audit";
-import { createUser, changeRole } from "@/server/usecases/users";
+import { createUser, updateUserProfile } from "@/server/usecases/users";
 import { createTestDb, type TestEnv } from "../helpers/db";
 import { ctxFor, seedUsers, testConfig } from "../helpers/context";
 
@@ -32,9 +32,16 @@ describe("authorization foundation", () => {
   it("rejects sales users for owner-only use cases", async () => {
     const { salesP, owner } = await seedUsers(env.db, config);
     const sales = ctxFor(env.db, config, salesP);
-    expect(() => listAudit(sales)).toThrow(expect.objectContaining({ code: "forbidden" }));
+    // Sales see only their own actions in the audit log (scope "own", ADR-031).
+    expect(listAudit(sales).every((e) => e.userName === "Sales One")).toBe(true);
     expect(() =>
-      changeRole(sales, { userId: owner.id, version: owner.version, role: "sales" }),
+      updateUserProfile(sales, {
+        userId: owner.id,
+        version: owner.version,
+        name: "x",
+        role: "sales",
+        showroomIds: [1],
+      }),
     ).toThrow(expect.objectContaining({ code: "forbidden" }));
     await expect(
       createUser(sales, {

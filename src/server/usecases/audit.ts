@@ -1,8 +1,8 @@
 import type { Db } from "../db/client";
 import { nowIso } from "../db/client";
-import { authorize } from "../auth/permissions";
 import type { Context } from "../context";
-import { insertAudit, listRecentAudit } from "../repositories/audit";
+import { insertAudit } from "../repositories/audit";
+import { listAuditLog } from "./access";
 
 // Audit infrastructure. Every command records who did what, in the same transaction as the change.
 // Personal-data fields are recorded as "changed" — never with values (bertoos-security rule 15).
@@ -45,17 +45,7 @@ export function recordAudit(
   });
 }
 
-/** Owner-only read of the most recent audit entries. */
+/** Most recent audit entries in the actor's scope (see access.listAuditLog). */
 export function listAudit(ctx: Context, input: { limit?: number } = {}) {
-  authorize(ctx, "audit.read");
-  const limit = Math.min(Math.max(input.limit ?? 50, 1), 500);
-  return listRecentAudit(ctx.db, limit).map((r) => ({
-    id: r.id,
-    userId: r.userId,
-    action: r.action,
-    entity: r.entity,
-    entityId: r.entityId,
-    changes: r.changesJson ? (JSON.parse(r.changesJson) as AuditChanges) : null,
-    createdAt: r.createdAt,
-  }));
+  return listAuditLog(ctx, { limit: Math.min(Math.max(input.limit ?? 50, 1), 500) });
 }

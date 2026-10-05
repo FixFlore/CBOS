@@ -64,7 +64,7 @@ function card(a: AssetRow, fileName: string | undefined): AssetCardDto {
 
 /** Row-level visibility for the current principal. */
 function visible(ctx: Context, a: AssetRow): boolean {
-  if (ctx.principal?.role === "owner") return true;
+  if (can(ctx, "media.hidden.view")) return true;
   return !a.archivedAt && !HIDDEN_FROM_SALES.includes(a.usageStatus);
 }
 
@@ -78,11 +78,11 @@ const listInput = z.object({
 });
 
 export function listLibrary(ctx: Context, raw: unknown = {}) {
-  const principal = authorize(ctx, "media.read");
+  authorize(ctx, "media.view");
   const parsed = listInput.safeParse(raw);
   if (!parsed.success) throw new ValidationError("Invalid filter");
   const f = parsed.data;
-  const isOwner = principal.role === "owner";
+  const isOwner = can(ctx, "media.hidden.view");
   if (!isOwner && f.usageStatus && HIDDEN_FROM_SALES.includes(f.usageStatus))
     return { items: [], total: 0, page: f.page, pageSize: f.pageSize };
   const { rows, total } = listAssets(ctx.db, {
@@ -108,12 +108,12 @@ export function listLibrary(ctx: Context, raw: unknown = {}) {
 }
 
 export function getAssetDetail(ctx: Context, assetId: number) {
-  const principal = authorize(ctx, "media.read");
+  authorize(ctx, "media.view");
   const a = findAssetById(ctx.db, assetId);
   if (!a || !visible(ctx, a)) throw new NotFoundError();
   const metadata = JSON.parse(a.metadataJson) as Record<string, unknown>;
-  const showLocation = can(principal.role, "media.location.read");
-  const isOwner = principal.role === "owner";
+  const showLocation = can(ctx, "media.location");
+  const isOwner = can(ctx, "media.hidden.view");
   const sources = listSourcesForAsset(ctx.db, a.id);
   return {
     ...card(a, sources[0]?.fileName),
@@ -211,14 +211,16 @@ export function getReviewQueue(ctx: Context) {
 }
 
 export function getLibrarySummary(ctx: Context) {
-  const principal = authorize(ctx, "media.read");
+  authorize(ctx, "media.view");
   const counts = libraryCounts(ctx.db);
-  return principal.role === "owner" ? counts : { total: listLibrary(ctx, { pageSize: 1 }).total };
+  return can(ctx, "media.hidden.view")
+    ? counts
+    : { total: listLibrary(ctx, { pageSize: 1 }).total };
 }
 
 /** Resolve a rendition file for streaming. Enforces the same visibility as the detail view. */
 export function getRenditionFile(ctx: Context, assetId: number, kind: string) {
-  authorize(ctx, "media.read");
+  authorize(ctx, "media.view");
   if (!(RENDITION_KINDS as readonly string[]).includes(kind)) throw new NotFoundError();
   const a = findAssetById(ctx.db, assetId);
   if (!a || !visible(ctx, a)) throw new NotFoundError();
@@ -233,8 +235,8 @@ export function getRenditionFile(ctx: Context, assetId: number, kind: string) {
 
 /** Tag chips for the library filter (only counting assets the principal may see). */
 export function listTags(ctx: Context) {
-  const principal = authorize(ctx, "media.read");
-  return tagCounts(ctx.db, principal.role === "owner" ? [] : HIDDEN_FROM_SALES, 40);
+  authorize(ctx, "media.view");
+  return tagCounts(ctx.db, can(ctx, "media.hidden.view") ? [] : HIDDEN_FROM_SALES, 40);
 }
 
 /**
@@ -243,7 +245,7 @@ export function listTags(ctx: Context) {
  * longer matches what was indexed (size/mtime) — re-scan first.
  */
 export function getOriginalFile(ctx: Context, assetId: number) {
-  authorize(ctx, "media.original.download");
+  authorize(ctx, "media.originals");
   const a = findAssetById(ctx.db, assetId);
   if (!a) throw new NotFoundError();
   const ext = a.format === "png" ? "png" : "jpg";

@@ -16,6 +16,7 @@ export type ClientValues = {
   building: string | null;
   floor: string | null;
   vatNumber: string | null;
+  showroomId: number | null;
 };
 
 export function listClientRows(db: Tx) {
@@ -153,6 +154,7 @@ export function listOfferRows(db: Pick<Db, "all">) {
     clientName: string;
     salespersonId: number;
     salespersonName: string;
+    showroomId: number | null;
     status: "draft" | "discarded";
     revisionNo: number;
     extraDiscountMinor: number;
@@ -161,6 +163,7 @@ export function listOfferRows(db: Pick<Db, "all">) {
   }>(sql`
     SELECT o.id, o.number, o.kind, o.currency, c.name AS clientName,
            o.salesperson_id AS salespersonId, u.name AS salespersonName,
+           o.showroom_id AS showroomId,
            r.status, r.revision_no AS revisionNo, r.extra_discount_minor AS extraDiscountMinor,
            coalesce((SELECT sum(l.net_minor) FROM offer_lines l WHERE l.revision_id = r.id), 0)
              AS subtotalMinor,

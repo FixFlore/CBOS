@@ -21,7 +21,8 @@ test("owner creates a sales user; duplicates are rejected; own account cannot be
   page,
 }) => {
   await signIn(page, "owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD);
-  await page.getByRole("link", { name: "Përdoruesit" }).first().click();
+  await page.getByRole("link", { name: "Cilësimet" }).first().click();
+  await page.getByRole("link", { name: /^Përdoruesit/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Përdoruesit");
 
   const form = page.locator("form", {
@@ -30,6 +31,7 @@ test("owner creates a sales user; duplicates are rejected; own account cannot be
   await form.locator('input[name="name"]').fill(NEW_USER.name);
   await form.locator('input[name="email"]').fill(NEW_USER.email);
   await form.locator('select[name="role"]').selectOption("sales");
+  await form.getByLabel("Prishtina").check();
   await form.locator('input[name="password"]').fill(NEW_USER.password);
   await form.getByRole("button").click();
   await expect(page.getByRole("status")).toHaveText("Përdoruesi u shtua.");
@@ -37,21 +39,31 @@ test("owner creates a sales user; duplicates are rejected; own account cannot be
 
   await form.locator('input[name="name"]').fill("Someone Else");
   await form.locator('input[name="email"]').fill("DRITA@e2e.test");
+  await form.getByLabel("Prishtina").check();
   await form.locator('input[name="password"]').fill("another-password-12");
   await form.getByRole("button").click();
   await expect(page.locator("main [role=alert]")).toHaveText("Ky email përdoret tashmë.");
 
-  // The owner's own card offers no deactivate button.
+  // The owner's own card offers no status change.
   const ownCard = page.locator("li", { hasText: "owner@e2e.test" });
-  await expect(ownCard.getByRole("button", { name: "Çaktivizo" })).toHaveCount(0);
+  await expect(ownCard.locator('select[name="status"]')).toHaveCount(0);
+
+  // Roles & permissions: the owner role is locked with every permission.
+  await page.goto("/sq/settings/roles");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rolet dhe lejet");
+  await expect(page.getByText("të gjitha lejet", { exact: true })).toBeVisible();
   await signOut(page);
 });
 
 test("sales user has no user management and changes their own password", async ({ page }) => {
   await signIn(page, NEW_USER.email, NEW_USER.password);
   await expect(page).toHaveURL(/\/sq$/);
-  await expect(page.getByRole("link", { name: "Përdoruesit" })).toHaveCount(0);
+  // Sales see Settings (their showroom, their own audit entries) but not user administration.
+  await page.goto("/sq/settings");
+  await expect(page.getByRole("link", { name: /^Përdoruesit/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Regjistri i veprimeve/ })).toBeVisible();
   expect((await page.goto("/sq/users"))?.status()).toBe(404);
+  expect((await page.goto("/sq/settings/roles"))?.status()).toBe(404);
 
   await page.goto("/sq/account");
   await expect(page.getByText(NEW_USER.email)).toBeVisible();
@@ -78,14 +90,24 @@ test("sales user has no user management and changes their own password", async (
   await expect(page).toHaveURL(/\/sq$/);
 });
 
-test("owner deactivates the sales user, who can then no longer sign in", async ({ page }) => {
+test("owner disables the sales user, who can then no longer sign in", async ({ page }) => {
   await signIn(page, "owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD);
   await expect(page).toHaveURL(/\/sq$/); // let the sign-in finish before navigating
   await page.goto("/sq/users");
   const card = page.locator("li", { hasText: NEW_USER.email });
-  await card.getByRole("button", { name: "Çaktivizo" }).click();
+  await card.getByText("Menaxho").click();
+  await card.locator('select[name="status"]').selectOption("disabled");
+  await card
+    .locator("form", { has: page.locator('select[name="status"]') })
+    .getByRole("button")
+    .click();
   await expect(page.getByRole("status")).toContainText("Ndryshimi u ruajt");
-  await expect(page.locator("li", { hasText: NEW_USER.email }).getByText("Joaktiv")).toBeVisible();
+  await expect(
+    page
+      .locator("li", { hasText: NEW_USER.email })
+      .getByText("Çaktivizuar", { exact: true })
+      .first(),
+  ).toBeVisible();
   await signOut(page);
 
   await signIn(page, NEW_USER.email, NEW_PASSWORD);

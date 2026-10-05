@@ -1,10 +1,20 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
+import { roles } from "./access";
 
 // Foundation tables only (Phase 1). No product/pricing/inventory tables — see docs/roadmap.md.
 
-export const ROLES = ["owner", "sales"] as const;
-export type Role = (typeof ROLES)[number];
+// Roles are data (ADR-031): `users.role` references `roles.key`. Feature code never names roles.
+export type Role = string;
+export const USER_STATUSES = ["active", "suspended", "disabled"] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
 
 export const users = sqliteTable(
   "users",
@@ -15,14 +25,22 @@ export const users = sqliteTable(
     // Stored lower-cased; login is case-insensitive.
     email: text("email").notNull().unique(),
     passwordHash: text("password_hash").notNull(),
-    role: text("role", { enum: ROLES }).notNull(),
-    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    role: text("role")
+      .notNull()
+      .references(() => roles.key, { onDelete: "restrict" }),
+    // Only `active` users can sign in; users are never deleted (history stays linked).
+    status: text("status", { enum: USER_STATUSES }).notNull().default("active"),
+    phone: text("phone"),
+    lastLoginAt: text("last_login_at"),
+    createdBy: integer("created_by").references((): AnySQLiteColumn => users.id, {
+      onDelete: "restrict",
+    }),
     version: integer("version").notNull().default(1),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
   (t) => [
-    check("users_role_check", sql`${t.role} IN ('owner','sales')`),
+    check("users_status_check", sql`${t.status} IN ('active','suspended','disabled')`),
     check("users_email_lower_check", sql`${t.email} = lower(${t.email})`),
   ],
 );

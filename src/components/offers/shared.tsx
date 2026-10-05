@@ -54,10 +54,13 @@ export function ClientFields({
   dict,
   c,
   requireName = true,
+  showrooms = [],
 }: {
   dict: Dictionary;
-  c?: ClientValues;
+  c?: ClientValues & { showroomId?: number | null };
   requireName?: boolean;
+  /** The showrooms this user may put the client in; a choice appears when there are several. */
+  showrooms?: { id: number; name: string }[];
 }) {
   const input = (name: keyof ClientValues, label: MessageKey, hint?: MessageKey, type = "text") => (
     <Field label={t(dict, label)}>
@@ -74,6 +77,21 @@ export function ClientFields({
   );
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {showrooms.length > 1 && (
+        <Field label={t(dict, "clients.showroom")}>
+          <select
+            name="showroomId"
+            defaultValue={c?.showroomId ?? showrooms[0]!.id}
+            className={inputClass}
+          >
+            {showrooms.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label={t(dict, "clients.type")}>
         <select name="type" defaultValue={c?.type ?? "individual"} className={inputClass}>
           <option value="individual">{t(dict, "clients.individual")}</option>

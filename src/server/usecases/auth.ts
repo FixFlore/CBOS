@@ -14,7 +14,7 @@ import {
   insertSession,
   touchSession,
 } from "../repositories/sessions";
-import { findUserByEmail } from "../repositories/users";
+import { findUserByEmail, setLastLogin } from "../repositories/users";
 import { recordAudit } from "./audit";
 
 // Authentication use cases (ADR-008). These run before a principal exists, so they take Deps.
@@ -48,7 +48,7 @@ export async function login(deps: Deps, raw: unknown, meta: { ip: string }): Pro
   const user = findUserByEmail(db, email);
   // Always run one argon2 verification so timing does not reveal whether the account exists.
   const ok = await verifyPassword(user?.passwordHash ?? (await getDummyHash()), password);
-  if (!user || !ok || !user.active) {
+  if (!user || !ok || user.status !== "active") {
     insertLoginAttempt(db, { email, ip: meta.ip, succeeded: false, now: nowIso(now) });
     throw new InvalidCredentialsError();
   }
@@ -59,6 +59,7 @@ export async function login(deps: Deps, raw: unknown, meta: { ip: string }): Pro
   db.transaction((tx) => {
     insertLoginAttempt(tx, { email, ip: meta.ip, succeeded: true, now: nowIso(now) });
     insertSession(tx, { tokenHash, userId: user.id, now: nowIso(now), expiresAt });
+    setLastLogin(tx, user.id, nowIso(now));
     recordAudit(tx, {
       userId: user.id,
       action: "auth.login",
@@ -97,7 +98,7 @@ export function resolveSession(
   const idleLimit = now.getTime() - deps.config.session.idleMinutes * 60_000;
   const expired =
     session.expiresAt <= nowIso(now) || new Date(session.lastSeenAt).getTime() < idleLimit;
-  if (expired || !user.active) {
+  if (expired || user.status !== "active") {
     deleteSessionById(deps.db, session.id);
     return null;
   }

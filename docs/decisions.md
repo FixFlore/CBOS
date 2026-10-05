@@ -333,6 +333,31 @@ pages, and the owner's rules (A1 for doors).
 **Open:** handle prices, each door's standard handle, lock types (WC / without lock), filling,
 wall thickness above 30 cm, frame widening — owner to give prices.
 
+### ADR-031 — Roles, permissions and showroom scope · accepted · 2026-10-05
+**Context:** the owner asked for a simple, expandable user hierarchy (Owner, Showroom Manager,
+Sales Team, System Admin; Finance later) with showroom scoping, and decided (2026-10-05):
+showrooms Prishtina and Vushtrri; sales and managers see all offers of their showroom; only the
+owner approves; Manager/Sales roles editable in the UI, Owner locked with every permission; no
+"invited" status — users are created in the admin panel and disabled when they leave; during the
+test phase the owner (furkan.gjyshinca.b@gmail.com) also holds the technical permissions.
+Supersedes the two fixed roles of CLAUDE.md / ADR-008 and C5 (sales: own showroom, not all).
+**Decision:**
+- `roles` (key, names, `all_permissions` for the locked super role, `scoped`, `locked`) and
+  `role_permissions` (role, permission, scope `all | showroom | own`) are data: a new role
+  (e.g. Finance Staff) is rows, not a rebuild. The permission **catalogue** stays in code
+  (`auth/permissions.ts`), because a permission only exists where the code checks it.
+- Users: `role` → roles.key, `status` active | suspended | disabled (never deleted), phone,
+  `last_login_at`, `created_by`; showrooms via `user_showrooms`.
+- `showrooms` + `clients.showroom_id`, `offers.showroom_id` (an offer belongs to its client's
+  showroom). Every query filters through `scopeOf(ctx, permission)`: all / my showrooms / my own.
+  Out-of-scope rows answer "not found". Existing data was assigned to Prishtina.
+- `authorize(ctx, permission)` stays the only gate; grants are read from the database once per
+  request, so permission changes apply immediately. No role names in feature code.
+- Privilege escalation guard: a user without `all_permissions` can only manage users of their own
+  showrooms whose role grants are a subset of their own, never a super-role user.
+- Orders, dashboards, reports and finance permissions are reserved names, built with their ADRs.
+**Consequence:** Settings → Users, Roles & Permissions, Showrooms, Audit Log.
+
 ## Dependencies (runtime, beyond baseline)
 
 | Dependency | Why | Alternative rejected |

@@ -29,8 +29,8 @@ export default async function ReviewPage({
   const { locale: raw } = await params;
   const { ok, error } = await searchParams;
   const locale: Locale = isLocale(raw) ? raw : "sq";
-  const { ctx, principal } = await requirePrincipal(locale);
-  if (!can(principal.role, "media.review")) notFound();
+  const { ctx } = await requirePrincipal(locale);
+  if (!can(ctx, "media.review")) notFound();
   const dict = getDictionary(locale);
   const q = getReviewQueue(ctx);
   const returnTo = `/${locale}/media/review`;
@@ -64,7 +64,7 @@ export default async function ReviewPage({
         </p>
       )}
 
-      {can(principal.role, "media.ingest") && (
+      {can(ctx, "media.ingest") && (
         <Card className="mb-10">
           <SectionTitle>{t(dict, "review.import_title")}</SectionTitle>
           {importRunning ? (

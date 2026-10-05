@@ -1,7 +1,37 @@
 # Permissions
 
-V1 principals: authenticated **users** with role `owner` or `sales`. Clients have **no access to
-the application** in V1 — they receive the final offer PDF (ADR-006).
+V1 principals: authenticated **users** with a role (ADR-031). Clients have **no access to the
+application** in V1 — they receive the final offer PDF (ADR-006).
+
+## Implemented model (ADR-031, 2026-10-05)
+
+- Permission catalogue: `src/server/auth/permissions.ts` (code). Role → permission → scope:
+  `role_permissions` (data, editable by the owner in Settings → Roles & permissions; the `owner`
+  role is locked with `all_permissions`). Scope `all` | `showroom` (rows of the user's assigned
+  showrooms) | `own` (rows the user created / is salesperson of).
+- `authorize(ctx, permission)` + `scopeOf` / `inScope` in every use case; rows outside scope answer
+  "not found". Grants are read once per request, so changes apply immediately.
+- Users: status `active | suspended | disabled` (never deleted); showrooms via `user_showrooms`.
+  Non-owner managers manage only users of their showrooms whose role is within their own grants.
+- Seeded matrix (2026-10-05):
+
+| Permission | Owner | Showroom manager | Sales | System admin |
+|---|---|---|---|---|
+| products.view, products.prices.view, media.view | all | ✓ | ✓ | — |
+| products.edit, products.prices.edit, media.* (ingest, review, link, originals, location, archive, hidden) | all | — | — | — |
+| customers.view / create | all | showroom | showroom | — |
+| customers.edit | all | showroom | own | — |
+| offers.view / create | all | showroom | showroom | — |
+| offers.edit / discard | all | showroom | own | — |
+| offers.approve (reserved) | all | — | — | — |
+| users.view / create / edit / disable | all | showroom | — | — |
+| roles.view / roles.manage, showroom.manage | all | — | — | — |
+| showroom.view | all | showroom | showroom | — |
+| audit.view | all (+ system) | showroom | own | — |
+
+Reserved names (no feature yet): dashboard.view, sales.view, sales.reports.view, orders.*,
+finance.*, system.settings.*, system.logs.view. The historical design matrix below predates
+ADR-031 and is kept for reference.
 
 Deny by default. Every check happens in the **use-case layer** (ADR-012):
 `authorize(ctx, permission, resource)` plus row scoping inside the query. UI hiding and

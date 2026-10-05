@@ -5,7 +5,7 @@ import {
   createUser,
   getOwnAccount,
   listUsers,
-  setUserActive,
+  setUserStatus,
 } from "@/server/usecases/users";
 import { createTestDb, type TestEnv } from "../helpers/db";
 import { ctxFor, OWNER_PASSWORD, SALES_PASSWORD, seedUsers, testConfig } from "../helpers/context";
@@ -24,12 +24,13 @@ describe("user management (owner)", () => {
   it("lists users without password hashes, active first", async () => {
     const { ownerP, sales } = await seedUsers(env.db, config);
     const owner = ctxFor(env.db, config, ownerP);
-    setUserActive(owner, { userId: sales.id, version: sales.version, active: false });
+    setUserStatus(owner, { userId: sales.id, version: sales.version, status: "disabled" });
     await createUser(owner, {
       name: "Arta Sales",
       email: "arta@example.test",
       password: "arta-password-123",
       role: "sales",
+      showroomIds: [1],
     });
     const list = listUsers(owner);
     expect(list.map((u) => u.email)).toEqual([
@@ -37,7 +38,7 @@ describe("user management (owner)", () => {
       "owner@example.test",
       "sales@example.test",
     ]);
-    expect(list.at(-1)!.active).toBe(false);
+    expect(list.at(-1)!.status).toBe("disabled");
     expect(JSON.stringify(list)).not.toMatch(/argon2|passwordHash/);
   });
 
@@ -59,6 +60,7 @@ describe("user management (owner)", () => {
         email: "SALES@example.test",
         password: "long-enough-password",
         role: "sales",
+        showroomIds: [1],
       }),
     ).rejects.toMatchObject({ code: "conflict" });
   });
@@ -72,10 +74,10 @@ describe("user management (owner)", () => {
       role: "owner",
     });
     expect(() =>
-      setUserActive(ctxFor(env.db, config, ownerP), {
+      setUserStatus(ctxFor(env.db, config, ownerP), {
         userId: owner.id,
         version: owner.version,
-        active: false,
+        status: "disabled",
       }),
     ).toThrow(expect.objectContaining({ details: { reason: "self_deactivate" } }));
   });

@@ -119,7 +119,7 @@ export function coverOf(ctx: Context, p: ProductRow, automatic: number | null): 
 
 /** Owner: one of the product's photos becomes its cover (null = automatic again). Audited. */
 export function setProductCover(ctx: Context, input: { slug: string; assetId: number | null }) {
-  const p = authorize(ctx, "catalog.write");
+  const p = authorize(ctx, "products.edit");
   const product = findProduct(ctx.db, idFromSlug(input.slug));
   if (!product || product.status !== "active" || productSlug(product) !== input.slug)
     throw new NotFoundError();
@@ -184,15 +184,15 @@ function cards(ctx: Context, products: ReturnType<typeof listActiveProducts>): S
 
 /** Sofa and corner models for the catalog grid (sales and owner). */
 export function listSofaCatalog(ctx: Context): SofaCard[] {
-  authorize(ctx, "catalog.read");
-  authorize(ctx, "price.read.local");
+  authorize(ctx, "products.view");
+  authorize(ctx, "products.prices.view");
   return cards(ctx, listActiveProducts(ctx.db, "sofa"));
 }
 
 /** One sofa or corner model with its pieces, sets, prices (fabric + leather) and media. */
 export function getSofaProduct(ctx: Context, slug: string) {
-  authorize(ctx, "catalog.read");
-  authorize(ctx, "price.read.local");
+  authorize(ctx, "products.view");
+  authorize(ctx, "products.prices.view");
   const product = findProduct(ctx.db, idFromSlug(slug));
   if (
     !product ||
@@ -261,7 +261,7 @@ export function getSofaProduct(ctx: Context, slug: string) {
 
 /** Owner: every piece and set of a model with its current price and full price history. */
 export function getSofaPrices(ctx: Context, slug: string) {
-  authorize(ctx, "price.write");
+  authorize(ctx, "products.prices.edit");
   const product = findProduct(ctx.db, idFromSlug(slug));
   if (
     !product ||
@@ -303,7 +303,7 @@ const setPriceInput = z.object({
 
 /** Owner: a new price (with fabric, VAT-inclusive) takes effect now. History is never changed. */
 export function setSellablePrice(ctx: Context, input: z.input<typeof setPriceInput>) {
-  const principal = authorize(ctx, "price.write");
+  const principal = authorize(ctx, "products.prices.edit");
   const parsed = setPriceInput.safeParse(input);
   if (!parsed.success) throw new ValidationError("invalid price");
   const { sellableId, amountMinor } = parsed.data;
@@ -474,8 +474,8 @@ function createModel(w: Writer, p: z.infer<typeof productSeed>) {
 
 /** Owner: imports models that do not exist yet (same name + kind are skipped, never overwritten). */
 export function importCatalog(ctx: Context, seed: CatalogSeed) {
-  const principal = authorize(ctx, "catalog.write");
-  authorize(ctx, "price.write");
+  const principal = authorize(ctx, "products.edit");
+  authorize(ctx, "products.prices.edit");
   const parsed = seedSchema.safeParse(seed);
   if (!parsed.success) throw new ValidationError("invalid catalog data", parsed.error.issues);
   const data = parsed.data;
@@ -520,8 +520,8 @@ export type SofaSync = z.input<typeof syncSchema>;
  * added; notes and "leather only" are replaced when given. One transaction, audited per model.
  */
 export function syncSofaCatalog(ctx: Context, input: SofaSync) {
-  const principal = authorize(ctx, "catalog.write");
-  authorize(ctx, "price.write");
+  const principal = authorize(ctx, "products.edit");
+  authorize(ctx, "products.prices.edit");
   const parsed = syncSchema.safeParse(input);
   if (!parsed.success) throw new ValidationError("invalid sofa list", parsed.error.issues);
   const data = parsed.data;

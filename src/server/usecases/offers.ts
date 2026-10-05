@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { money } from "@/lib/shared/money";
-import { authorize } from "../auth/permissions";
+import { assertInScope, authorize, can, inScope, scopeOf } from "../auth/permissions";
 import type { Context } from "../context";
 import { nowIso } from "../db/client";
 import { leatherPrice } from "../domain/catalog/pricing";
@@ -44,6 +44,7 @@ import {
   updateClient as updateClientRow,
   updateLine as updateLineRow,
 } from "../repositories/offers";
+import { listShowrooms } from "../repositories/access";
 import { recordAudit } from "./audit";
 import { doorChoice, priceDoorLine, type LineOption } from "./doors";
 
@@ -94,9 +95,17 @@ const clientInput = z.object({
   vatNumber: text(40),
 });
 
-export type ClientDto = z.output<typeof clientInput> & { id: number; version: number };
+export type ClientDto = z.output<typeof clientInput> & {
+  id: number;
+  version: number;
+  showroomId: number | null;
+  canEdit: boolean;
+};
 
-const clientDto = (c: ReturnType<typeof listClientRows>[number]): ClientDto => ({
+type ClientRow = ReturnType<typeof listClientRows>[number];
+const clientScope = (c: ClientRow) => ({ showroomId: c.showroomId, ownerId: c.createdBy });
+
+const clientDto = (ctx: Context, c: ClientRow): ClientDto => ({
   id: c.id,
   version: c.version,
   type: c.type,
@@ -107,48 +116,89 @@ const clientDto = (c: ReturnType<typeof listClientRows>[number]): ClientDto => (
   building: c.building,
   floor: c.floor,
   vatNumber: c.vatNumber,
+  showroomId: c.showroomId,
+  canEdit: can(ctx, "customers.edit") && inScope(ctx, "customers.edit", clientScope(c)),
 });
 
+/** Clients in scope: all, those of my showrooms, or those I created (ADR-031). */
 export function listClients(ctx: Context): ClientDto[] {
-  authorize(ctx, "client.read");
-  return listClientRows(ctx.db).map(clientDto);
+  authorize(ctx, "customers.view");
+  return listClientRows(ctx.db)
+    .filter((c) => inScope(ctx, "customers.view", clientScope(c)))
+    .map((c) => clientDto(ctx, c));
 }
 
+/**
+ * The showroom a new / moved client goes to: the chosen one if the actor may use it, else the
+ * actor's only showroom. Scope "all" may use every active showroom.
+ */
+function clientShowroom(ctx: Context, chosen: number | null): number {
+  const s = scopeOf(ctx, "customers.create");
+  const allowed = listShowrooms(ctx.db)
+    .filter((r) => r.active && (s.kind === "all" || s.showroomIds.includes(r.id)))
+    .map((r) => r.id);
+  if (chosen !== null) {
+    if (!allowed.includes(chosen)) throw new ForbiddenError();
+    return chosen;
+  }
+  if (allowed.length === 1) return allowed[0]!;
+  throw new ValidationError("choose a showroom", { reason: "showroom_required" });
+}
+
+const showroomChoice = z.number().int().positive().nullable().default(null);
+
 export function createClient(ctx: Context, raw: unknown): ClientDto {
-  const p = authorize(ctx, "client.create");
-  const input = parse(clientInput, raw);
+  const p = authorize(ctx, "customers.create");
+  const { showroomId, ...input } = parse(clientInput.extend({ showroomId: showroomChoice }), raw);
+  const room = clientShowroom(ctx, showroomId);
   return ctx.db.transaction((tx) => {
-    const c = insertClient(tx, { ...input, createdBy: p.userId, now: nowIso() });
+    const c = insertClient(tx, { ...input, showroomId: room, createdBy: p.userId, now: nowIso() });
     recordAudit(tx, {
       userId: p.userId,
       action: "client.created",
       entity: "client",
       entityId: c.id,
-      changes: { type: c.type, name: true },
+      changes: { type: c.type, showroom: room, name: true },
     });
-    return clientDto(c);
+    return clientDto(ctx, c);
   });
 }
 
 export function updateClient(ctx: Context, raw: unknown): ClientDto {
-  const p = authorize(ctx, "client.edit");
-  const { id, version, ...input } = parse(
-    clientInput.extend({ id: z.number().int().positive(), version: z.number().int().positive() }),
+  const p = authorize(ctx, "customers.edit");
+  const { id, version, showroomId, ...input } = parse(
+    clientInput.extend({
+      id: z.number().int().positive(),
+      version: z.number().int().positive(),
+      showroomId: showroomChoice,
+    }),
     raw,
   );
   return ctx.db.transaction((tx) => {
     const c = findClient(tx, id);
-    if (!c || c.anonymizedAt) throw new NotFoundError();
-    const u = updateClientRow(tx, id, version, input, nowIso());
+    if (!c || c.anonymizedAt || !inScope(ctx, "customers.view", clientScope(c)))
+      throw new NotFoundError();
+    if (!inScope(ctx, "customers.edit", clientScope(c))) throw new ForbiddenError();
+    const room =
+      showroomId === null || showroomId === c.showroomId
+        ? c.showroomId
+        : clientShowroom(ctx, showroomId);
+    const u = updateClientRow(tx, id, version, { ...input, showroomId: room }, nowIso());
     if (!u) throw new ConflictError();
     recordAudit(tx, {
       userId: p.userId,
       action: "client.updated",
       entity: "client",
       entityId: id,
-      changes: { name: true, phone: true, email: true, address: true },
+      changes: {
+        name: true,
+        phone: true,
+        email: true,
+        address: true,
+        ...(room !== c.showroomId ? { showroom: { from: c.showroomId, to: room } } : {}),
+      },
     });
-    return clientDto(u);
+    return clientDto(ctx, u);
   });
 }
 
@@ -165,7 +215,7 @@ export type OfferCatalogItem = {
 
 /** Sofa models with every priced piece and set, for adding lines (local prices, VAT incl.). */
 export function listOfferCatalog(ctx: Context) {
-  authorize(ctx, "offer.edit_draft");
+  authorize(ctx, "offers.edit");
   const list = findPriceList(ctx.db, LIST);
   if (!list) throw new NotFoundError("price list missing");
   const products = listActiveProducts(ctx.db, "sofa");
@@ -219,20 +269,29 @@ const qty = z.number().int().min(1).max(1_000_000);
 const discountBp = z.number().int().min(0).max(10_000).default(0);
 
 export function createOffer(ctx: Context, raw: unknown) {
-  const p = authorize(ctx, "offer.create");
+  const p = authorize(ctx, "offers.create");
   const input = parse(
     z.object({ clientId: z.number().int().positive(), kind: z.enum(["domestic", "export"]) }),
     raw,
   );
   return ctx.db.transaction((tx) => {
     const client = findClient(tx, input.clientId);
-    if (!client || client.anonymizedAt) throw new NotFoundError();
+    if (
+      !client ||
+      client.anonymizedAt ||
+      !inScope(ctx, "customers.view", { showroomId: client.showroomId, ownerId: client.createdBy })
+    )
+      throw new NotFoundError();
+    // The offer belongs to the client's showroom (ADR-031); the actor must work there.
+    if (!inScope(ctx, "offers.create", { showroomId: client.showroomId, ownerId: p.userId }))
+      throw new ForbiddenError();
     const now = nowIso();
     const o = insertOffer(tx, {
       clientId: client.id,
       salespersonId: p.userId,
       kind: input.kind,
       currency: CURRENCY,
+      showroomId: client.showroomId,
       createdAt: now,
     });
     const r = insertRevision(tx, {
@@ -272,13 +331,15 @@ function editDraft<T>(
     rev: NonNullable<ReturnType<typeof latestRevision>>,
     offer: NonNullable<ReturnType<typeof findOffer>>,
   ) => T,
-  permission: "offer.edit_draft" | "offer.discard_draft" = "offer.edit_draft",
+  permission: "offers.edit" | "offers.discard" = "offers.edit",
 ): T {
   const p = authorize(ctx, permission);
   return ctx.db.transaction((tx) => {
     const offer = findOffer(tx, input.offerId);
     if (!offer) throw new NotFoundError();
-    if (p.role !== "owner" && offer.salespersonId !== p.userId) throw new ForbiddenError();
+    const row = { showroomId: offer.showroomId, ownerId: offer.salespersonId };
+    assertInScope(ctx, "offers.view", row);
+    if (!inScope(ctx, permission, row)) throw new ForbiddenError();
     const rev = latestRevision(tx, offer.id);
     if (!rev || rev.status !== "draft") throw new ConflictError("not_draft");
     const now = nowIso();
@@ -488,25 +549,36 @@ export function discardDraft(ctx: Context, raw: unknown) {
     input,
     "discarded",
     (tx, rev) => touchRevision(tx, rev.id, rev.version, { status: "discarded" }, nowIso()),
-    "offer.discard_draft",
+    "offers.discard",
   );
 }
 
 // ---- reading ------------------------------------------------------------------------------
 
+/** Offers in scope: all, those of my showrooms (sales see their whole showroom), or my own. */
 export function listOffers(ctx: Context) {
-  const p = authorize(ctx, "offer.read"); // C5: sales see all offers
-  return listOfferRows(ctx.db).map((r) => ({
-    ...r,
-    totalMinor: r.subtotalMinor - r.extraDiscountMinor,
-    mine: r.salespersonId === p.userId,
-  }));
+  const p = authorize(ctx, "offers.view");
+  return listOfferRows(ctx.db)
+    .filter((r) =>
+      inScope(ctx, "offers.view", { showroomId: r.showroomId, ownerId: r.salespersonId }),
+    )
+    .map((r) => ({
+      ...r,
+      totalMinor: r.subtotalMinor - r.extraDiscountMinor,
+      mine: r.salespersonId === p.userId,
+      canEdit:
+        r.status === "draft" &&
+        can(ctx, "offers.edit") &&
+        inScope(ctx, "offers.edit", { showroomId: r.showroomId, ownerId: r.salespersonId }),
+    }));
 }
 
 export function getOffer(ctx: Context, id: number) {
-  const p = authorize(ctx, "offer.read");
+  authorize(ctx, "offers.view");
   const offer = findOffer(ctx.db, id);
   if (!offer) throw new NotFoundError();
+  const scopeRow = { showroomId: offer.showroomId, ownerId: offer.salespersonId };
+  assertInScope(ctx, "offers.view", scopeRow);
   const rev = latestRevision(ctx.db, offer.id)!;
   const client = findClient(ctx.db, offer.clientId)!;
   const lines = listLines(ctx.db, rev.id).map((l) => ({
@@ -526,14 +598,15 @@ export function getOffer(ctx: Context, id: number) {
     currency: offer.currency,
     createdAt: offer.createdAt,
     salesperson: findUserName(ctx.db, offer.salespersonId),
-    client: clientDto(client),
+    client: clientDto(ctx, client),
     revision: rev,
     lines,
     totals,
     approvalReasons: approvalReasons(lines, totals.effectiveDiscountBp, isExport),
     discountLimitBp: SALES_DISCOUNT_LIMIT_BP,
     company: COMPANY,
-    canEdit: rev.status === "draft" && (p.role === "owner" || offer.salespersonId === p.userId),
+    canEdit:
+      rev.status === "draft" && can(ctx, "offers.edit") && inScope(ctx, "offers.edit", scopeRow),
   };
 }
 

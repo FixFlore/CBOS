@@ -78,6 +78,27 @@
       "when": 1791186589942,
       "tag": "0010_product_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1791202522420,
+      "tag": "0011_roles_showrooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1791202540110,
+      "tag": "0012_drop_user_active",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1791202568441,
+      "tag": "0013_roles_seed",
+      "breakpoints": true
     }
   ]
 }

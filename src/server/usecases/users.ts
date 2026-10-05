@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { nowIso } from "../db/client";
-import { ROLES } from "../db/schema";
+import { USER_STATUSES, type Scope, type UserStatus } from "../db/schema";
 import { assertPasswordPolicy, hashPassword, verifyPassword } from "../auth/password";
-import { authorize } from "../auth/permissions";
+import { authorize, grantsOf, scopeOf, type Permission } from "../auth/permissions";
 import type { Context, Deps } from "../context";
 import {
   ConflictError,
@@ -13,53 +13,61 @@ import {
   UnauthenticatedError,
   ValidationError,
 } from "../errors";
+import { findRole, listRolePermissions, listRoles, listShowrooms } from "../repositories/access";
 import { countRecentFailures, insertLoginAttempt } from "../repositories/sessions";
 import {
-  countActiveOwnersExcept,
-  countOwners,
+  countActiveSuperUsersExcept,
+  countSuperUsers,
   deleteSessionsForUser,
   findUserByEmail,
   findUserById,
   insertUser,
   listAllUsers,
+  listUserShowrooms,
+  replaceUserShowrooms,
   updateUser,
 } from "../repositories/users";
 import { recordAudit } from "./audit";
 
-// User administration (ADR-008). Every change to role, active flag or password revokes all of
-// the user's sessions. Users are never deleted (trigger users_no_delete).
+// User administration (ADR-008, ADR-031). Every change to role, status, showrooms or password
+// revokes all of the user's sessions. Users are never deleted (trigger users_no_delete): people
+// who leave are disabled. A user whose role is not the super role can only manage users of their
+// own showrooms whose role grants are a subset of their own — never a super-role user.
 
 const email = z.string().trim().toLowerCase().email().max(254);
-const newUserInput = z.object({
-  name: z.string().trim().min(1).max(120),
-  email,
-  password: z.string(),
-  role: z.enum(ROLES),
-});
+const phone = z
+  .string()
+  .trim()
+  .max(60)
+  .transform((s) => (s === "" ? null : s))
+  .nullable()
+  .default(null);
+const showroomIds = z.array(z.number().int().positive()).max(20).default([]);
 
 export type UserDto = {
   id: number;
   name: string;
   email: string;
-  role: "owner" | "sales";
-  active: boolean;
+  phone: string | null;
+  role: string;
+  status: UserStatus;
+  showroomIds: number[];
+  lastLoginAt: string | null;
   version: number;
 };
 
-function toDto(u: {
-  id: number;
-  name: string;
-  email: string;
-  role: "owner" | "sales";
-  active: boolean;
-  version: number;
-}): UserDto {
+type UserRow = NonNullable<ReturnType<typeof findUserById>>;
+
+function toDto(u: UserRow, showrooms: number[]): UserDto {
   return {
     id: u.id,
     name: u.name,
     email: u.email,
+    phone: u.phone,
     role: u.role,
-    active: u.active,
+    status: u.status,
+    showroomIds: showrooms,
+    lastLoginAt: u.lastLoginAt,
     version: u.version,
   };
 }
@@ -74,20 +82,76 @@ function parse<T>(schema: z.ZodType<T>, raw: unknown): T {
   return r.data;
 }
 
-/** Local bootstrap: creates the first owner. Refused once any owner exists (CLI only). */
+const RANK: Record<Scope, number> = { own: 1, showroom: 2, all: 3 };
+
+/**
+ * Privilege-escalation guard. The actor may give `roleKey` + `showrooms` to someone (or manage a
+ * user who currently has them) only if: the actor has the super role, or the role is not a super
+ * role, all of its grants are within the actor's own grants, and the showrooms are the actor's.
+ */
+function assertCanAssign(ctx: Context, roleKey: string, showrooms: number[]) {
+  const g = grantsOf(ctx)!;
+  if (g.all) return;
+  const role = findRole(ctx.db, roleKey);
+  if (!role) throw new ValidationError("unknown role", { reason: "unknown_role" });
+  const fail = () => {
+    throw new ForbiddenError("Not allowed to manage this user");
+  };
+  if (role.allPermissions) fail();
+  for (const r of listRolePermissions(ctx.db).filter((x) => x.roleKey === roleKey)) {
+    const mine = g.perms.get(r.permission);
+    if (!mine || RANK[mine] < RANK[r.scope]) fail();
+  }
+  if (showrooms.some((id) => !g.showroomIds.includes(id))) fail();
+}
+
+function showroomsOf(ctx: Context, userId: number) {
+  return listUserShowrooms(ctx.db, [userId]).map((r) => r.showroomId);
+}
+
+/** Loads a user the actor may act on with `permission` (scope: all / their showrooms / self). */
+function loadManaged(ctx: Context, permission: Permission, userId: number) {
+  const s = scopeOf(ctx, permission);
+  const u = findUserById(ctx.db, userId);
+  if (!u) throw new NotFoundError();
+  const rooms = showroomsOf(ctx, u.id);
+  const visible =
+    s.kind === "all" ||
+    (s.kind === "own" ? u.id === s.userId : rooms.some((id) => s.showroomIds.includes(id)));
+  if (!visible) throw new NotFoundError();
+  assertCanAssign(ctx, u.role, rooms);
+  return { u, rooms };
+}
+
+function validateAssignment(ctx: Context, roleKey: string, rooms: number[]) {
+  const role = findRole(ctx.db, roleKey);
+  if (!role) throw new ValidationError("unknown role", { reason: "unknown_role" });
+  const known = new Set(listShowrooms(ctx.db).map((s) => s.id));
+  if (rooms.some((id) => !known.has(id))) throw new NotFoundError();
+  if (role.scoped && rooms.length === 0)
+    throw new ValidationError("showroom required", { reason: "showroom_required" });
+  assertCanAssign(ctx, roleKey, rooms);
+}
+
+/** Local bootstrap: creates the first owner (super role). Refused once one exists (CLI only). */
 export async function createFirstOwner(deps: Deps, raw: unknown): Promise<UserDto> {
-  const input = parse(newUserInput.omit({ role: true }), raw);
+  const input = parse(
+    z.object({ name: z.string().trim().min(1).max(120), email, password: z.string() }),
+    raw,
+  );
   assertPasswordPolicy(input.password);
-  if (countOwners(deps.db) > 0)
+  if (countSuperUsers(deps.db) > 0)
     throw new ForbiddenError("An owner already exists; use the owner account to add users");
   if (findUserByEmail(deps.db, input.email)) throw new ConflictError("Email already in use");
+  const superRole = listRoles(deps.db).find((r) => r.allPermissions);
+  if (!superRole) throw new NotFoundError("No owner role");
   const passwordHash = await hashPassword(input.password);
   return deps.db.transaction((tx) => {
     const u = insertUser(tx, {
       name: input.name,
       email: input.email,
       passwordHash,
-      role: "owner",
+      role: superRole.key,
       now: nowIso(),
     });
     recordAudit(tx, {
@@ -95,113 +159,154 @@ export async function createFirstOwner(deps: Deps, raw: unknown): Promise<UserDt
       action: "user.bootstrap_owner",
       entity: "user",
       entityId: u.id,
-      changes: { role: "owner", email: true },
+      changes: { role: superRole.key, email: true },
     });
-    return toDto(u);
+    return toDto(u, []);
   });
 }
 
+const newUserInput = z.object({
+  name: z.string().trim().min(1).max(120),
+  email,
+  phone,
+  password: z.string(),
+  role: z.string().min(1).max(60),
+  showroomIds,
+});
+
 export async function createUser(ctx: Context, raw: unknown): Promise<UserDto> {
-  const actor = authorize(ctx, "user.manage");
+  const actor = authorize(ctx, "users.create");
   const input = parse(newUserInput, raw);
+  validateAssignment(ctx, input.role, input.showroomIds);
   assertPasswordPolicy(input.password);
-  if (findUserByEmail(ctx.db, input.email)) {
-    throw new ConflictError("Email already in use");
-  }
+  if (findUserByEmail(ctx.db, input.email)) throw new ConflictError("Email already in use");
   const passwordHash = await hashPassword(input.password);
   return ctx.db.transaction((tx) => {
     const u = insertUser(tx, {
       name: input.name,
       email: input.email,
+      phone: input.phone,
       passwordHash,
       role: input.role,
+      createdBy: actor.userId,
       now: nowIso(),
     });
+    replaceUserShowrooms(tx, u.id, input.showroomIds);
     recordAudit(tx, {
       userId: actor.userId,
       action: "user.created",
       entity: "user",
       entityId: u.id,
-      changes: { role: u.role, email: true, name: true },
+      changes: { role: u.role, showrooms: input.showroomIds, email: true, name: true },
     });
-    return toDto(u);
+    return toDto(u, input.showroomIds);
   });
 }
 
-const changeInput = z.object({
+const change = z.object({
   userId: z.number().int().positive(),
   version: z.number().int().positive(),
 });
 
-function applyChange(
-  ctx: Context,
-  actorId: number,
-  input: { userId: number; version: number },
-  values: Parameters<typeof updateUser>[3],
-  action: string,
-  changes: Record<string, unknown>,
-): UserDto {
+/** Name, phone, role and showrooms. Role or showroom changes end the user's sessions. */
+export function updateUserProfile(ctx: Context, raw: unknown): UserDto {
+  const actor = authorize(ctx, "users.edit");
+  const input = parse(
+    change.extend({
+      name: z.string().trim().min(1).max(120),
+      phone,
+      role: z.string().min(1).max(60),
+      showroomIds,
+    }),
+    raw,
+  );
+  const { u, rooms } = loadManaged(ctx, "users.edit", input.userId);
+  validateAssignment(ctx, input.role, input.showroomIds);
+  const roleChanged = input.role !== u.role;
+  const roomsChanged = [...rooms].sort().join() !== [...input.showroomIds].sort().join();
+  if (roleChanged && u.id === actor.userId)
+    throw new ValidationError("You cannot change your own role", { reason: "self_role" });
   return ctx.db.transaction((tx) => {
-    const existing = findUserById(tx, input.userId);
-    if (!existing) throw new NotFoundError();
-    // Never leave BertoOS without an active owner.
-    const losesOwner =
-      existing.role === "owner" &&
-      existing.active &&
-      ((values.role && values.role !== "owner") || values.active === false);
-    if (losesOwner && countActiveOwnersExcept(tx, existing.id) === 0) {
-      throw new ValidationError("At least one active owner is required", { reason: "last_owner" });
-    }
-    const updated = updateUser(tx, input.userId, input.version, values, nowIso());
+    if (roleChanged && findRole(tx, u.role)?.allPermissions && u.status === "active")
+      if (countActiveSuperUsersExcept(tx, u.id) === 0)
+        throw new ValidationError("At least one active owner is required", {
+          reason: "last_owner",
+        });
+    const updated = updateUser(
+      tx,
+      u.id,
+      input.version,
+      { name: input.name, phone: input.phone, role: input.role },
+      nowIso(),
+    );
     if (!updated) throw new ConflictError();
-    const revoked = deleteSessionsForUser(tx, input.userId);
+    replaceUserShowrooms(tx, u.id, input.showroomIds);
+    const revoked = roleChanged || roomsChanged ? deleteSessionsForUser(tx, u.id) : 0;
     recordAudit(tx, {
-      userId: actorId,
-      action,
+      userId: actor.userId,
+      action: roleChanged ? "user.role_changed" : "user.updated",
       entity: "user",
-      entityId: input.userId,
-      changes: { ...changes, sessionsRevoked: revoked },
+      entityId: u.id,
+      changes: {
+        name: true,
+        phone: true,
+        ...(roleChanged ? { role: { from: u.role, to: input.role } } : {}),
+        ...(roomsChanged ? { showrooms: { from: rooms, to: input.showroomIds } } : {}),
+        sessionsRevoked: revoked,
+      },
     });
-    return toDto(updated);
+    return toDto(updated, input.showroomIds);
   });
 }
 
-export function changeRole(ctx: Context, raw: unknown): UserDto {
-  const actor = authorize(ctx, "user.manage");
-  const input = parse(changeInput.extend({ role: z.enum(ROLES) }), raw);
-  return applyChange(ctx, actor.userId, input, { role: input.role }, "user.role_changed", {
-    role: input.role,
-  });
-}
-
-export function setUserActive(ctx: Context, raw: unknown): UserDto {
-  const actor = authorize(ctx, "user.manage");
-  const input = parse(changeInput.extend({ active: z.boolean() }), raw);
-  // Deactivating yourself would lock you out mid-session; another owner must do it.
-  if (!input.active && input.userId === actor.userId) {
+/** Active / suspended / disabled (people who leave). Ends the user's sessions. */
+export function setUserStatus(ctx: Context, raw: unknown): UserDto {
+  const actor = authorize(ctx, "users.disable");
+  const input = parse(change.extend({ status: z.enum(USER_STATUSES) }), raw);
+  const { u, rooms } = loadManaged(ctx, "users.disable", input.userId);
+  if (input.status !== "active" && u.id === actor.userId)
     throw new ValidationError("You cannot deactivate your own account", {
       reason: "self_deactivate",
     });
-  }
-  return applyChange(
-    ctx,
-    actor.userId,
-    input,
-    { active: input.active },
-    input.active ? "user.activated" : "user.deactivated",
-    {
-      active: input.active,
-    },
-  );
+  return ctx.db.transaction((tx) => {
+    if (
+      input.status !== "active" &&
+      findRole(tx, u.role)?.allPermissions &&
+      countActiveSuperUsersExcept(tx, u.id) === 0
+    )
+      throw new ValidationError("At least one active owner is required", { reason: "last_owner" });
+    const updated = updateUser(tx, u.id, input.version, { status: input.status }, nowIso());
+    if (!updated) throw new ConflictError();
+    const revoked = deleteSessionsForUser(tx, u.id);
+    recordAudit(tx, {
+      userId: actor.userId,
+      action: "user.status_changed",
+      entity: "user",
+      entityId: u.id,
+      changes: { from: u.status, to: input.status, sessionsRevoked: revoked },
+    });
+    return toDto(updated, rooms);
+  });
 }
 
 export async function resetUserPassword(ctx: Context, raw: unknown): Promise<UserDto> {
-  const actor = authorize(ctx, "user.manage");
-  const input = parse(changeInput.extend({ password: z.string() }), raw);
+  const actor = authorize(ctx, "users.edit");
+  const input = parse(change.extend({ password: z.string() }), raw);
+  const { u, rooms } = loadManaged(ctx, "users.edit", input.userId);
   assertPasswordPolicy(input.password);
   const passwordHash = await hashPassword(input.password);
-  return applyChange(ctx, actor.userId, input, { passwordHash }, "user.password_reset", {
-    password: true,
+  return ctx.db.transaction((tx) => {
+    const updated = updateUser(tx, u.id, input.version, { passwordHash }, nowIso());
+    if (!updated) throw new ConflictError();
+    const revoked = deleteSessionsForUser(tx, u.id);
+    recordAudit(tx, {
+      userId: actor.userId,
+      action: "user.password_reset",
+      entity: "user",
+      entityId: u.id,
+      changes: { password: true, sessionsRevoked: revoked },
+    });
+    return toDto(updated, rooms);
   });
 }
 
@@ -213,10 +318,17 @@ export async function recoverOwnerPasswordLocal(deps: Deps, raw: unknown): Promi
   const input = parse(z.object({ email, password: z.string() }), raw);
   assertPasswordPolicy(input.password);
   const user = findUserByEmail(deps.db, input.email);
-  if (!user || user.role !== "owner") throw new NotFoundError("No owner with that email");
+  if (!user || !findRole(deps.db, user.role)?.allPermissions)
+    throw new NotFoundError("No owner with that email");
   const passwordHash = await hashPassword(input.password);
   return deps.db.transaction((tx) => {
-    const updated = updateUser(tx, user.id, user.version, { passwordHash, active: true }, nowIso());
+    const updated = updateUser(
+      tx,
+      user.id,
+      user.version,
+      { passwordHash, status: "active" },
+      nowIso(),
+    );
     if (!updated) throw new ConflictError();
     const revoked = deleteSessionsForUser(tx, user.id);
     recordAudit(tx, {
@@ -226,22 +338,40 @@ export async function recoverOwnerPasswordLocal(deps: Deps, raw: unknown): Promi
       entityId: user.id,
       changes: { password: true, sessionsRevoked: revoked },
     });
-    return toDto(updated);
+    return toDto(updated, []);
   });
 }
 
-/** Owner-only list of all users (no password hashes). */
+/** Users the actor may see: all, those of their showrooms, or only themselves. */
 export function listUsers(ctx: Context): UserDto[] {
-  authorize(ctx, "user.manage");
-  return listAllUsers(ctx.db).map(toDto);
+  const s = scopeOf(ctx, "users.view");
+  const all = listAllUsers(ctx.db);
+  const rooms = listUserShowrooms(
+    ctx.db,
+    all.map((u) => u.id),
+  );
+  const roomsOf = (id: number) => rooms.filter((r) => r.userId === id).map((r) => r.showroomId);
+  return all
+    .filter(
+      (u) =>
+        s.kind === "all" ||
+        (s.kind === "own"
+          ? u.id === s.userId
+          : roomsOf(u.id).some((id) => s.showroomIds.includes(id))),
+    )
+    .map((u) => toDto(u, roomsOf(u.id)));
 }
 
 /** Any signed-in user: own profile (no password hash). */
-export function getOwnAccount(ctx: Context): UserDto {
+export function getOwnAccount(ctx: Context): UserDto & { roleName: { sq: string; en: string } } {
   if (!ctx.principal) throw new UnauthenticatedError();
   const u = findUserById(ctx.db, ctx.principal.userId);
   if (!u) throw new UnauthenticatedError();
-  return toDto(u);
+  const role = findRole(ctx.db, u.role);
+  return {
+    ...toDto(u, showroomsOf(ctx, u.id)),
+    roleName: { sq: role?.nameSq ?? u.role, en: role?.nameEn ?? u.role },
+  };
 }
 
 /**
@@ -256,7 +386,7 @@ export async function changeOwnPassword(ctx: Context, raw: unknown): Promise<voi
     raw,
   );
   const user = findUserById(ctx.db, ctx.principal.userId);
-  if (!user || !user.active) throw new UnauthenticatedError();
+  if (!user || user.status !== "active") throw new UnauthenticatedError();
   const since = nowIso(new Date(Date.now() - ctx.config.login.windowMinutes * 60_000));
   if (countRecentFailures(ctx.db, { email: user.email }, since) >= ctx.config.login.maxFailures) {
     throw new RateLimitedError();

@@ -1,34 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { can, PERMISSIONS } from "@/server/auth/permissions";
+import en from "@/i18n/ui/en.json";
+import sq from "@/i18n/ui/sq.json";
+import { PERMISSION_KEYS } from "@/server/auth/permissions";
 import { csrfTokenFor, safeEqual } from "@/server/auth/tokens";
 import { loadConfig } from "@/server/config";
 import { toPublicError, ValidationError } from "@/server/errors";
 import { redact } from "@/server/logger";
 
-describe("permission matrix", () => {
-  it("is deny-by-default", () => {
-    expect(can(null, "media.read")).toBe(false);
-    expect(can(undefined, "user.manage")).toBe(false);
+describe("permission catalogue (ADR-031)", () => {
+  it("is fixed in code; every permission has a label in both languages", () => {
+    expect(PERMISSION_KEYS.slice().sort()).toMatchSnapshot();
+    for (const dict of [sq, en])
+      for (const k of PERMISSION_KEYS)
+        expect((dict.perms as Record<string, string>)[k.replaceAll(".", "_")]).toBeTruthy();
   });
-  it("matches docs/permissions.md for implemented features", () => {
-    expect(can("sales", "media.read")).toBe(true);
-    expect(can("sales", "catalog.read")).toBe(true);
-    expect(can("owner", "catalog.read")).toBe(true);
-    for (const p of [
-      "media.ingest",
-      "media.review",
-      "media.link",
-      "media.original.download",
-      "media.location.read",
-      "media.archive",
-      "user.manage",
-      "audit.read",
-    ] as const) {
-      expect(can("owner", p)).toBe(true);
-      expect(can("sales", p)).toBe(false);
-    }
-    expect(Object.keys(PERMISSIONS).sort()).toMatchSnapshot();
-  });
+  // Role → permission behaviour (deny by default, scopes, owner = all) is tested against a real
+  // database in tests/integration/access.test.ts.
 });
 
 describe("configuration", () => {

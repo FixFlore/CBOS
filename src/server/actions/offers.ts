@@ -93,6 +93,7 @@ const clientFields = (f: FormData) => ({
   building: str(f, "building"),
   floor: str(f, "floor"),
   vatNumber: str(f, "vatNumber"),
+  showroomId: str(f, "showroomId") ? num(f, "showroomId") : null,
 });
 
 export async function createClientAction(f: FormData) {
