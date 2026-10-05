@@ -37,21 +37,34 @@ export function ProductTile({
   href,
   assetId,
   name,
+  portrait = false,
   children,
 }: {
   href: string;
   assetId: number | null;
   name: string;
+  /** Doors: tall frame, whole product visible (not cropped). */
+  portrait?: boolean;
   children?: ReactNode;
 }) {
   return (
     <a href={href} className="group block">
-      <div className="aspect-[4/3] overflow-hidden bg-sand">
+      <div
+        className={
+          portrait
+            ? "aspect-[1/2] overflow-hidden bg-paper p-2"
+            : "aspect-[4/3] overflow-hidden bg-sand"
+        }
+      >
         {assetId !== null && (
           <AssetThumb
             assetId={assetId}
             alt={name}
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className={
+              portrait
+                ? "bg-paper object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                : "object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            }
           />
         )}
       </div>

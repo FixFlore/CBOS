@@ -130,13 +130,20 @@ export default async function CategoryPage({
       {tiles.length === 0 ? (
         <EmptyState title={t(dict, "catalog.empty")} />
       ) : (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul
+          className={
+            category === "door"
+              ? "grid grid-cols-3 gap-x-4 gap-y-10 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6"
+              : "grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 2xl:grid-cols-4"
+          }
+        >
           {tiles.map((p) => (
             <li key={p.slug}>
               <ProductTile
                 href={`/${locale}/catalog/${category}/${p.slug}`}
                 assetId={p.coverAssetId}
                 name={p.name}
+                portrait={category === "door"}
               >
                 <p className="mt-1 text-sm">{p.price}</p>
                 <p className="mt-1 text-xs text-stone">{p.meta}</p>
