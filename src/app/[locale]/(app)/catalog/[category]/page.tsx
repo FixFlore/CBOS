@@ -16,6 +16,7 @@ type Tile = {
   coverAssetId: number | null;
   price: ReactNode;
   meta: string;
+  tall?: boolean; // doors: tall door-only cover → shown whole
 };
 
 export default async function CategoryPage({
@@ -65,6 +66,7 @@ export default async function CategoryPage({
       slug: p.slug,
       name: p.name,
       coverAssetId: p.coverAssetId,
+      tall: p.coverTall,
       price:
         p.priceMinor !== null ? formatMoney(money(p.priceMinor, p.currency), 2, locale) : awaiting,
       meta: [
@@ -133,7 +135,7 @@ export default async function CategoryPage({
         <ul
           className={
             category === "door"
-              ? "grid grid-cols-3 gap-x-4 gap-y-10 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6"
+              ? "grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-[repeat(auto-fill,minmax(15rem,20rem))]"
               : "grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 2xl:grid-cols-4"
           }
         >
@@ -144,6 +146,7 @@ export default async function CategoryPage({
                 assetId={p.coverAssetId}
                 name={p.name}
                 portrait={category === "door"}
+                fit={p.tall ? "contain" : "cover"}
               >
                 <p className="mt-1 text-sm">{p.price}</p>
                 <p className="mt-1 text-xs text-stone">{p.meta}</p>

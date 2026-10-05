@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cx } from "@/components/ui/primitives";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 
 /** Always-visible notice that the catalog is a design prototype. */
@@ -38,33 +39,29 @@ export function ProductTile({
   assetId,
   name,
   portrait = false,
+  fit = "cover",
   children,
 }: {
   href: string;
   assetId: number | null;
   name: string;
-  /** Doors: tall frame, whole product visible (not cropped). */
+  /** Doors: 320 × 400 (4:5) frame (owner, 2026-10-05). */
   portrait?: boolean;
+  /** "contain": whole product centered on a light background (tall door-only photos). */
+  fit?: "cover" | "contain";
   children?: ReactNode;
 }) {
   return (
     <a href={href} className="group block">
-      <div
-        className={
-          portrait
-            ? "aspect-[1/2] overflow-hidden bg-paper p-2"
-            : "aspect-[4/3] overflow-hidden bg-sand"
-        }
-      >
+      <div className={cx("overflow-hidden bg-sand", portrait ? "aspect-[4/5]" : "aspect-[4/3]")}>
         {assetId !== null && (
           <AssetThumb
             assetId={assetId}
             alt={name}
-            className={
-              portrait
-                ? "bg-paper object-contain transition-transform duration-500 group-hover:scale-[1.03]"
-                : "object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-            }
+            className={cx(
+              "transition-transform duration-500 group-hover:scale-[1.03]",
+              fit === "contain" ? "bg-paper object-contain p-3" : "object-cover",
+            )}
           />
         )}
       </div>

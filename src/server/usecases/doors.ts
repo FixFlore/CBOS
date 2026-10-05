@@ -21,7 +21,7 @@ import {
   listSellables,
   setProductDefault,
 } from "../repositories/catalog";
-import { listFolderAssetIds, listFolderGroups } from "../repositories/media";
+import { findAssetById, listFolderAssetIds, listFolderGroups } from "../repositories/media";
 import { recordAudit } from "./audit";
 import { coverOf, productPhotoIds, productSlug } from "./catalog";
 import { hiddenFor } from "./prototype-catalog";
@@ -183,6 +183,7 @@ export type DoorCard = {
   widthCm: number | null;
   heightCm: number | null;
   coverAssetId: number | null;
+  coverTall: boolean; // door-only photo (taller than 8:5): shown whole, not cropped
   photos: number;
   currency: string;
 };
@@ -213,11 +214,17 @@ function doorCards(ctx: Context, products: ReturnType<typeof listActiveProducts>
       priceMinor: (s && prices.get(s.id)?.amountMinor) ?? null,
       widthCm: s?.widthMm ? s.widthMm / 10 : null,
       heightCm: s?.heightMm ? s.heightMm / 10 : null,
-      coverAssetId: coverOf(ctx, p, cover?.coverId ?? null),
+      ...coverInfo(ctx, coverOf(ctx, p, cover?.coverId ?? null)),
       photos: cover?.photos ?? 0,
       currency: list.currency,
     };
   });
+}
+
+/** Cover id + whether it is a tall door-only photo (height > 1.6 × width). */
+function coverInfo(ctx: Context, id: number | null) {
+  const a = id === null ? undefined : findAssetById(ctx.db, id);
+  return { coverAssetId: id, coverTall: !!a && a.height > a.width * 1.6 };
 }
 
 export function listDoorCatalog(ctx: Context): DoorCard[] {
