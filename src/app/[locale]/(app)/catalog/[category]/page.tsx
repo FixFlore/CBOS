@@ -135,7 +135,7 @@ export default async function CategoryPage({
         <ul
           className={
             category === "door"
-              ? "grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-[repeat(auto-fill,minmax(15rem,20rem))]"
+              ? "grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
               : "grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 2xl:grid-cols-4"
           }
         >
