@@ -397,7 +397,6 @@
     "reason_custom": "has a product not in the catalog",
     "reason_export": "export offer",
     "no_approval": "No approval needed.",
-    "step_note": "Sending, the OF-… number and the PDF come in the next step.",
     "discard": "Discard draft",
     "discarded_note": "This draft was discarded and can no longer change.",
     "read_only": "Only the offer's salesperson or the owner can change it.",
@@ -407,7 +406,32 @@
     "option_size": "Size",
     "option_handle": "Handle",
     "option_hinge": "Hinges",
-    "option_standard": "standard"
+    "option_standard": "standard",
+    "status_sent": "Sent",
+    "status_accepted": "Accepted",
+    "status_rejected": "Rejected by client",
+    "status_superseded": "Superseded",
+    "status_expired": "Expired",
+    "status_pending": "Awaiting approval",
+    "approval_required": "This offer needs the owner's approval",
+    "approval_pending": "Waiting for the owner's approval",
+    "approval_approved": "Approved by the owner ✓",
+    "approval_rejected": "Not approved by the owner — change the offer",
+    "submit_approval": "Send for approval",
+    "owner_decision": "Owner's decision",
+    "approve": "Approve",
+    "reject": "Reject",
+    "reject_note": "Reason (e.g. max 7 %)",
+    "send": "Send the offer to the client",
+    "send_hint": "The offer gets its OF-… number and is locked; changes become a new version.",
+    "sent_on": "Sent on",
+    "valid_until": "Valid until",
+    "client_accepted": "Client accepted",
+    "client_rejected": "Client rejected",
+    "revise": "New version",
+    "revise_hint": "Creates a new draft with the same products; the sent version stays as it was.",
+    "versions": "Versions",
+    "version_n": "Version {n}"
   },
   "offer_errors": {
     "invalid": "Check the fields — something is not valid.",
@@ -418,7 +442,9 @@
     "no_price": "This product has no price yet.",
     "leather_only": "This model is made only in leather.",
     "internal": "Something went wrong. Try again.",
-    "option_no_price": "This handle / hinge has no price yet."
+    "option_no_price": "This handle / hinge has no price yet.",
+    "approval_needed": "The owner must approve the offer before it is sent.",
+    "empty": "Add at least one product."
   },
   "offer_doc": {
     "domestic": "Domestic offer",
@@ -580,7 +606,7 @@
     "offers_create": "Create offers",
     "offers_edit": "Edit offers (draft)",
     "offers_discard": "Discard drafts",
-    "offers_approve": "Approve offers (coming)",
+    "offers_approve": "Approve offers",
     "users_view": "View users",
     "users_create": "Create users",
     "users_edit": "Edit users (role, showroom, password)",
@@ -589,6 +615,8 @@
     "roles_manage": "Manage roles & permissions",
     "showroom_view": "View showrooms",
     "showroom_manage": "Manage showrooms",
-    "audit_view": "View the audit log"
+    "audit_view": "View the audit log",
+    "offers_send": "Send offers to the client",
+    "offers_decide": "Record the client's answer (accepted / rejected)"
   }
 }

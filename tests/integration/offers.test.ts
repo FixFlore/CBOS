@@ -202,7 +202,7 @@ describe("offers step 1 (ADR-029)", () => {
       expect.objectContaining({ code: "conflict" }),
     );
     // The database refuses to change or delete what the rules protect.
-    expect(() => env.db.update(offerRevisions).set({ notes: "x" }).run()).toThrow(/only draft/);
+    expect(() => env.db.update(offerRevisions).set({ notes: "x" }).run()).toThrow(/frozen/);
     expect(() => env.db.delete(offers).run()).toThrow(/never deleted/);
     expect(() => env.db.update(offers).set({ kind: "export" }).run()).toThrow(/immutable/);
     expect(() => env.db.delete(offerEvents).run()).toThrow(/append-only/);

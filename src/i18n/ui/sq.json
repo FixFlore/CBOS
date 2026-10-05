@@ -397,7 +397,6 @@
     "reason_custom": "ka produkt jashtë katalogut",
     "reason_export": "ofertë exporti",
     "no_approval": "Nuk kërkon miratim.",
-    "step_note": "Dërgimi, numri OF-… dhe PDF-ja vijnë në hapin e ardhshëm.",
     "discard": "Anulo draftin",
     "discarded_note": "Ky draft është anuluar dhe nuk ndryshohet më.",
     "read_only": "Vetëm shitësi i ofertës ose pronari mund ta ndryshojë.",
@@ -407,7 +406,32 @@
     "option_size": "Madhësia",
     "option_handle": "Doreza",
     "option_hinge": "Menteshat",
-    "option_standard": "standarde"
+    "option_standard": "standarde",
+    "status_sent": "Dërguar",
+    "status_accepted": "Pranuar",
+    "status_rejected": "Refuzuar nga klienti",
+    "status_superseded": "Zëvendësuar",
+    "status_expired": "Skaduar",
+    "status_pending": "Në pritje të miratimit",
+    "approval_required": "Kjo ofertë kërkon miratimin e pronarit",
+    "approval_pending": "Në pritje të miratimit të pronarit",
+    "approval_approved": "Miratuar nga pronari ✓",
+    "approval_rejected": "Pronari nuk e miratoi — ndryshojeni ofertën",
+    "submit_approval": "Dërgo për miratim",
+    "owner_decision": "Vendimi i pronarit",
+    "approve": "Mirato",
+    "reject": "Mos e mirato",
+    "reject_note": "Arsyeja (p.sh. maksimum 7 %)",
+    "send": "Dërgo ofertën te klienti",
+    "send_hint": "Oferta merr numrin OF-… dhe kyçet; ndryshimet bëhen si version i ri.",
+    "sent_on": "Dërguar më",
+    "valid_until": "Vlen deri",
+    "client_accepted": "Klienti pranoi",
+    "client_rejected": "Klienti refuzoi",
+    "revise": "Version i ri",
+    "revise_hint": "Krijon draft të ri me të njëjtat produkte; versioni i dërguar mbetet ashtu siç ishte.",
+    "versions": "Versionet",
+    "version_n": "Versioni {n}"
   },
   "offer_errors": {
     "invalid": "Kontrolloni fushat — diçka nuk është e vlefshme.",
@@ -418,7 +442,9 @@
     "no_price": "Ky produkt nuk ka ende çmim.",
     "leather_only": "Ky model realizohet vetëm me lëkurë.",
     "internal": "Ndodhi një gabim. Provoni sërish.",
-    "option_no_price": "Kjo dorezë / mentesha nuk ka ende çmim."
+    "option_no_price": "Kjo dorezë / mentesha nuk ka ende çmim.",
+    "approval_needed": "Oferta duhet të miratohet nga pronari para dërgimit.",
+    "empty": "Shtoni të paktën një produkt."
   },
   "offer_doc": {
     "domestic": "Ofertë vendore",
@@ -580,7 +606,7 @@
     "offers_create": "Krijo oferta",
     "offers_edit": "Ndrysho ofertat (draft)",
     "offers_discard": "Anulo draftet",
-    "offers_approve": "Mirato ofertat (së shpejti)",
+    "offers_approve": "Mirato ofertat",
     "users_view": "Shiko përdoruesit",
     "users_create": "Krijo përdorues",
     "users_edit": "Ndrysho përdoruesit (rol, sallon, fjalëkalim)",
@@ -589,6 +615,8 @@
     "roles_manage": "Ndrysho rolet dhe lejet",
     "showroom_view": "Shiko sallonet",
     "showroom_manage": "Menaxho sallonet",
-    "audit_view": "Shiko regjistrin e veprimeve"
+    "audit_view": "Shiko regjistrin e veprimeve",
+    "offers_send": "Dërgo ofertat te klienti",
+    "offers_decide": "Shëno përgjigjen e klientit (pranoi / refuzoi)"
   }
 }

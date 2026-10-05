@@ -26,7 +26,7 @@ export const EXPECTED_TRIGGERS = [
   "offers_no_delete",
   "offer_revisions_no_delete",
   "offers_identity_immutable",
-  "offer_revisions_draft_only",
+  "offer_revisions_frozen",
   "offer_lines_insert_draft_only",
   "offer_lines_update_draft_only",
   "offer_lines_delete_draft_only",
@@ -37,6 +37,8 @@ export const EXPECTED_TRIGGERS = [
   "option_prices_delete_future_only",
   "showrooms_no_delete",
   "roles_no_delete",
+  "offer_approvals_no_update",
+  "offer_approvals_no_delete",
 ] as const;
 
 export type InvariantReport = {

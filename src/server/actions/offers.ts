@@ -20,6 +20,13 @@ import {
   updateLine,
   updateOfferDetails,
 } from "../usecases/offers";
+import {
+  decideApproval,
+  decideOffer,
+  reviseOffer,
+  sendOffer,
+  submitForApproval,
+} from "../usecases/offer-flow";
 
 // Thin adapters for clients & offers. Outcomes are short codes in the URL (?ok=… / ?error=…).
 
@@ -32,9 +39,18 @@ export type OfferActionError =
   | "no_price"
   | "leather_only"
   | "option_no_price"
+  | "approval_needed"
+  | "empty"
   | "internal";
 
-const REASONS = ["extra_too_big", "no_price", "leather_only", "option_no_price"] as const;
+const REASONS = [
+  "extra_too_big",
+  "no_price",
+  "leather_only",
+  "option_no_price",
+  "approval_needed",
+  "empty",
+] as const;
 
 function errorCode(e: unknown): OfferActionError {
   if (!isAppError(e)) return "internal";
@@ -225,4 +241,36 @@ export async function createOfferFromCartAction(f: FormData) {
       });
     },
   );
+}
+
+// ---- lifecycle (Phase 3 step 2) -----------------------------------------------------------
+
+export async function submitForApprovalAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) => submitForApproval(ctx, { offerId: num(f, "offerId") }));
+}
+
+/** Owner: approve / reject exactly the content shown (its hash travels with the form). */
+export async function decideApprovalAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) =>
+    decideApproval(ctx, {
+      offerId: num(f, "offerId"),
+      decision: str(f, "decision"),
+      hash: str(f, "hash"),
+      note: str(f, "note"),
+    }),
+  );
+}
+
+export async function sendOfferAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) => sendOffer(ctx, { offerId: num(f, "offerId") }));
+}
+
+export async function decideOfferAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) =>
+    decideOffer(ctx, { offerId: num(f, "offerId"), decision: str(f, "decision") }),
+  );
+}
+
+export async function reviseOfferAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) => reviseOffer(ctx, { offerId: num(f, "offerId") }));
 }

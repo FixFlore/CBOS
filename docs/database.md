@@ -118,6 +118,17 @@ stop reason, status, output, requester, reviewer).
 | 10 | `media_review_events`, `media_ingest_rejections` append-only; `media_sources` never deleted and provenance columns immutable (only `status` and `last_verified_at` change on re-scans) | Provenance and review decisions are evidence; re-scans must be able to flag `missing`/`changed` files (ADR-027) |
 
 ## Implemented (Phase 2 — sofas, 2026-09-30, ADR-028)
+## Implemented (offer approval / send / accept, 2026-10-05, Phase 3 step 2)
+
+Migrations `0014_offer_send.sql` (generated + hand-corrected copy; `offer_revisions` rebuilt with
+statuses draft | discarded | sent | accepted | rejected | superseded and the frozen columns
+`content_hash`, `valid_until`, `sent_at`, `sent_by`, `document_json`, `decided_at`, `decided_by`;
+new `offer_approvals` (append-only) and `offer_number_counters`; the offer_lines triggers are
+dropped before the rebuild) and `0015_offer_send_invariants.sql` (restores them and
+`offer_revisions_no_delete`; `offer_revisions_frozen` replaces the draft-only rule; approvals
+append-only; permissions `offers.send` / `offers.decide` for sales (own) and managers (showroom)).
+Approval state is derived (reasons + hash + approvals + submission events), never stored.
+
 ## Implemented (roles, permissions, showrooms, 2026-10-05, ADR-031)
 
 Migrations `0011_roles_showrooms.sql` (generated + hand-corrected data copy: `active` → `status`

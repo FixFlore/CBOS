@@ -1,6 +1,15 @@
 import { and, asc, desc, eq, isNull, max, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { clients, offerEvents, offerLines, offerRevisions, offers, users } from "../db/schema";
+import {
+  clients,
+  offerApprovals,
+  offerEvents,
+  offerLines,
+  offerNumberCounters,
+  offerRevisions,
+  offers,
+  users,
+} from "../db/schema";
 
 // Query-only data access for clients & offers (bertoos-database rule 2). Imported only by use cases.
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
@@ -155,7 +164,8 @@ export function listOfferRows(db: Pick<Db, "all">) {
     salespersonId: number;
     salespersonName: string;
     showroomId: number | null;
-    status: "draft" | "discarded";
+    status: "draft" | "discarded" | "sent" | "accepted" | "rejected" | "superseded";
+    validUntil: string | null;
     revisionNo: number;
     extraDiscountMinor: number;
     subtotalMinor: number;
@@ -164,7 +174,7 @@ export function listOfferRows(db: Pick<Db, "all">) {
     SELECT o.id, o.number, o.kind, o.currency, c.name AS clientName,
            o.salesperson_id AS salespersonId, u.name AS salespersonName,
            o.showroom_id AS showroomId,
-           r.status, r.revision_no AS revisionNo, r.extra_discount_minor AS extraDiscountMinor,
+           r.status, r.valid_until AS validUntil, r.revision_no AS revisionNo, r.extra_discount_minor AS extraDiscountMinor,
            coalesce((SELECT sum(l.net_minor) FROM offer_lines l WHERE l.revision_id = r.id), 0)
              AS subtotalMinor,
            r.updated_at AS updatedAt
@@ -179,4 +189,64 @@ export function listOfferRows(db: Pick<Db, "all">) {
 
 export function findUserName(db: Tx, id: number) {
   return db.select({ name: users.name }).from(users).where(eq(users.id, id)).get()?.name ?? "?";
+}
+
+// ---- send / approve / accept (ADR-013, ADR-023) ----------------------------------------------
+
+export function listRevisions(db: Tx, offerId: number) {
+  return db
+    .select()
+    .from(offerRevisions)
+    .where(eq(offerRevisions.offerId, offerId))
+    .orderBy(asc(offerRevisions.revisionNo))
+    .all();
+}
+
+/** Status changes of a non-draft revision (the database only allows the lifecycle moves). */
+export function setRevisionStatus(
+  db: Tx,
+  id: number,
+  set: Partial<typeof offerRevisions.$inferInsert>,
+) {
+  db.update(offerRevisions).set(set).where(eq(offerRevisions.id, id)).run();
+}
+
+export function insertApproval(db: Tx, v: typeof offerApprovals.$inferInsert) {
+  db.insert(offerApprovals).values(v).run();
+}
+
+export function listApprovals(db: Tx, revisionId: number) {
+  return db
+    .select()
+    .from(offerApprovals)
+    .where(eq(offerApprovals.revisionId, revisionId))
+    .orderBy(asc(offerApprovals.id))
+    .all();
+}
+
+export function listRevisionEvents(db: Tx, revisionId: number) {
+  return db
+    .select()
+    .from(offerEvents)
+    .where(eq(offerEvents.revisionId, revisionId))
+    .orderBy(asc(offerEvents.id))
+    .all();
+}
+
+/** Next OF-YYYY-NNNN number in the same transaction as the send (no gaps from drafts). */
+export function nextOfferNumber(db: Tx, year: number): string {
+  const row = db
+    .insert(offerNumberCounters)
+    .values({ year, last: 1 })
+    .onConflictDoUpdate({
+      target: offerNumberCounters.year,
+      set: { last: sql`${offerNumberCounters.last} + 1` },
+    })
+    .returning()
+    .get();
+  return `OF-${year}-${String(row.last).padStart(4, "0")}`;
+}
+
+export function setOfferNumber(db: Tx, offerId: number, number: string) {
+  db.update(offers).set({ number }).where(eq(offers.id, offerId)).run();
 }

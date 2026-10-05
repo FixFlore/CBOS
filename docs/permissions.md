@@ -23,7 +23,8 @@ application** in V1 — they receive the final offer PDF (ADR-006).
 | customers.edit | all | showroom | own | — |
 | offers.view / create | all | showroom | showroom | — |
 | offers.edit / discard | all | showroom | own | — |
-| offers.approve (reserved) | all | — | — | — |
+| offers.approve | all | — | — | — |
+| offers.send / offers.decide (client's answer) | all | showroom | own | — |
 | users.view / create / edit / disable | all | showroom | — | — |
 | roles.view / roles.manage, showroom.manage | all | — | — | — |
 | showroom.view | all | showroom | showroom | — |

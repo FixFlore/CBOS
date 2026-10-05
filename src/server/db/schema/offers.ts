@@ -9,7 +9,17 @@ import { priceListItems, sellables } from "./catalog";
 
 export const CLIENT_TYPES = ["individual", "company"] as const;
 export const OFFER_KINDS = ["domestic", "export"] as const;
-export const REVISION_STATUSES = ["draft", "discarded"] as const;
+// Lifecycle (product-model.md § 6, ADR-013): draft → sent → accepted | rejected | superseded;
+// never-sent drafts may be discarded. "expired" is derived (sent and valid_until passed).
+export const REVISION_STATUSES = [
+  "draft",
+  "discarded",
+  "sent",
+  "accepted",
+  "rejected",
+  "superseded",
+] as const;
+export const APPROVAL_DECISIONS = ["approved", "rejected"] as const;
 export const LINE_KINDS = ["variant", "bundle", "custom"] as const;
 export const MATERIALS = ["fabric", "leather"] as const;
 
@@ -82,6 +92,15 @@ export const offerRevisions = sqliteTable(
     vatRateBp: integer("vat_rate_bp").notNull(),
     advanceBp: integer("advance_bp").notNull(),
     validDays: integer("valid_days").notNull(),
+    // Frozen when sent (ADR-013): hash of the client-visible content, validity end, the complete
+    // render input of the document, and who sent / decided it.
+    contentHash: text("content_hash"),
+    validUntil: text("valid_until"), // YYYY-MM-DD (Kosovo local date)
+    sentAt: text("sent_at"),
+    sentBy: integer("sent_by").references(() => users.id, { onDelete: "restrict" }),
+    documentJson: text("document_json"),
+    decidedAt: text("decided_at"), // client accepted / rejected
+    decidedBy: integer("decided_by").references(() => users.id, { onDelete: "restrict" }),
     createdBy: integer("created_by")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
@@ -90,7 +109,10 @@ export const offerRevisions = sqliteTable(
     updatedAt: text("updated_at").notNull(),
   },
   (t) => [
-    check("offer_revisions_status_check", sql`${t.status} IN ('draft','discarded')`),
+    check(
+      "offer_revisions_status_check",
+      sql`${t.status} IN ('draft','discarded','sent','accepted','rejected','superseded')`,
+    ),
     check("offer_revisions_extra_check", sql`${t.extraDiscountMinor} >= 0`),
     uniqueIndex("offer_revisions_no_unique").on(t.offerId, t.revisionNo),
     // At most one draft per offer (database.md invariant 7).
@@ -171,3 +193,31 @@ export const offerEvents = sqliteTable(
   },
   (t) => [index("offer_events_offer_idx").on(t.offerId)],
 );
+
+/** The only place an approval exists (database.md invariant 6): append-only, bound to a hash. */
+export const offerApprovals = sqliteTable(
+  "offer_approvals",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    revisionId: integer("revision_id")
+      .notNull()
+      .references(() => offerRevisions.id, { onDelete: "restrict" }),
+    contentHash: text("content_hash").notNull(),
+    decision: text("decision", { enum: APPROVAL_DECISIONS }).notNull(),
+    note: text("note"),
+    decidedBy: integer("decided_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    check("offer_approvals_decision_check", sql`${t.decision} IN ('approved','rejected')`),
+    index("offer_approvals_revision_idx").on(t.revisionId),
+  ],
+);
+
+/** OF-YYYY-NNNN: one counter per calendar year (Kosovo local time), allocated on send. */
+export const offerNumberCounters = sqliteTable("offer_number_counters", {
+  year: integer("year").primaryKey(),
+  last: integer("last").notNull(),
+});

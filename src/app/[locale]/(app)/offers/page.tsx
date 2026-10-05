@@ -78,8 +78,20 @@ export default async function OffersPage({
                     )}
                   </td>
                   <td className="py-3 pr-4">
-                    <Badge tone={o.status === "draft" ? "warn" : "neutral"}>
-                      {t(dict, `offers.status_${o.status}`)}
+                    <Badge
+                      tone={
+                        o.expired || o.status === "rejected"
+                          ? "bad"
+                          : o.status === "accepted"
+                            ? "good"
+                            : o.status === "sent"
+                              ? "accent"
+                              : o.status === "draft"
+                                ? "warn"
+                                : "neutral"
+                      }
+                    >
+                      {t(dict, o.expired ? "offers.status_expired" : `offers.status_${o.status}`)}
                     </Badge>
                   </td>
                   <td className="py-3 pr-4 text-right tabular-nums">

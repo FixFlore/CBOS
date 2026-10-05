@@ -143,3 +143,54 @@ test("sales configures a door (size, hinges) and makes an offer from the cart", 
   await expect(row).toContainText("Menteshat: H12 3D");
   await expect(row).toContainText("Madhësia: 100 × 210 cm (+10,00");
 });
+
+test("approval, send, client accepts: number, locked offer and a clean PDF", async ({ page }) => {
+  const signIn = async (email: string, password: string) => {
+    await page.context().clearCookies();
+    await page.goto("/sq/login");
+    await page.locator('input[name="email"]').fill(email);
+    await page.locator('input[name="password"]').fill(password);
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/sq$/);
+  };
+  // Sales: an offer with 10 % discount needs the owner's approval.
+  await signIn("sales@e2e.test", E2E_ENV.E2E_SALES_PASSWORD);
+  await page.goto("/sq/offers/new");
+  const clientForm = page.locator("form", { hasText: "Shto klientin" });
+  await clientForm.locator('input[name="name"]').fill("Klient Miratimi");
+  await clientForm.getByRole("button", { name: "Shto klientin" }).click();
+  await page.getByRole("button", { name: "Krijo ofertën" }).click();
+  const add = page.locator("form", { hasText: "Shto në ofertë" }).first();
+  const value = await add
+    .locator("select[name=sellableId] option", { hasText: "Noah — Seti 3+3+1" })
+    .first()
+    .getAttribute("value");
+  await add.locator("select[name=sellableId]").selectOption(value!);
+  await add.locator('input[name="discount"]').fill("10");
+  await add.getByRole("button", { name: "Shto në ofertë" }).click();
+  await expect(page.getByRole("button", { name: "Dërgo ofertën te klienti" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Dërgo për miratim" }).click();
+  await expect(page.getByText("Në pritje të miratimit të pronarit")).toBeVisible();
+  const offerUrl = page.url().replace(/\?.*$/, "");
+
+  // Owner approves exactly this content.
+  await signIn("owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD);
+  await page.goto(offerUrl);
+  await page.getByRole("button", { name: "Mirato", exact: true }).click();
+  await expect(page.getByText("Miratuar nga pronari ✓")).toBeVisible();
+
+  // Sales sends: number, locked, client accepts.
+  await signIn("sales@e2e.test", E2E_ENV.E2E_SALES_PASSWORD);
+  await page.goto(offerUrl);
+  await page.getByRole("button", { name: "Dërgo ofertën te klienti" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/OF-\d{4}-\d{4}/);
+  await expect(page.getByRole("button", { name: "Shto në ofertë" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Klienti pranoi" }).click();
+  await expect(page.locator("header").getByText("Pranuar")).toBeVisible();
+
+  // The printed offer is the final document: no DRAFT, with signature lines.
+  await page.getByRole("link", { name: "Shiko / printo PDF" }).click();
+  await expect(page.getByText(/nuk është ofertë e vlefshme/)).toHaveCount(0);
+  await expect(page.getByText(/OF-\d{4}-\d{4}/).first()).toBeVisible();
+  await expect(page.getByText("Blerësi:")).toBeVisible();
+});

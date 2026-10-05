@@ -33,7 +33,9 @@ export const PERMISSIONS = {
   "offers.create": { group: "offers", scoped: true },
   "offers.edit": { group: "offers", scoped: true },
   "offers.discard": { group: "offers", scoped: true },
-  "offers.approve": { group: "offers", scoped: true }, // reserved: approval arrives with step 2
+  "offers.approve": { group: "offers", scoped: true }, // owner decision (ADR-023)
+  "offers.send": { group: "offers", scoped: true },
+  "offers.decide": { group: "offers", scoped: true }, // client accepted / rejected
   "users.view": { group: "users", scoped: true },
   "users.create": { group: "users", scoped: true },
   "users.edit": { group: "users", scoped: true },

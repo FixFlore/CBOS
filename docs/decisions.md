@@ -108,6 +108,11 @@ thin callers; their own checks are defence in depth, not the control.
 - Approvals never carry over. A revision created from a revision that was approved always
   requires a fresh approval.
 - Anything not sent (draft, pending approval) renders only as a **DRAFT-watermarked** PDF.
+**Amendment 2026-10-05 (Phase 3 step 2):** send freezes the revision (`content_hash`,
+`valid_until`, `sent_at/by`, `document_json` with the client, company and salesperson as sent;
+trigger `offer_revisions_frozen`). Until a server-side PDF engine is chosen, the final document is
+the print view rendered only from the frozen data (browser "Save as PDF"); storing the PDF file and
+its SHA-256 follows with that engine.
 
 ### ADR-014 — Stock reservations on offer acceptance · accepted · 2026-09-29
 **Decision:** The ledger has two buckets: `on_hand` and `reserved`; available = on_hand −

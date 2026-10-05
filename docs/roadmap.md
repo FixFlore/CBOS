@@ -85,6 +85,11 @@ options (legs, firmness).
 handles 001–010 and hinges H11/H12 as options, size surcharge above the free size (single doors up to 100 cm wide), door pages with live price, doors in
 offers, the cart and the PDF. Open: handle prices, standard handle per door, locks and other extras.
 
+**Step 2 ✅ (2026-10-05):** owner approval bound to the content hash (submit, approve / reject
+with note, invalidated by any change), send with `OF-YYYY-NNNN` and a frozen document, client
+accepted / rejected, new versions superseding the sent one, expiry derived; final print without
+DRAFT. Next: Finance (payments, invoice records, reports — ADR-032 to write).
+
 **Roles & showrooms ✅ (2026-10-05, ADR-031):** Owner / Showroom manager / Sales / System admin
 as data, editable permissions with scope, showrooms Prishtina and Vushtrri, Settings → Users,
 Roles & permissions, Showrooms, Audit log.

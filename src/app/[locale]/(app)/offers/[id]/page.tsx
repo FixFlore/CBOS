@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ClearCart } from "@/components/offers/cart-view";
 import { Flash } from "@/components/offers/shared";
+import { OfferFlowPanel, statusKey } from "./offer-flow-panel";
 import {
   Badge,
   Button,
@@ -72,8 +73,20 @@ export default async function OfferPage({
         title={`${title} — ${c.name}`}
         actions={
           <div className="flex items-center gap-4">
-            <Badge tone={r.status === "draft" ? "warn" : "neutral"}>
-              {t(dict, `offers.status_${r.status}`)}
+            <Badge
+              tone={
+                o.expired || r.status === "rejected"
+                  ? "bad"
+                  : r.status === "accepted"
+                    ? "good"
+                    : r.status === "sent"
+                      ? "accent"
+                      : r.status === "draft"
+                        ? "warn"
+                        : "neutral"
+              }
+            >
+              {t(dict, statusKey(o))}
             </Badge>
             {o.lines.length > 0 && (
               <a
@@ -502,26 +515,7 @@ export default async function OfferPage({
             <dt>{t(dict, "offers.remaining")}</dt>
             <dd className="text-right tabular-nums">{fmt(o.totals.remainingMinor)}</dd>
           </dl>
-          <div className="mt-4 border-t border-line pt-4 text-sm">
-            <p className="text-xs text-stone">
-              {t(dict, "offers.effective_discount", { pct: pct(o.totals.effectiveDiscountBp) })}
-            </p>
-            {o.approvalReasons.length ? (
-              <div className="mt-2 rounded-[var(--radius-card)] bg-amber/10 px-3 py-2 text-amber">
-                <p>{t(dict, "offers.approval_title")}:</p>
-                <ul className="list-disc pl-5 text-xs">
-                  {o.approvalReasons.map((x) => (
-                    <li key={x}>
-                      {t(dict, `offers.reason_${x}`, { limit: pct(o.discountLimitBp) })}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p className="mt-2 text-xs text-moss">{t(dict, "offers.no_approval")}</p>
-            )}
-            <p className="mt-3 text-xs text-stone">{t(dict, "offers.step_note")}</p>
-          </div>
+          <OfferFlowPanel o={o} dict={dict} locale={locale} pct={pct} />
           {o.canEdit && (
             <form action={discardDraftAction} className="mt-4">
               {hidden}

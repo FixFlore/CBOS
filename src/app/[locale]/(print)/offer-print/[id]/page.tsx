@@ -59,8 +59,8 @@ export default async function OfferPrintPage({
   const validUntil = numeric(new Date(now.getTime() + r.validDays * 86_400_000));
   const c = o.client;
   const co = o.company;
-  // Only a sent offer has a number (step 2: after approval); everything else is a draft.
-  const draft = o.number === null;
+  // Drafts (and discarded drafts) print with the DRAFT watermark; sent revisions are documents.
+  const draft = r.status === "draft" || r.status === "discarded";
   const cell = "px-2 py-2";
 
   return (

@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { money } from "@/lib/shared/money";
-import { assertInScope, authorize, can, inScope, scopeOf } from "../auth/permissions";
+import {
+  assertInScope,
+  authorize,
+  can,
+  inScope,
+  scopeOf,
+  type Permission,
+} from "../auth/permissions";
+import { contentHash, localDate } from "../domain/offers/content-hash";
 import type { Context } from "../context";
 import { nowIso } from "../db/client";
 import { leatherPrice } from "../domain/catalog/pricing";
@@ -36,6 +44,9 @@ import {
   insertOfferEvent,
   insertRevision,
   latestRevision,
+  listApprovals,
+  listRevisionEvents,
+  listRevisions,
   listClientRows,
   listLines,
   listOfferRows,
@@ -317,6 +328,45 @@ export function createOffer(ctx: Context, raw: unknown) {
 }
 
 type Tx = Parameters<Parameters<Context["db"]["transaction"]>[0]>[0];
+type OfferRow = NonNullable<ReturnType<typeof findOffer>>;
+type RevisionRow = NonNullable<ReturnType<typeof latestRevision>>;
+
+export type ApprovalState = "not_required" | "required" | "pending" | "approved" | "rejected";
+
+/**
+ * Approval state of a revision, derived from the evidence (database.md: never a stored flag):
+ * reasons (discount above the limit, custom lines, export), the current content hash, owner
+ * decisions bound to a hash (offer_approvals) and submissions for that hash (offer_events).
+ */
+export function approvalOf(db: Context["db"] | Tx, offer: OfferRow, rev: RevisionRow) {
+  const lines = listLines(db, rev.id);
+  const isExport = offer.kind === "export";
+  const totals = offerTotals(lines, { ...rev, export: isExport });
+  const reasons = approvalReasons(lines, totals.effectiveDiscountBp, isExport);
+  const hash = rev.contentHash ?? contentHash(offer, rev, lines);
+  if (!reasons.length) return { reasons, hash, state: "not_required" as ApprovalState, note: null };
+  const decided = listApprovals(db, rev.id)
+    .filter((a) => a.contentHash === hash)
+    .at(-1);
+  if (decided)
+    return {
+      reasons,
+      hash,
+      state: (decided.decision === "approved" ? "approved" : "rejected") as ApprovalState,
+      note: decided.note,
+    };
+  const submitted = listRevisionEvents(db, rev.id).some(
+    (e) =>
+      e.event === "submitted_for_approval" &&
+      (JSON.parse(e.dataJson ?? "{}") as { hash?: string }).hash === hash,
+  );
+  return {
+    reasons,
+    hash,
+    state: (submitted ? "pending" : "required") as ApprovalState,
+    note: null,
+  };
+}
 
 /**
  * Loads the offer's draft for a change by an allowed user (owner, or the offer's own salesperson),
@@ -343,9 +393,25 @@ function editDraft<T>(
     const rev = latestRevision(tx, offer.id);
     if (!rev || rev.status !== "draft") throw new ConflictError("not_draft");
     const now = nowIso();
+    const before = approvalOf(tx, offer, rev);
     const touched = touchRevision(tx, rev.id, input.version, {}, now);
     if (!touched) throw new ConflictError();
     const result = change(tx, touched, offer);
+    // Any content change voids an approval or a pending submission (ADR-013, ADR-023).
+    const afterRev = latestRevision(tx, offer.id)!;
+    if (
+      afterRev.status === "draft" &&
+      (before.state === "approved" || before.state === "pending") &&
+      approvalOf(tx, offer, afterRev).hash !== before.hash
+    )
+      insertOfferEvent(tx, {
+        offerId: offer.id,
+        revisionId: rev.id,
+        event: "approval_invalidated",
+        userId: p.userId,
+        dataJson: JSON.stringify({ hash: before.hash }),
+        createdAt: now,
+      });
     // The extra discount can never exceed what is left to discount.
     const after = latestRevision(tx, offer.id)!;
     const subtotal = listLines(tx, after.id).reduce((s, l) => s + l.netMinor, 0);
@@ -553,6 +619,16 @@ export function discardDraft(ctx: Context, raw: unknown) {
   );
 }
 
+/** What a sent revision froze for its document (ADR-013). */
+export type FrozenDocument = {
+  number: string;
+  client: ClientDto;
+  company: typeof COMPANY;
+  salesperson: string;
+  sentAt: string;
+  validUntil: string;
+};
+
 // ---- reading ------------------------------------------------------------------------------
 
 /** Offers in scope: all, those of my showrooms (sales see their whole showroom), or my own. */
@@ -565,6 +641,7 @@ export function listOffers(ctx: Context) {
     .map((r) => ({
       ...r,
       totalMinor: r.subtotalMinor - r.extraDiscountMinor,
+      expired: r.status === "sent" && !!r.validUntil && r.validUntil < localDate(),
       mine: r.salespersonId === p.userId,
       canEdit:
         r.status === "draft" &&
@@ -591,22 +668,49 @@ export function getOffer(ctx: Context, id: number) {
   }));
   const isExport = offer.kind === "export";
   const totals = offerTotals(lines, { ...rev, export: isExport });
+  const approval = approvalOf(ctx.db, offer, rev);
+  // A sent revision shows exactly what was sent: client, company and salesperson are frozen.
+  const frozen = rev.documentJson ? (JSON.parse(rev.documentJson) as FrozenDocument) : null;
+  const allowed = (perm: Permission) => can(ctx, perm) && inScope(ctx, perm, scopeRow);
+  const draft = rev.status === "draft";
   return {
     id: offer.id,
     number: offer.number,
     kind: offer.kind,
     currency: offer.currency,
     createdAt: offer.createdAt,
-    salesperson: findUserName(ctx.db, offer.salespersonId),
-    client: clientDto(ctx, client),
+    salesperson: frozen?.salesperson ?? findUserName(ctx.db, offer.salespersonId),
+    client: frozen?.client ?? clientDto(ctx, client),
     revision: rev,
+    revisions: listRevisions(ctx.db, offer.id).map((r) => ({
+      id: r.id,
+      revisionNo: r.revisionNo,
+      status: r.status,
+      sentAt: r.sentAt,
+      decidedAt: r.decidedAt,
+    })),
+    expired: rev.status === "sent" && !!rev.validUntil && rev.validUntil < localDate(),
     lines,
     totals,
-    approvalReasons: approvalReasons(lines, totals.effectiveDiscountBp, isExport),
+    approvalReasons: approval.reasons,
+    approval: { state: approval.state, note: approval.note, hash: approval.hash },
     discountLimitBp: SALES_DISCOUNT_LIMIT_BP,
-    company: COMPANY,
-    canEdit:
-      rev.status === "draft" && can(ctx, "offers.edit") && inScope(ctx, "offers.edit", scopeRow),
+    company: frozen?.company ?? COMPANY,
+    canEdit: draft && allowed("offers.edit"),
+    can: {
+      submit: draft && approval.state === "required" && allowed("offers.edit"),
+      approve:
+        draft &&
+        (approval.state === "required" || approval.state === "pending") &&
+        allowed("offers.approve"),
+      send:
+        draft &&
+        lines.length > 0 &&
+        (approval.state === "not_required" || approval.state === "approved") &&
+        allowed("offers.send"),
+      decide: rev.status === "sent" && allowed("offers.decide"),
+      revise: (rev.status === "sent" || rev.status === "rejected") && allowed("offers.edit"),
+    },
   };
 }
 
