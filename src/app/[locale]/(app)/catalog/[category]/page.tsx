@@ -62,20 +62,26 @@ export default async function CategoryPage({
   } else if (category === "door") {
     // Doors from the database (ADR-030).
     banner = t(dict, "catalog.door_banner");
-    tiles = listDoorCatalog(ctx).map((p) => ({
-      slug: p.slug,
-      name: p.name,
-      coverAssetId: p.coverAssetId,
-      tall: p.coverTall,
-      price:
-        p.priceMinor !== null ? formatMoney(money(p.priceMinor, p.currency), 2, locale) : awaiting,
-      meta: [
-        p.code ? `${t(dict, "catalog.code")} ${p.code}` : null,
-        p.widthCm ? `${p.widthCm} × ${p.heightCm} cm` : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    }));
+    // Temporary (owner, 2026-10-05): doors with the new ambient photos (more than one photo)
+    // first, while covers are being chosen; then back to name order (remove this sort).
+    tiles = listDoorCatalog(ctx)
+      .sort((a, b) => Number(b.photos > 1) - Number(a.photos > 1))
+      .map((p) => ({
+        slug: p.slug,
+        name: p.name,
+        coverAssetId: p.coverAssetId,
+        tall: p.coverTall,
+        price:
+          p.priceMinor !== null
+            ? formatMoney(money(p.priceMinor, p.currency), 2, locale)
+            : awaiting,
+        meta: [
+          p.code ? `${t(dict, "catalog.code")} ${p.code}` : null,
+          p.widthCm ? `${p.widthCm} × ${p.heightCm} cm` : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }));
   } else {
     banner = t(dict, "catalog.prototype_banner");
     let data;
