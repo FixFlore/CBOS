@@ -123,14 +123,14 @@ describe("doors (ADR-030)", () => {
       unitPriceMinor: 44000,
       dimensionsText: "90 × 200 cm",
     });
-    // 440 + 20 (100×210) + 35 (handle 002) + 20 (H12) = 515 €
+    // 440 + 10 (100×210: free up to 100×200) + 35 (handle 002) + 20 (H12) = 505 €
     expect(custom).toMatchObject({
-      unitPriceMinor: 51500,
-      netMinor: 103000,
+      unitPriceMinor: 50500,
+      netMinor: 101000,
       dimensionsText: "100 × 210 cm",
     });
     expect(custom!.options.map((o) => [o.group, o.code, o.priceMinor, o.standard])).toEqual([
-      ["size", null, 2000, false],
+      ["size", null, 1000, false],
       ["handle", "002", 3500, false],
       ["hinge", "H12", 2000, false],
     ]);

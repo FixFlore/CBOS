@@ -4,7 +4,7 @@ import { useState } from "react";
 import { addToCart } from "@/components/offers/cart";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 import { cx } from "@/components/ui/primitives";
-import { optionPriceMinor, sizeSurchargeMinor } from "@/lib/shared/door-pricing";
+import { freeSize, optionPriceMinor, sizeSurchargeMinor } from "@/lib/shared/door-pricing";
 import { formatMoney, money } from "@/lib/shared/money";
 import { addFromCatalogAction } from "@/server/actions/offers";
 import type { PanelOfferTarget } from "./types";
@@ -28,7 +28,7 @@ type Labels = {
   stepSize: string;
   width: string;
   height: string;
-  sizeRule: string; // "Standard {size}; every started 10 cm more: +10 €"
+  sizeRule: string; // "Price valid up to {size}; every started 10 cm more: +10 €"
   stepHandle: string;
   stepHinge: string;
   handleExtra: string;
@@ -83,6 +83,7 @@ export function DoorPanel({
   const [target, setTarget] = useState("cart");
   const [added, setAdded] = useState<string | null>(null);
 
+  const free = freeSize({ widthMm: door.widthCm * 10, heightMm: door.heightCm * 10 });
   const sizeMinor = sizeSurchargeMinor(
     { widthMm: door.widthCm * 10, heightMm: door.heightCm * 10 },
     { widthMm: (width || door.widthCm) * 10, heightMm: (height || door.heightCm) * 10 },
@@ -194,7 +195,7 @@ export function DoorPanel({
           <span className="pb-3 text-sm text-stone">cm</span>
         </div>
         <p className="mt-2 text-xs text-stone">
-          {labels.sizeRule.replace("{size}", `${door.widthCm} × ${door.heightCm} cm`)}
+          {labels.sizeRule.replace("{size}", `${free.widthMm / 10} × ${free.heightMm / 10} cm`)}
         </p>
       </section>
 

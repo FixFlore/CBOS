@@ -490,7 +490,7 @@
     "step_size": "1. Madhësia",
     "width": "Gjerësia",
     "height": "Lartësia",
-    "size_rule": "Standard {size}. Çdo 10 cm më shumë (gjerësi ose lartësi): +10 €.",
+    "size_rule": "Çmimi vlen deri {size}. Çdo 10 cm më shumë (gjerësi ose lartësi): +10 €.",
     "step_handle": "2. Doreza",
     "step_hinge": "3. Menteshat",
     "standard": "standarde",

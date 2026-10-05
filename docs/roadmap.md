@@ -82,7 +82,7 @@ models, Denver/Rain/Nordic corrections, corner prices, real fabric swatches (TES
 options (legs, firmness).
 
 **Doors ✅ (2026-10-01, ADR-030):** 58 doors from the owner's sheet with standard size and price,
-handles 001–010 and hinges H11/H12 as options, size surcharge, door pages with live price, doors in
+handles 001–010 and hinges H11/H12 as options, size surcharge above the free size (single doors up to 100 cm wide), door pages with live price, doors in
 offers, the cart and the PDF. Open: handle prices, standard handle per door, locks and other extras.
 
 ## Phase 3 — Clients, offers & reservations

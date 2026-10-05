@@ -323,8 +323,10 @@ pages, and the owner's rules (A1 for doors).
   append-only `option_prices`; each door's standard handle/hinges are in
   `product_option_defaults`. The standard is included in the door price; another value adds its
   **full** price. A value without a price can only be used when it is the door's standard.
-- Size: every started 10 cm above the door's standard size, in width or height, adds 10 €.
-  Smaller than standard = standard price (assumption, to confirm). The rule lives in
+- Size (owner, 2026-10-05): the door price covers a free size — single doors (standard width
+  ≤ 100 cm) up to 100 cm wide, 1.5- and 2-leaf doors up to their own width, the height up to the
+  door's own height. Above it, every started 10 cm in width or height adds 10 € (ABSTRACT 90×200:
+  100×200 = 560 €, 101×200 = 570 €). Smaller than standard = standard price (assumption). The rule lives in
   `lib/shared/door-pricing.ts` so the page and the server price identically.
 - Offer lines snapshot the chosen size and options with their prices (`offer_lines.options_json`).
   Export = the whole line ÷ 1.18 (ADR-029).

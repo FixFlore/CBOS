@@ -490,7 +490,7 @@
     "step_size": "1. Size",
     "width": "Width",
     "height": "Height",
-    "size_rule": "Standard {size}. Every started 10 cm more (width or height): +10 €.",
+    "size_rule": "The price covers up to {size}. Every started 10 cm more (width or height): +10 €.",
     "step_handle": "2. Handle",
     "step_hinge": "3. Hinges",
     "standard": "standard",

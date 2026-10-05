@@ -125,11 +125,11 @@ test("sales configures a door (size, hinges) and makes an offer from the cart", 
   const panel = page.locator("aside").last();
   await expect(panel.getByText(/^440,00\s€$/).first()).toBeVisible();
 
-  // 100 × 210 (+20 €) and the hidden hinges H12 (+20 €) → 480 €.
+  // 100 × 210 (+10 €: free up to 100 × 200) and the hidden hinges H12 (+20 €) → 470 €.
   await panel.getByLabel("Gjerësia").fill("100");
   await panel.getByLabel("Lartësia").fill("210");
   await panel.getByRole("button", { name: /H12/ }).click();
-  await expect(panel.getByText(/^480,00\s€$/).first()).toBeVisible();
+  await expect(panel.getByText(/^470,00\s€$/).first()).toBeVisible();
   // Handles have no price and no standard yet: they cannot be chosen.
   await expect(panel.getByRole("button", { name: /^001/ })).toBeDisabled();
 
@@ -139,7 +139,7 @@ test("sales configures a door (size, hinges) and makes an offer from the cart", 
   await page.getByRole("button", { name: "Bëj ofertën" }).click();
   await expect(page).toHaveURL(/\/sq\/offers\/\d+\?cart=done/);
   const row = page.locator("tbody tr", { hasText: "Derë RIGA" });
-  await expect(row).toContainText(/480,00\s€/);
+  await expect(row).toContainText(/470,00\s€/);
   await expect(row).toContainText("Menteshat: H12 3D");
-  await expect(row).toContainText("Madhësia: 100 × 210 cm (+20,00");
+  await expect(row).toContainText("Madhësia: 100 × 210 cm (+10,00");
 });
