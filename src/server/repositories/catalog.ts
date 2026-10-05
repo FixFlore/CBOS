@@ -127,6 +127,20 @@ export function updateProduct(
     .run().changes;
 }
 
+export function setCover(
+  db: Tx,
+  id: number,
+  version: number,
+  coverAssetId: number | null,
+  updatedAt: string,
+) {
+  return db
+    .update(products)
+    .set({ coverAssetId, version: version + 1, updatedAt })
+    .where(and(eq(products.id, id), eq(products.version, version)))
+    .run().changes;
+}
+
 export function updateSellable(
   db: Tx,
   id: number,

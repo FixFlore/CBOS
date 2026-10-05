@@ -71,6 +71,13 @@
       "when": 1790852716703,
       "tag": "0009_doors_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1791186589942,
+      "tag": "0010_product_cover",
+      "breakpoints": true
     }
   ]
 }

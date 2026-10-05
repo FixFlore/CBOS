@@ -26,10 +26,11 @@ import {
   listBundleComponents,
   listSellables,
   priceHistory,
+  setCover,
   updateProduct,
   updateSellable,
 } from "../repositories/catalog";
-import { listFolderAssetIds, listFolderGroups } from "../repositories/media";
+import { findAssetById, listFolderAssetIds, listFolderGroups } from "../repositories/media";
 import { recordAudit } from "./audit";
 import { listDoorCatalog } from "./doors";
 import {
@@ -98,6 +99,45 @@ function photoFolders(p: { name: string; kind: string; photoFolder: string | nul
   );
 }
 
+type ProductRow = NonNullable<ReturnType<typeof findProduct>>;
+
+/** Every visible photo of a product (sofas: showroom + library folder; doors: own folder), cover first. */
+export function productPhotoIds(ctx: Context, p: ProductRow): number[] {
+  const folders = p.category === "sofa" ? photoFolders(p) : p.photoFolder ? [p.photoFolder] : [];
+  const ids = [...new Set(folders.flatMap((f) => listFolderAssetIds(ctx.db, f, hiddenFor(ctx))))];
+  const cover = p.coverAssetId;
+  return cover !== null && ids.includes(cover) ? [cover, ...ids.filter((i) => i !== cover)] : ids;
+}
+
+/** The owner's chosen cover when it is still visible to this user, else the automatic one. */
+export function coverOf(ctx: Context, p: ProductRow, automatic: number | null): number | null {
+  if (p.coverAssetId === null) return automatic;
+  const a = findAssetById(ctx.db, p.coverAssetId);
+  const visible = a && !a.archivedAt && !hiddenFor(ctx).includes(a.usageStatus);
+  return visible ? p.coverAssetId : automatic;
+}
+
+/** Owner: one of the product's photos becomes its cover (null = automatic again). Audited. */
+export function setProductCover(ctx: Context, input: { slug: string; assetId: number | null }) {
+  const p = authorize(ctx, "catalog.write");
+  const product = findProduct(ctx.db, idFromSlug(input.slug));
+  if (!product || product.status !== "active" || productSlug(product) !== input.slug)
+    throw new NotFoundError();
+  if (input.assetId !== null && !productPhotoIds(ctx, product).includes(input.assetId))
+    throw new ValidationError("not a photo of this product");
+  ctx.db.transaction((tx) => {
+    if (!setCover(tx, product.id, product.version, input.assetId, nowIso()))
+      throw new ConflictError();
+    recordAudit(tx, {
+      userId: p.userId,
+      action: "catalog.cover_set",
+      entity: "product",
+      entityId: product.id,
+      changes: { from: product.coverAssetId, to: input.assetId },
+    });
+  });
+}
+
 /** Display order of pieces: most seats first (4-seat, 3-seat, armchair). */
 const seats = (labelEn: string) => Number(/(\d)-seat/.exec(labelEn)?.[1] ?? 1);
 
@@ -129,7 +169,7 @@ function cards(ctx: Context, products: ReturnType<typeof listActiveProducts>): S
       slug: productSlug(p),
       name: p.name,
       kind: p.kind,
-      coverAssetId: groups[0]?.coverId ?? null,
+      coverAssetId: coverOf(ctx, p, groups[0]?.coverId ?? null),
       photos: groups.reduce((n, g) => n + g.photos, 0),
       pieces: pieces.length,
       code: pieces.length === 1 ? (pieces[0]!.sourceCode ?? null) : null,
@@ -209,11 +249,8 @@ export function getSofaProduct(ctx: Context, slug: string) {
     sourceRef: product.sourceRef,
     pieces,
     sets,
-    photoIds: [
-      ...new Set(
-        photoFolders(product).flatMap((f) => listFolderAssetIds(ctx.db, f, hiddenFor(ctx))),
-      ),
-    ],
+    photoIds: productPhotoIds(ctx, product),
+    chosenCoverId: product.coverAssetId,
     spins: resolveSpins(ctx, presentation?.spins ?? []),
     drawing: presentation?.drawing,
     upholstery: resolveUpholstery(ctx).filter((u) => !product.leatherOnly || u.kind === "leather"),

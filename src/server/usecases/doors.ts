@@ -23,7 +23,7 @@ import {
 } from "../repositories/catalog";
 import { listFolderAssetIds, listFolderGroups } from "../repositories/media";
 import { recordAudit } from "./audit";
-import { productSlug } from "./catalog";
+import { coverOf, productPhotoIds, productSlug } from "./catalog";
 import { hiddenFor } from "./prototype-catalog";
 
 // Doors (ADR-030): one product + one variant (standard size, list price) per door; handles and
@@ -213,7 +213,7 @@ function doorCards(ctx: Context, products: ReturnType<typeof listActiveProducts>
       priceMinor: (s && prices.get(s.id)?.amountMinor) ?? null,
       widthCm: s?.widthMm ? s.widthMm / 10 : null,
       heightCm: s?.heightMm ? s.heightMm / 10 : null,
-      coverAssetId: cover?.coverId ?? null,
+      coverAssetId: coverOf(ctx, p, cover?.coverId ?? null),
       photos: cover?.photos ?? 0,
       currency: list.currency,
     };
@@ -277,9 +277,8 @@ export function getDoorProduct(ctx: Context, slug: string) {
     ...card,
     sellableId: sellable.id,
     details: z.array(bilingual).parse(JSON.parse(product.detailsJson)),
-    photoIds: product.photoFolder
-      ? listFolderAssetIds(ctx.db, product.photoFolder, hiddenFor(ctx))
-      : [],
+    photoIds: productPhotoIds(ctx, product),
+    chosenCoverId: product.coverAssetId,
     options: doorOptions(ctx, product.id),
   };
 }

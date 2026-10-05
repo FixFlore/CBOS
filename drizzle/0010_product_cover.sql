@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `cover_asset_id` integer REFERENCES media_assets(id);

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { ComponentProps } from "react";
 import { DoorPanel } from "@/components/catalog/door-panel";
 import { Gallery } from "@/components/catalog/gallery";
 import { SelectionProvider } from "@/components/catalog/selection-context";
@@ -15,10 +16,12 @@ export async function DoorView({
   ctx,
   locale,
   slug,
+  coverFor,
 }: {
   ctx: Context;
   locale: Locale;
   slug: string;
+  coverFor: (currentId: number | null) => ComponentProps<typeof Gallery>["cover"];
 }) {
   const dict = getDictionary(locale);
   let door;
@@ -62,6 +65,7 @@ export async function DoorView({
             spins={[]}
             variants={[]}
             upholstery={[]}
+            cover={coverFor(door.chosenCoverId)}
             labels={{
               gallery: t(dict, "catalog.gallery"),
               photo: t(dict, "catalog.photo"),

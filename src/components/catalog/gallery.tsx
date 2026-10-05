@@ -1,5 +1,6 @@
 "use client";
 
+import { setCoverAction } from "@/server/actions/catalog";
 import { useState } from "react";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 import { cx } from "@/components/ui/primitives";
@@ -20,6 +21,7 @@ export function Gallery({
   spins,
   variants,
   upholstery,
+  cover,
   labels,
 }: {
   name: string;
@@ -27,6 +29,16 @@ export function Gallery({
   spins: SpinData[];
   variants: PanelVariant[];
   upholstery: PanelUpholstery[];
+  /** Owner only: choose the product's cover from its photos. */
+  cover?: {
+    locale: string;
+    category: string;
+    slug: string;
+    currentId: number | null;
+    setLabel: string;
+    isLabel: string;
+    autoLabel: string;
+  } | null;
   labels: {
     gallery: string;
     photo: string;
@@ -132,6 +144,39 @@ export function Gallery({
             />
           )}
         </div>
+        {cover && item?.kind === "photo" && (
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+            {cover.currentId === item.id ? (
+              <span className="rounded-full bg-bronze/15 px-2.5 py-1 text-bronze-dark">
+                ★ {cover.isLabel}
+              </span>
+            ) : (
+              <form action={setCoverAction}>
+                <input type="hidden" name="locale" value={cover.locale} />
+                <input type="hidden" name="category" value={cover.category} />
+                <input type="hidden" name="slug" value={cover.slug} />
+                <input type="hidden" name="assetId" value={item.id} />
+                <button
+                  type="submit"
+                  className="min-h-9 border border-ink px-3 tracking-wide hover:border-bronze hover:text-bronze-dark"
+                >
+                  ★ {cover.setLabel}
+                </button>
+              </form>
+            )}
+            {cover.currentId !== null && (
+              <form action={setCoverAction}>
+                <input type="hidden" name="locale" value={cover.locale} />
+                <input type="hidden" name="category" value={cover.category} />
+                <input type="hidden" name="slug" value={cover.slug} />
+                <input type="hidden" name="assetId" value="auto" />
+                <button type="submit" className="min-h-9 text-stone underline hover:text-ink">
+                  {cover.autoLabel}
+                </button>
+              </form>
+            )}
+          </div>
+        )}
         <figcaption className="mt-2 text-xs text-stone">
           {caption}
           {item?.kind === "spin" && <span className="block mt-1">{labels.spinHint}</span>}

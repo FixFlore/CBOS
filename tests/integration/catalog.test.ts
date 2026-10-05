@@ -1,12 +1,14 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mediaSources, priceListItems, products } from "@/server/db/schema";
+import { mediaAssets, mediaSources, priceListItems, products } from "@/server/db/schema";
 import { ingestFolder } from "@/server/usecases/media/ingest";
+import { setUsageStatus } from "@/server/usecases/media/review";
 import {
   getSofaPrices,
   getSofaProduct,
   importCatalog,
   listSofaCatalog,
+  setProductCover,
   setSellablePrice,
   syncSofaCatalog,
   type CatalogSeed,
@@ -203,6 +205,46 @@ describe("sofa catalog (ADR-028)", () => {
     expect(noah.pieces.map((x) => x.label.en)).toEqual(["4-seat sofa", "3-seat sofa", "Armchair"]);
   });
 
+  it("owner chooses the cover among the product's photos; it leads the gallery and the tile", async () => {
+    const lib = path.join(env.dir, "Showroom");
+    for (const [i, f] of ["a.jpg", "b.jpg", "c.jpg"].entries())
+      await makeJpeg(path.join(lib, "Sofa", "Noah", f), { seed: 60 + i });
+    await makeJpeg(path.join(lib, "Sofa", "Other", "x.jpg"), { seed: 70 });
+    await ingestFolder(owner(), { rootPath: lib });
+    importCatalog(owner(), seed);
+    const slug = listSofaCatalog(owner()).find((c) => c.name === "Noah")!.slug;
+    const [first, , third] = getSofaProduct(owner(), slug).photoIds;
+
+    setProductCover(owner(), { slug, assetId: third! });
+    expect(getSofaProduct(sales(), slug).photoIds[0]).toBe(third);
+    expect(listSofaCatalog(sales()).find((c) => c.slug === slug)!.coverAssetId).toBe(third);
+
+    // Only owners; only the product's own photos.
+    expect(() => setProductCover(sales(), { slug, assetId: first! })).toThrow(
+      expect.objectContaining({ code: "forbidden" }),
+    );
+    const other = env.db
+      .select()
+      .from(mediaAssets)
+      .all()
+      .find((a) => !getSofaProduct(owner(), slug).photoIds.includes(a.id))!;
+    expect(() => setProductCover(owner(), { slug, assetId: other.id })).toThrow(
+      expect.objectContaining({ code: "validation" }),
+    );
+
+    // A cover later marked do-not-use is not shown to sales: the automatic one is used.
+    const a = env.db
+      .select()
+      .from(mediaAssets)
+      .all()
+      .find((x) => x.id === third)!;
+    setUsageStatus(owner(), { assetId: a.id, version: a.version, usageStatus: "do_not_use" });
+    expect(listSofaCatalog(sales()).find((c) => c.slug === slug)!.coverAssetId).not.toBe(third);
+
+    setProductCover(owner(), { slug, assetId: null }); // back to automatic
+    expect(getSofaProduct(owner(), slug).chosenCoverId).toBeNull();
+  });
+
   it("syncs an approved list: adds, updates codes/prices with history, archives missing sofas", () => {
     importCatalog(owner(), {
       ...seed,
@@ -297,7 +339,7 @@ describe("sofa catalog (ADR-028)", () => {
     ).toThrow(expect.objectContaining({ code: "forbidden" }));
   });
 
-  it("owner changes a price by adding a row; history is kept and cannot be edited", () => {
+  it("owner changes a price by adding a row; history is kept and cannot be edited", async () => {
     importCatalog(owner(), seed);
     const slug = listSofaCatalog(owner()).find((c) => c.name === "Noah")!.slug;
     const piece = getSofaProduct(owner(), slug).pieces[0]!;
@@ -320,6 +362,9 @@ describe("sofa catalog (ADR-028)", () => {
     );
 
     // The database itself refuses to rewrite or remove prices already in effect, or to delete products.
+    // (Wait a moment: SQLite's clock can be ~1 ms behind the app's, so a price added in this very
+    // millisecond could still count as "future" and be deletable.)
+    await new Promise((r) => setTimeout(r, 5));
     expect(() => env.db.update(priceListItems).set({ amountMinor: 1 }).run()).toThrow(
       /append-only/,
     );

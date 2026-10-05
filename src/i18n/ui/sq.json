@@ -287,7 +287,12 @@
     "go_to_cart": "Shiko shportën / bëj ofertën",
     "door_banner": "Dyert vijnë nga të dhënat e pronarit (Excel, 01.10.2026) dhe katalogu. Çmimet janë me TVSH; doreza dhe menteshat standarde janë të përfshira.",
     "door_category": "Dyer",
-    "door_title": "Dera {name}"
+    "door_title": "Dera {name}",
+    "cover_set": "Bëje kopertinë",
+    "cover_is": "Kopertina",
+    "cover_auto": "Kopertina automatike",
+    "cover_saved": "Kopertina u ruajt.",
+    "cover_error": "Kopertina nuk u ruajt — rifreskoni faqen dhe provoni sërish."
   },
   "clients": {
     "title": "Klientët",

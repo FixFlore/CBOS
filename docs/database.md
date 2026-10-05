@@ -125,6 +125,8 @@ Migrations `0008_doors.sql` (generated: `option_values`, `option_prices`,
 and `0009_doors_invariants.sql` (restores `products_no_delete`; option values never deleted; option
 prices append-only, future rows deletable). Migrations run with foreign keys off and are verified
 afterwards (`PRAGMA foreign_key_check`), because SQLite rebuilds tables to change a CHECK.
+Migration `0010_product_cover.sql`: `products.cover_asset_id` — the owner's chosen cover (catalog
+tile and first photo; must be one of the product's photos; NULL = automatic; audited `catalog.cover_set`).
 
 ## Implemented (Phase 3 step 1 — clients & draft offers, 2026-09-30, ADR-029)
 

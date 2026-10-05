@@ -61,3 +61,28 @@ test("owner changes a piece price; the new price shows and history is kept", asy
   await expect(updated.getByText(/Shtof: 620,00\s€ · Lëkurë: 1240,00\s€/)).toBeVisible();
   await expect(updated.getByText("Historia e çmimeve (2)")).toBeVisible();
 });
+
+test("owner sets a sofa's cover photo with one click; sales don't see the button", async ({
+  page,
+}) => {
+  await signIn(page, "owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD);
+  await page.goto("/sq/catalog/sofa");
+  await page
+    .getByRole("link", { name: /^Astana/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Bëje kopertinë/ }).click();
+  await expect(page.getByRole("status")).toContainText("Kopertina u ruajt.");
+  await expect(page.getByText("★ Kopertina", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Kopertina automatike" }).click();
+  await expect(page.getByRole("button", { name: /Bëje kopertinë/ })).toBeVisible();
+
+  await page.context().clearCookies();
+  await signIn(page, "sales@e2e.test", E2E_ENV.E2E_SALES_PASSWORD);
+  await page.goto("/sq/catalog/sofa");
+  await page
+    .getByRole("link", { name: /^Astana/ })
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: /Bëje kopertinë/ })).toHaveCount(0);
+});

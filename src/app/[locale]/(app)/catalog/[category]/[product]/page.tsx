@@ -51,6 +51,7 @@ type ViewModel = {
   related: { href: string; assetId: number | null; name: string }[];
   pricesHref: string | null; // owner: change prices
   leatherOnly: boolean; // sold only in leather: shown prices are leather prices
+  chosenCoverId: number | null; // database products: the owner's cover (null = automatic)
 };
 
 /** CB2-style info section below the product ("DETAILS", "DIMENSIONS", …). */
@@ -197,6 +198,7 @@ function sofaView(
     })),
     pricesHref: isOwner ? `/${locale}/catalog/sofa/${slug}/prices` : null,
     leatherOnly: p.leatherOnly,
+    chosenCoverId: p.chosenCoverId,
   };
 }
 
@@ -310,19 +312,52 @@ function prototypeView(
     })),
     pricesHref: null,
     leatherOnly: false,
+    chosenCoverId: null,
   };
 }
 
 export default async function ProductPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; category: string; product: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   const { locale: raw, category, product } = await params;
   const locale: Locale = isLocale(raw) ? raw : "sq";
   const { ctx } = await requirePrincipal(locale);
-  if (category === "door") return <DoorView ctx={ctx} locale={locale} slug={product} />;
   const dict = getDictionary(locale);
+  const { ok, error } = await searchParams;
+  // Owner: choose the cover among the product's photos (database categories only).
+  const coverFor = (currentId: number | null) =>
+    can(ctx.principal?.role, "catalog.write")
+      ? {
+          locale,
+          category,
+          slug: product,
+          currentId,
+          setLabel: t(dict, "catalog.cover_set"),
+          isLabel: t(dict, "catalog.cover_is"),
+          autoLabel: t(dict, "catalog.cover_auto"),
+        }
+      : null;
+  const flash =
+    ok === "cover" ? (
+      <p role="status" className="mb-4 text-sm text-moss">
+        {t(dict, "catalog.cover_saved")}
+      </p>
+    ) : error === "cover" ? (
+      <p role="alert" className="mb-4 text-sm text-rust">
+        {t(dict, "catalog.cover_error")}
+      </p>
+    ) : null;
+  if (category === "door")
+    return (
+      <>
+        {flash}
+        <DoorView ctx={ctx} locale={locale} slug={product} coverFor={coverFor} />
+      </>
+    );
   let vm: ViewModel;
   try {
     vm =
@@ -367,6 +402,7 @@ export default async function ProductPage({
         ]}
       />
       <PrototypeBanner text={vm.banner} />
+      {flash}
 
       <SelectionProvider>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(20rem,1fr)] lg:gap-12">
@@ -376,6 +412,7 @@ export default async function ProductPage({
             spins={vm.spins}
             variants={vm.variants}
             upholstery={vm.upholstery}
+            cover={category === "sofa" ? coverFor(vm.chosenCoverId) : null}
             labels={{
               gallery: t(dict, "catalog.gallery"),
               photo: t(dict, "catalog.photo"),

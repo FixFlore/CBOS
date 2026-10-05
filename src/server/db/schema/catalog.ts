@@ -9,6 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
+import { mediaAssets } from "./media";
 
 // Catalog & pricing, Phase 2 — sofas first (ADR-028). docs/database.md § Catalog / Pricing.
 // Variants are folded into `sellables` (kind = 'variant', with dimensions) until a category needs
@@ -32,6 +33,10 @@ export const products = sqliteTable(
     status: text("status", { enum: CATALOG_STATUSES }).notNull().default("active"),
     // Image-library folder with this model's photos (media_sources.folder_hint), e.g. "Sofa/Astana Sofa".
     photoFolder: text("photo_folder"),
+    // Cover chosen by the owner (catalog tile + first photo); NULL = automatic (first photo).
+    coverAssetId: integer("cover_asset_id").references(() => mediaAssets.id, {
+      onDelete: "restrict",
+    }),
     // Sold only in leather (owner): the list price IS the leather price — no 2 × rule (ADR-028).
     leatherOnly: integer("leather_only", { mode: "boolean" }).notNull().default(false),
     // Bilingual fact bullets and staff notes: JSON [{ sq, en }], validated by Zod on read/write.

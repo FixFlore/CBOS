@@ -287,7 +287,12 @@
     "go_to_cart": "View cart / make the offer",
     "door_banner": "Doors come from the owner's data (Excel, 01.10.2026) and the catalog. Prices include VAT; the standard handle and hinges are included.",
     "door_category": "Doors",
-    "door_title": "{name} door"
+    "door_title": "{name} door",
+    "cover_set": "Make cover",
+    "cover_is": "Cover",
+    "cover_auto": "Automatic cover",
+    "cover_saved": "Cover saved.",
+    "cover_error": "The cover was not saved — reload and try again."
   },
   "clients": {
     "title": "Clients",
