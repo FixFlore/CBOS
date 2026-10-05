@@ -39,6 +39,12 @@ export const EXPECTED_TRIGGERS = [
   "roles_no_delete",
   "offer_approvals_no_update",
   "offer_approvals_no_delete",
+  "payments_no_update",
+  "payments_no_delete",
+  "payments_valid",
+  "invoices_no_delete",
+  "invoices_void_only",
+  "invoices_accepted_only",
 ] as const;
 
 export type InvariantReport = {

@@ -29,9 +29,16 @@ application** in V1 — they receive the final offer PDF (ADR-006).
 | roles.view / roles.manage, showroom.manage | all | — | — | — |
 | showroom.view | all | showroom | showroom | — |
 | audit.view | all (+ system) | showroom | own | — |
+| finance.view, finance.payments.record (ADR-032) | all | showroom | showroom | — |
+| finance.payments.reverse, finance.reports.view | all | showroom | — | — |
+| finance.invoices.record (record / void invoice records) | all | — | — | — |
 
-Reserved names (no feature yet): dashboard.view, sales.view, sales.reports.view, orders.*,
-finance.*, system.settings.*, system.logs.view. The historical design matrix below predates
+Finance role (`finance`, migration 0017, no showrooms): products.view, products.prices.view,
+customers.view, offers.view and every finance.* permission, all with scope `all`. Finance scope
+follows the offer (its showroom / salesperson).
+
+Reserved names (no feature yet): dashboard.view, sales.view, orders.*, system.settings.*,
+system.logs.view. The historical design matrix below predates
 ADR-031 and is kept for reference.
 
 Deny by default. Every check happens in the **use-case layer** (ADR-012):

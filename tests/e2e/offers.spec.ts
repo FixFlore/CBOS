@@ -188,6 +188,15 @@ test("approval, send, client accepts: number, locked offer and a clean PDF", asy
   await page.getByRole("button", { name: "Klienti pranoi" }).click();
   await expect(page.locator("header").getByText("Pranuar")).toBeVisible();
 
+  // Sales records a first payment (ADR-032); the offer shows in Financat with its balance.
+  const payForm = page.locator("form", { hasText: "Regjistro pagesën" });
+  await payForm.locator('input[name="amount"]').fill("100");
+  await payForm.getByRole("button", { name: "Regjistro pagesën" }).click();
+  await expect(page.getByText("Pjesërisht", { exact: true })).toBeVisible();
+  await page.goto("/sq/finance?f=open");
+  await expect(page.getByRole("link", { name: /OF-\d{4}-\d{4}/ }).first()).toBeVisible();
+  await page.goto(offerUrl);
+
   // The printed offer is the final document: no DRAFT, with signature lines.
   await page.getByRole("link", { name: "Shiko / printo PDF" }).click();
   await expect(page.getByText(/nuk është ofertë e vlefshme/)).toHaveCount(0);

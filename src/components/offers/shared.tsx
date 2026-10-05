@@ -14,6 +14,10 @@ const ERRORS = [
   "option_no_price",
   "approval_needed",
   "empty",
+  "future_date",
+  "above_balance",
+  "above_total",
+  "invoice_number_taken",
   "internal",
 ] as const;
 

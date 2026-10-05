@@ -27,6 +27,7 @@ import {
   sendOffer,
   submitForApproval,
 } from "../usecases/offer-flow";
+import { recordInvoice, recordPayment, reversePayment, voidInvoice } from "../usecases/finance";
 
 // Thin adapters for clients & offers. Outcomes are short codes in the URL (?ok=… / ?error=…).
 
@@ -41,6 +42,10 @@ export type OfferActionError =
   | "option_no_price"
   | "approval_needed"
   | "empty"
+  | "future_date"
+  | "above_balance"
+  | "above_total"
+  | "invoice_number_taken"
   | "internal";
 
 const REASONS = [
@@ -50,6 +55,10 @@ const REASONS = [
   "option_no_price",
   "approval_needed",
   "empty",
+  "future_date",
+  "above_balance",
+  "above_total",
+  "invoice_number_taken",
 ] as const;
 
 function errorCode(e: unknown): OfferActionError {
@@ -97,6 +106,7 @@ async function run(
   const url = back(locale, error ? null : result);
   revalidatePath(`/${locale}/offers`, "layout");
   revalidatePath(`/${locale}/clients`);
+  revalidatePath(`/${locale}/finance`, "layout");
   redirect(`${url}${url.includes("?") ? "&" : "?"}${error ? `error=${error}` : "ok=saved"}`);
 }
 
@@ -273,4 +283,43 @@ export async function decideOfferAction(f: FormData) {
 
 export async function reviseOfferAction(f: FormData) {
   await run(f, offerBack(f), (ctx) => reviseOffer(ctx, { offerId: num(f, "offerId") }));
+}
+
+// ---- payments & invoice records (ADR-032) ---------------------------------------------------
+
+export async function recordPaymentAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) =>
+    recordPayment(ctx, {
+      offerId: num(f, "offerId"),
+      amountMinor: euros(f, "amount"),
+      method: str(f, "method"),
+      bankAccount: str(f, "bankAccount"),
+      paidOn: str(f, "paidOn"),
+      note: str(f, "note"),
+    }),
+  );
+}
+
+export async function reversePaymentAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) =>
+    reversePayment(ctx, { paymentId: num(f, "paymentId"), note: str(f, "note") }),
+  );
+}
+
+export async function recordInvoiceAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) =>
+    recordInvoice(ctx, {
+      offerId: num(f, "offerId"),
+      number: str(f, "number"),
+      issuedOn: str(f, "issuedOn"),
+      amountMinor: euros(f, "amount"),
+      note: str(f, "note"),
+    }),
+  );
+}
+
+export async function voidInvoiceAction(f: FormData) {
+  await run(f, offerBack(f), (ctx) =>
+    voidInvoice(ctx, { invoiceId: num(f, "invoiceId"), reason: str(f, "reason") }),
+  );
 }

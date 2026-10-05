@@ -88,7 +88,11 @@ offers, the cart and the PDF. Open: handle prices, standard handle per door, loc
 **Step 2 ✅ (2026-10-05):** owner approval bound to the content hash (submit, approve / reject
 with note, invalidated by any change), send with `OF-YYYY-NNNN` and a frozen document, client
 accepted / rejected, new versions superseding the sent one, expiry derived; final print without
-DRAFT. Next: Finance (payments, invoice records, reports — ADR-032 to write).
+DRAFT.
+
+**Finance ✅ (2026-10-05, ADR-032):** payments (cash / transfer / card, reversals), invoice
+records with void, status unpaid / partly / advance / fully paid, Finance role, "Financat" list
+and reports with CSV export.
 
 **Roles & showrooms ✅ (2026-10-05, ADR-031):** Owner / Showroom manager / Sales / System admin
 as data, editable permissions with scope, showrooms Prishtina and Vushtrri, Settings → Users,

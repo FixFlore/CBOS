@@ -118,6 +118,14 @@ stop reason, status, output, requester, reviewer).
 | 10 | `media_review_events`, `media_ingest_rejections` append-only; `media_sources` never deleted and provenance columns immutable (only `status` and `last_verified_at` change on re-scans) | Provenance and review decisions are evidence; re-scans must be able to flag `missing`/`changed` files (ADR-027) |
 
 ## Implemented (Phase 2 — sofas, 2026-09-30, ADR-028)
+## Implemented (payments and invoice records, 2026-10-05, ADR-032)
+
+Migrations `0016_finance.sql` (generated: `payments`, `invoices`) and
+`0017_finance_invariants.sql` (payments append-only and only on accepted offers, a reversal
+cancels exactly one payment of the same offer; invoices never deleted, only voided once, only on
+accepted offers; Finance role and finance.* grants). Balances and payment status are derived,
+never stored.
+
 ## Implemented (offer approval / send / accept, 2026-10-05, Phase 3 step 2)
 
 Migrations `0014_offer_send.sql` (generated + hand-corrected copy; `offer_revisions` rebuilt with

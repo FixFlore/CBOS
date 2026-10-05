@@ -19,7 +19,10 @@ dining tables, chairs, coffee tables, armchairs, TV units and partner brands (e.
    images independent of products, optional product links, duplicate detection, metadata,
    search, human review; optional AI operations as derived images (ADR-025/026).
 
-Out of scope for V1: delivery/installation scheduling, orders/invoicing/accounting, payroll,
+6. **Finance** — payments on accepted offers (append-only, reversals), invoice *records* (the
+   official invoice comes from the accounting program), balances and reports (ADR-032).
+
+Out of scope for V1: delivery/installation scheduling, orders, issuing invoices, accounting, payroll,
 e-commerce, any public/client-facing web access, currency conversion. Each needs a new ADR.
 
 ## Users
@@ -32,6 +35,7 @@ assigned showrooms (Prishtina, Vushtrri). Feature code checks permissions, never
 | `owner` | Owner (locked, all permissions) | Everything, incl. technical settings during the test phase |
 | `showroom_manager` | Manages assigned showrooms | Their showrooms' customers, offers, sales users, audit |
 | `sales` | Showroom sales staff | Catalog, prices, whole showroom's customers/offers; edits own |
+| `finance` | Finance staff (all showrooms) | Payments, invoice records, reports; reads offers |
 | `system_admin` | Technical administration | No business access (no permissions seeded yet) |
 | client | External customer | **No app access in V1** — receives the final offer PDF |
 

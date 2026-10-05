@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ClearCart } from "@/components/offers/cart-view";
 import { Flash } from "@/components/offers/shared";
+import { FinancePanel } from "./finance-panel";
 import { OfferFlowPanel, statusKey } from "./offer-flow-panel";
 import {
   Badge,
@@ -23,6 +24,7 @@ import {
 } from "@/server/actions/offers";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { isAppError } from "@/server/errors";
+import { getOfferFinance } from "@/server/usecases/finance";
 import { getOffer, listOfferCatalog } from "@/server/usecases/offers";
 
 // Draft offer editor, laid out like Ciao Berto's current offer (client box, product table,
@@ -47,6 +49,7 @@ export default async function OfferPage({
     throw e;
   }
   const { ok, error, cart } = await searchParams;
+  const finance = getOfferFinance(ctx, o.id);
   const catalog = o.canEdit ? listOfferCatalog(ctx) : [];
   const fmt = (minor: number) => formatMoney(money(minor, o.currency), 2, locale);
   const pct = (bp: number) =>
@@ -526,6 +529,7 @@ export default async function OfferPage({
           )}
         </Card>
       </div>
+      {finance && <FinancePanel f={finance} dict={dict} locale={locale} />}
     </>
   );
 }

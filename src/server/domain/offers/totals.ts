@@ -23,6 +23,11 @@ export function lineAmounts(unitPriceMinor: number, qtyMilli: number, discountBp
   return { grossMinor, discountMinor, netMinor: grossMinor - discountMinor };
 }
 
+/** The advance ("paradhënia") of a total, half-up to the cent. */
+export function advanceOf(totalMinor: number, advanceBp: number): number {
+  return round(BigInt(totalMinor) * BigInt(advanceBp), 10_000n);
+}
+
 export type TotalsLine = {
   kind: "variant" | "bundle" | "custom";
   grossMinor: number;
@@ -39,7 +44,7 @@ export function offerTotals(
   const total = subtotal - r.extraDiscountMinor;
   // Domestic prices include VAT (shown as "of which VAT"); export is zero-rated.
   const vat = r.export ? 0 : total - round(BigInt(total) * 10_000n, BigInt(10_000 + r.vatRateBp));
-  const advance = round(BigInt(total) * BigInt(r.advanceBp), 10_000n);
+  const advance = advanceOf(total, r.advanceBp);
   // Effective discount over catalog lines (line % and extra € together, § Effective discount).
   const listValue = lines.filter((l) => l.kind !== "custom").reduce((s, l) => s + l.grossMinor, 0);
   const customNet = lines.filter((l) => l.kind === "custom").reduce((s, l) => s + l.netMinor, 0);

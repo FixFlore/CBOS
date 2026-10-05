@@ -45,9 +45,15 @@ export const PERMISSIONS = {
   "showroom.view": { group: "showrooms", scoped: true },
   "showroom.manage": { group: "showrooms", scoped: false },
   "audit.view": { group: "audit", scoped: true },
+  // ADR-032: payments and invoice records on accepted offers (scope = the offer's showroom).
+  "finance.view": { group: "finance", scoped: true },
+  "finance.payments.record": { group: "finance", scoped: true },
+  "finance.payments.reverse": { group: "finance", scoped: true },
+  "finance.invoices.record": { group: "finance", scoped: true },
+  "finance.reports.view": { group: "finance", scoped: true },
 } as const satisfies Record<string, Def>;
 // Reserved for later ADRs (not in the catalogue until a feature checks them): dashboard.view,
-// sales.view, sales.reports.view, orders.*, finance.*, system.settings.*, system.logs.view.
+// sales.view, orders.*, system.settings.*, system.logs.view.
 
 export type Permission = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];

@@ -363,6 +363,31 @@ Supersedes the two fixed roles of CLAUDE.md / ADR-008 and C5 (sales: own showroo
 - Orders, dashboards, reports and finance permissions are reserved names, built with their ADRs.
 **Consequence:** Settings → Users, Roles & Permissions, Showrooms, Audit Log.
 
+### ADR-032 — Payments tracking and invoice records (not accounting) · accepted · 2026-10-05
+**Context:** the owner wants to see what each accepted offer has been paid and invoiced, and
+decided (2026-10-05): track payments — yes; invoices are **recorded only** (the official invoice
+is issued in the accounting program on the PC); costs / margins — not now; reports — yes;
+payments are recorded by Sales and Finance with no confirmation step; methods cash, bank
+transfer, card (POS). Narrows CLAUDE.md's "invoicing / accounting out of scope".
+**Decision:**
+- `payments` (offer, amount, method, bank/account for transfers, paid-on date, note, recorded by):
+  append-only; a mistake is a **reversal row** (negative amount, `reverses_id`, one per payment).
+  Only on offers whose latest revision is accepted; never above the open balance; no future
+  dates. Enforced in the use case and by triggers.
+- `invoices` (offer, number exactly as in the accounting program, date, amount, note): no
+  delete; the only change is **voiding** once with a reason. A number is unique among valid
+  records; the invoiced amount never exceeds the offer total.
+- Status per accepted offer is derived: unpaid → partly paid → advance paid (≥ the revision's
+  advance %) → fully paid. Balance = accepted total − payments.
+- Permissions `finance.view`, `finance.payments.record`, `finance.payments.reverse`,
+  `finance.invoices.record`, `finance.reports.view` (scope = the offer's showroom / salesperson);
+  new data role **Finance** (all showrooms). Every command is audited.
+- Reports: sales (accepted offers by acceptance date) per month × showroom and per salesperson,
+  payments per month × method, open balances; CSV (UTF-8 BOM, `;`, decimal comma) for Excel.
+- Not built (later ADRs): costs / margins, the invoice PDF file, accounting export, refunds as
+  money out, reconciliation with bank statements.
+**Consequence:** "Financat" menu (list + reports), payments and invoices box on accepted offers.
+
 ## Dependencies (runtime, beyond baseline)
 
 | Dependency | Why | Alternative rejected |

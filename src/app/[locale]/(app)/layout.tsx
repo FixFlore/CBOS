@@ -27,6 +27,9 @@ function navItems(locale: Locale, dict: Dictionary, ctx: Context) {
     ...(can(ctx, "customers.view")
       ? [{ href: `/${locale}/clients`, label: t(dict, "nav.clients") }]
       : []),
+    ...(can(ctx, "finance.view")
+      ? [{ href: `/${locale}/finance`, label: t(dict, "nav.finance") }]
+      : []),
     ...(can(ctx, "media.view") ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }] : []),
     ...(can(ctx, "media.review")
       ? [{ href: `/${locale}/media/review`, label: t(dict, "nav.review") }]

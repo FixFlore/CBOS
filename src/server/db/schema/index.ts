@@ -4,3 +4,4 @@ export * from "./audit";
 export * from "./media";
 export * from "./catalog";
 export * from "./offers";
+export * from "./finance";

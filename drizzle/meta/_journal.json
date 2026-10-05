@@ -113,6 +113,20 @@
       "when": 1791205529004,
       "tag": "0015_offer_send_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1791206653956,
+      "tag": "0016_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1791206658555,
+      "tag": "0017_finance_invariants",
+      "breakpoints": true
     }
   ]
 }
