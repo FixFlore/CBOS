@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { cx } from "@/components/ui/primitives";
 import { useSelection } from "./selection-context";
 import { Swatch } from "./swatch";
-import { addToCart } from "@/components/offers/cart";
+import { addToCart, noSubscribe, readTargetOffer } from "@/components/offers/cart";
 import { addFromCatalogAction } from "@/server/actions/offers";
 import type { PanelOfferTarget, PanelSetPrice, PanelUpholstery, PanelVariant } from "./types";
 
@@ -99,7 +99,12 @@ export function ProductPanel({
   const [kind, setKind] = useState<"fabric" | "leather">(upholstery[0]?.kind ?? "fabric");
   const [showAll, setShowAll] = useState(false);
   const [qty, setQty] = useState(1);
-  const [target, setTarget] = useState("cart");
+  // Coming from "+ Shto produkt" in a draft: that draft is preselected (stored per tab).
+  const stored = useSyncExternalStore(noSubscribe, readTargetOffer, () => null);
+  const [picked, setTarget] = useState<string | null>(null);
+  const target =
+    picked ??
+    (stored && offerTarget?.drafts.some((d) => d.id === stored) ? String(stored) : "cart");
   const [added, setAdded] = useState<string | null>(null);
   const chosen = upholstery[u];
   // Prices follow the chosen material: leather = 2 × fabric (computed on the server).

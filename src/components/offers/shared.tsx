@@ -44,6 +44,18 @@ export function Flash({ dict, ok, error }: { dict: Dictionary; ok?: string; erro
   return null;
 }
 
+/** Badge tone of an offer's status (expired is derived). */
+export const offerTone = (status: string, expired = false) =>
+  expired || status === "rejected"
+    ? "bad"
+    : status === "accepted"
+      ? "good"
+      : status === "sent"
+        ? "accent"
+        : status === "draft"
+          ? "warn"
+          : "neutral";
+
 type ClientValues = {
   type: "individual" | "company";
   name: string;
@@ -81,8 +93,14 @@ export function ClientFields({
       />
     </Field>
   );
+  // Short by default: name and phone; everything else under "more" (open when it has values).
+  const extra =
+    c?.type === "company" ||
+    [c?.email, c?.address, c?.building, c?.floor, c?.vatNumber].some(Boolean);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {input("name", "clients.name")}
+      {input("phone", "clients.phone", undefined, "tel")}
       {showrooms.length > 1 && (
         <Field label={t(dict, "clients.showroom")}>
           <select
@@ -98,19 +116,25 @@ export function ClientFields({
           </select>
         </Field>
       )}
-      <Field label={t(dict, "clients.type")}>
-        <select name="type" defaultValue={c?.type ?? "individual"} className={inputClass}>
-          <option value="individual">{t(dict, "clients.individual")}</option>
-          <option value="company">{t(dict, "clients.company")}</option>
-        </select>
-      </Field>
-      {input("name", "clients.name")}
-      {input("phone", "clients.phone", undefined, "tel")}
-      {input("email", "clients.email", undefined, "email")}
-      {input("address", "clients.address")}
-      {input("building", "clients.building", "clients.building_hint")}
-      {input("floor", "clients.floor", "clients.floor_hint")}
-      {input("vatNumber", "clients.vat")}
+      <details open={extra} className="group sm:col-span-2">
+        <summary className="cursor-pointer list-none text-xs tracking-wide text-stone hover:text-ink">
+          <span className="group-open:hidden">+ </span>
+          {t(dict, "clients.more_fields")}
+        </summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label={t(dict, "clients.type")}>
+            <select name="type" defaultValue={c?.type ?? "individual"} className={inputClass}>
+              <option value="individual">{t(dict, "clients.individual")}</option>
+              <option value="company">{t(dict, "clients.company")}</option>
+            </select>
+          </Field>
+          {input("email", "clients.email", undefined, "email")}
+          {input("address", "clients.address")}
+          {input("building", "clients.building", "clients.building_hint")}
+          {input("floor", "clients.floor", "clients.floor_hint")}
+          {input("vatNumber", "clients.vat")}
+        </div>
+      </details>
     </div>
   );
 }

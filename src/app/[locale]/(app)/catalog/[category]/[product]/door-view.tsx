@@ -35,7 +35,7 @@ export async function DoorView({
   const offerTarget = can(ctx, "offers.edit")
     ? {
         locale,
-        newOfferHref: `/${locale}/offers/new`,
+        newOfferHref: `/${locale}/offers/cart`,
         cartHref: `/${locale}/offers/cart`,
         productName: door.name,
         drafts: listOffers(ctx)

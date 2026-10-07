@@ -325,7 +325,18 @@
     "empty": "Ende nuk ka klientë.",
     "list_title": "Të gjithë klientët",
     "showroom": "Salloni",
-    "read_only": "Vetëm krijuesi i klientit (ose menaxheri) mund ta ndryshojë."
+    "read_only": "Vetëm krijuesi i klientit (ose menaxheri) mund ta ndryshojë.",
+    "more_fields": "Më shumë fusha (adresa, objekti, kati, nr. TVSH, e-mail)",
+    "search": "Kërko klientin me emër, telefon ose adresë…",
+    "new": "Klient i ri",
+    "change": "Ndrysho klientin",
+    "no_match": "Asnjë klient me këtë kërkim.",
+    "cancel_new": "Kthehu te kërkimi",
+    "new_offer": "Ofertë e re për këtë klient",
+    "offers": "Ofertat e klientit",
+    "owes": "Borxh i hapur: {amount}",
+    "no_offers": "Ende asnjë ofertë për këtë klient.",
+    "details": "Të dhënat e klientit"
   },
   "offers": {
     "title": "Ofertat",
@@ -433,7 +444,9 @@
     "revise": "Version i ri",
     "revise_hint": "Krijon draft të ri me të njëjtat produkte; versioni i dërguar mbetet ashtu siç ishte.",
     "versions": "Versionet",
-    "version_n": "Versioni {n}"
+    "version_n": "Versioni {n}",
+    "add_catalog_hint": "Hapni katalogun, zgjidhni produktin (divan ose derë) dhe shtypni “Shto në ofertë” — produkti shtohet direkt në këtë ofertë.",
+    "add_from_catalog": "Shto produkt nga katalogu"
   },
   "offer_errors": {
     "invalid": "Kontrolloni fushat — diçka nuk është e vlefshme.",
@@ -522,14 +535,11 @@
     "option_hinge": "Menteshat"
   },
   "cart": {
-    "title": "Shporta",
-    "subtitle": "Produktet e zgjedhura nga katalogu. Kur të jeni gati, zgjidhni klientin dhe bëni ofertën.",
+    "title": "Ofertë e re",
+    "subtitle": "1. Shtoni produkte nga katalogu  2. Zgjidhni ose shtoni klientin  3. Bëj ofertën. Mund të bëni edhe ofertë pa produkte, për produkte jashtë katalogut.",
     "items": "Produktet",
     "empty": "Shporta është bosh. Shtoni produkte nga katalogu",
     "price_note": "Çmimet llogariten sërish kur bëhet oferta. Shporta ruhet vetëm në këtë pajisje.",
-    "existing_client": "Klient ekzistues",
-    "new_client_below": "— Klient i ri (plotësoni më poshtë) —",
-    "new_client": "Të dhënat e klientit të ri",
     "make_offer": "Bëj ofertën"
   },
   "doors": {

@@ -160,6 +160,7 @@ export function listOfferRows(db: Pick<Db, "all">) {
     number: string | null;
     kind: "domestic" | "export";
     currency: string;
+    clientId: number;
     clientName: string;
     salespersonId: number;
     salespersonName: string;
@@ -171,7 +172,7 @@ export function listOfferRows(db: Pick<Db, "all">) {
     subtotalMinor: number;
     updatedAt: string;
   }>(sql`
-    SELECT o.id, o.number, o.kind, o.currency, c.name AS clientName,
+    SELECT o.id, o.number, o.kind, o.currency, o.client_id AS clientId, c.name AS clientName,
            o.salesperson_id AS salespersonId, u.name AS salespersonName,
            o.showroom_id AS showroomId,
            r.status, r.valid_until AS validUntil, r.revision_no AS revisionNo, r.extra_discount_minor AS extraDiscountMinor,

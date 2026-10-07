@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Flash } from "@/components/offers/shared";
+import { Flash, offerTone } from "@/components/offers/shared";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
@@ -30,7 +30,7 @@ export default async function OffersPage({
         actions={
           can(ctx, "offers.create") && (
             <a
-              href={`/${locale}/offers/new`}
+              href={`/${locale}/offers/cart`}
               className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-ink px-5 text-sm tracking-wide text-ivory hover:bg-bronze-dark"
             >
               {t(dict, "offers.new")}
@@ -78,19 +78,7 @@ export default async function OffersPage({
                     )}
                   </td>
                   <td className="py-3 pr-4">
-                    <Badge
-                      tone={
-                        o.expired || o.status === "rejected"
-                          ? "bad"
-                          : o.status === "accepted"
-                            ? "good"
-                            : o.status === "sent"
-                              ? "accent"
-                              : o.status === "draft"
-                                ? "warn"
-                                : "neutral"
-                      }
-                    >
+                    <Badge tone={offerTone(o.status, o.expired)}>
                       {t(dict, o.expired ? "offers.status_expired" : `offers.status_${o.status}`)}
                     </Badge>
                   </td>

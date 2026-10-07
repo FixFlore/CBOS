@@ -380,7 +380,7 @@ export default async function ProductPage({
     category === "sofa" && can(ctx, "offers.edit")
       ? {
           locale,
-          newOfferHref: `/${locale}/offers/new`,
+          newOfferHref: `/${locale}/offers/cart`,
           cartHref: `/${locale}/offers/cart`,
           productName: vm.name,
           drafts: listOffers(ctx)

@@ -139,6 +139,14 @@ export function listClients(ctx: Context): ClientDto[] {
     .map((c) => clientDto(ctx, c));
 }
 
+export function getClient(ctx: Context, id: number): ClientDto {
+  authorize(ctx, "customers.view");
+  const c = findClient(ctx.db, id);
+  if (!c || c.anonymizedAt || !inScope(ctx, "customers.view", clientScope(c)))
+    throw new NotFoundError();
+  return clientDto(ctx, c);
+}
+
 /**
  * The showroom a new / moved client goes to: the chosen one if the actor may use it, else the
  * actor's only showroom. Scope "all" may use every active showroom.
@@ -730,8 +738,7 @@ const cartInput = z.object({
         qty,
       }),
     )
-    .min(1)
-    .max(100),
+    .max(100), // empty: a blank draft, e.g. for products not in the catalog
 });
 
 /**

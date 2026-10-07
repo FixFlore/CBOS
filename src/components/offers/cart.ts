@@ -66,3 +66,26 @@ export function onCartChange(fn: () => void) {
     window.removeEventListener("storage", fn);
   };
 }
+
+// The draft being filled from the catalog ("+ Shto produkt" in the offer): catalog pages preselect
+// it instead of the cart. Per tab; ignored when that offer is no longer one of the user's drafts.
+const TARGET = "bertoos.target-offer";
+
+export function setTargetOffer(offerId: number) {
+  try {
+    sessionStorage.setItem(TARGET, String(offerId));
+  } catch {
+    // storage blocked: the catalog simply defaults to the cart
+  }
+}
+
+/** For useSyncExternalStore: the target only changes on another page. */
+export const noSubscribe = () => () => {};
+
+export function readTargetOffer(): number | null {
+  try {
+    return Number(sessionStorage.getItem(TARGET)) || null;
+  } catch {
+    return null;
+  }
+}

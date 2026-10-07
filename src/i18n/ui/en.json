@@ -325,7 +325,18 @@
     "empty": "No clients yet.",
     "list_title": "All clients",
     "showroom": "Showroom",
-    "read_only": "Only the client's creator (or a manager) can change it."
+    "read_only": "Only the client's creator (or a manager) can change it.",
+    "more_fields": "More fields (address, building, floor, VAT no., email)",
+    "search": "Search client by name, phone or address…",
+    "new": "New client",
+    "change": "Change client",
+    "no_match": "No client matches.",
+    "cancel_new": "Back to search",
+    "new_offer": "New offer for this client",
+    "offers": "Client's offers",
+    "owes": "Open balance: {amount}",
+    "no_offers": "No offers for this client yet.",
+    "details": "Client details"
   },
   "offers": {
     "title": "Offers",
@@ -433,7 +444,9 @@
     "revise": "New version",
     "revise_hint": "Creates a new draft with the same products; the sent version stays as it was.",
     "versions": "Versions",
-    "version_n": "Version {n}"
+    "version_n": "Version {n}",
+    "add_catalog_hint": "Open the catalog, choose the product (sofa or door) and press “Add to offer” — it goes straight into this offer.",
+    "add_from_catalog": "Add product from catalog"
   },
   "offer_errors": {
     "invalid": "Check the fields — something is not valid.",
@@ -522,14 +535,11 @@
     "option_hinge": "Hinges"
   },
   "cart": {
-    "title": "Cart",
-    "subtitle": "Products picked in the catalog. When ready, choose the client and make the offer.",
+    "title": "New offer",
+    "subtitle": "1. Add products from the catalog  2. Choose or add the client  3. Make the offer. An offer without products (for items not in the catalog) is possible too.",
     "items": "Products",
     "empty": "The cart is empty. Add products from the catalog",
     "price_note": "Prices are calculated again when the offer is made. The cart is kept on this device only.",
-    "existing_client": "Existing client",
-    "new_client_below": "— New client (fill in below) —",
-    "new_client": "New client details",
     "make_offer": "Make the offer"
   },
   "doors": {

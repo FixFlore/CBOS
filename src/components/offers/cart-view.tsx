@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { onCartChange, readCart, writeCart, type CartItem } from "./cart";
+import { onCartChange, readCart, setTargetOffer, writeCart, type CartItem } from "./cart";
 
 type Labels = {
   empty: string;
@@ -121,4 +121,25 @@ export function CartCount() {
   return n ? (
     <span className="ml-2 rounded-full bg-bronze px-2 text-xs text-ivory">{n}</span>
   ) : null;
+}
+
+/** "+ Shto produkt": open the catalog with this draft preselected as where products go. */
+export function AddFromCatalog({
+  offerId,
+  href,
+  label,
+}: {
+  offerId: number;
+  href: string;
+  label: string;
+}) {
+  return (
+    <a
+      href={href}
+      onClick={() => setTargetOffer(offerId)}
+      className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-ink px-5 text-sm tracking-wide text-ivory hover:bg-bronze-dark"
+    >
+      + {label}
+    </a>
+  );
 }

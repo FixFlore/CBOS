@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { addToCart } from "@/components/offers/cart";
+import { useState, useSyncExternalStore } from "react";
+import { addToCart, noSubscribe, readTargetOffer } from "@/components/offers/cart";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 import { cx } from "@/components/ui/primitives";
 import { freeSize, optionPriceMinor, sizeSurchargeMinor } from "@/lib/shared/door-pricing";
@@ -80,7 +80,12 @@ export function DoorPanel({
     hinge: standardOf("hinge")?.id ?? null,
   });
   const [qty, setQty] = useState(1);
-  const [target, setTarget] = useState("cart");
+  // Coming from "+ Shto produkt" in a draft: that draft is preselected (stored per tab).
+  const stored = useSyncExternalStore(noSubscribe, readTargetOffer, () => null);
+  const [picked, setTarget] = useState<string | null>(null);
+  const target =
+    picked ??
+    (stored && offerTarget?.drafts.some((d) => d.id === stored) ? String(stored) : "cart");
   const [added, setAdded] = useState<string | null>(null);
 
   const free = freeSize({ widthMm: door.widthCm * 10, heightMm: door.heightCm * 10 });

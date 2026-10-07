@@ -10,33 +10,42 @@ test("sales adds a client, builds a draft offer with a leather set and a discoun
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/sq$/);
 
+  // New offer: search finds nobody → "+ Klient i ri" (short form, more fields on demand).
   await page.getByRole("link", { name: "Ofertat" }).first().click();
   await page.getByRole("link", { name: "Ofertë e re" }).click();
-
-  // A new client from the offer screen is preselected afterwards.
-  const clientForm = page.locator("form", { hasText: "Shto klientin" });
-  await clientForm.locator('input[name="name"]').fill("Klient E2E");
-  await clientForm.locator('input[name="phone"]').fill("044 111 222");
-  await clientForm.locator('input[name="floor"]').fill("10 / ka lift");
-  await clientForm.getByRole("button", { name: "Shto klientin" }).click();
-  await expect(page).toHaveURL(/\/offers\/new\?client=\d+/);
-  await page.getByRole("button", { name: "Krijo ofertën" }).click();
-  await expect(page).toHaveURL(/\/sq\/offers\/\d+(\?|$)/);
+  await expect(page).toHaveURL(/\/sq\/offers\/cart$/);
+  await page.getByRole("searchbox").fill("Klient E2E");
+  await expect(page.getByText("Asnjë klient me këtë kërkim.")).toBeVisible();
+  await page.getByRole("button", { name: "+ Klient i ri" }).click();
+  await page.locator('input[name="name"]').fill("Klient E2E");
+  await page.locator('input[name="phone"]').fill("044 111 222");
+  await page.getByText("Më shumë fusha").click();
+  await page.locator('input[name="floor"]').fill("10 / ka lift");
+  await page.getByRole("button", { name: "Bëj ofertën" }).click();
+  await expect(page).toHaveURL(/\/sq\/offers\/\d+\?cart=done/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Klient E2E");
 
-  const add = page.locator("form", { hasText: "Shto në ofertë" }).first();
-  const value = await add
-    .locator("select[name=sellableId] option", { hasText: "Noah — Seti 3+3+1" })
+  // "+ Shto produkt": the catalog now adds straight into this draft.
+  await page.getByRole("link", { name: "+ Shto produkt nga katalogu" }).click();
+  await page.goto("/sq/catalog/sofa");
+  await page
+    .getByRole("link", { name: /^Noah Seti/ })
     .first()
-    .getAttribute("value");
-  await add.locator("select[name=sellableId]").selectOption(value!);
-  await add.locator('input[name="material"][value="leather"]').check();
-  await add.locator('input[name="discount"]').fill("10");
-  await add.locator('input[name="groupLabel"]').fill("Dhoma e ndenjes");
-  await add.getByRole("button", { name: "Shto në ofertë" }).click();
+    .click();
+  const panel = page.locator("aside").last();
+  await expect(panel.locator("select[name=offerId]")).not.toHaveValue("cart");
+  await panel.getByRole("button", { name: "Lëkurë", exact: true }).click();
+  await panel.getByRole("list").getByRole("button").first().click(); // a leather swatch
+  await panel.getByRole("button", { name: /Shto tërë setin/ }).click();
+  await expect(page).toHaveURL(/\/sq\/offers\/\d+\?ok=saved/);
 
+  // Discount and group are set on the line.
   const row = page.locator("tbody tr", { hasText: "Noah — Seti 3+3+1" });
   await expect(row).toContainText(/5360,00\s€/); // leather = 2 × 2680
+  await row.getByText("Ndrysho", { exact: true }).click();
+  await row.locator('input[name="discount"]').fill("10");
+  await row.locator('input[name="groupLabel"]').fill("Dhoma e ndenjes");
+  await row.getByRole("button", { name: /Ruaj/ }).click();
   await expect(row).toContainText(/4824,00\s€/); // − 10 %
   await expect(page.getByText(/zbritja mbi 5\s%/)).toBeVisible();
   await expect(page.locator("dd", { hasText: /^3376,80\s€$/ })).toBeVisible(); // 70 % advance
@@ -47,7 +56,7 @@ test("sales adds a client, builds a draft offer with a leather set and a discoun
     .getByRole("link", { name: /^Astana/ })
     .first()
     .click();
-  await page.locator("select[name=offerId]").selectOption({ index: 1 }); // the draft, not the cart
+  await expect(page.locator("select[name=offerId]")).not.toHaveValue("cart"); // still this draft
   await page.getByRole("button", { name: /Shto tërë setin/ }).click();
   await expect(page).toHaveURL(/\/sq\/offers\/\d+\?ok=saved/);
   await expect(page.locator("tbody tr", { hasText: "Astana — Seti 4+3+1" })).toContainText(
@@ -97,6 +106,7 @@ test("sales collects products in the cart and makes one offer for a new client",
   await expect(page).toHaveURL(/\/sq\/offers\/cart$/);
   await expect(page.getByText("Noah — Seti 3+3+1")).toBeVisible();
   await expect(page.locator("li", { hasText: "Noah — Divan 3-vendësh" })).toContainText("2");
+  await page.getByRole("button", { name: "+ Klient i ri" }).click();
   await page.locator('input[name="name"]').fill("Klient Shporta");
   await page.getByRole("button", { name: "Bëj ofertën" }).click();
 
@@ -135,6 +145,7 @@ test("sales configures a door (size, hinges) and makes an offer from the cart", 
 
   await panel.getByRole("button", { name: "Shto në ofertë" }).click();
   await panel.getByRole("link", { name: /Shiko shportën/ }).click();
+  await page.getByRole("button", { name: "+ Klient i ri" }).click();
   await page.locator('input[name="name"]').fill("Klient Dyer");
   await page.getByRole("button", { name: "Bëj ofertën" }).click();
   await expect(page).toHaveURL(/\/sq\/offers\/\d+\?cart=done/);
@@ -155,19 +166,22 @@ test("approval, send, client accepts: number, locked offer and a clean PDF", asy
   };
   // Sales: an offer with 10 % discount needs the owner's approval.
   await signIn("sales@e2e.test", E2E_ENV.E2E_SALES_PASSWORD);
-  await page.goto("/sq/offers/new");
-  const clientForm = page.locator("form", { hasText: "Shto klientin" });
-  await clientForm.locator('input[name="name"]').fill("Klient Miratimi");
-  await clientForm.getByRole("button", { name: "Shto klientin" }).click();
-  await page.getByRole("button", { name: "Krijo ofertën" }).click();
-  const add = page.locator("form", { hasText: "Shto në ofertë" }).first();
-  const value = await add
-    .locator("select[name=sellableId] option", { hasText: "Noah — Seti 3+3+1" })
+  await page.goto("/sq/offers/cart");
+  await page.getByRole("button", { name: "+ Klient i ri" }).click();
+  await page.locator('input[name="name"]').fill("Klient Miratimi");
+  await page.getByRole("button", { name: "Bëj ofertën" }).click();
+  await page.getByRole("link", { name: "+ Shto produkt nga katalogu" }).click();
+  await page.goto("/sq/catalog/sofa");
+  await page
+    .getByRole("link", { name: /^Noah Seti/ })
     .first()
-    .getAttribute("value");
-  await add.locator("select[name=sellableId]").selectOption(value!);
-  await add.locator('input[name="discount"]').fill("10");
-  await add.getByRole("button", { name: "Shto në ofertë" }).click();
+    .click();
+  await page.getByRole("button", { name: /Shto tërë setin/ }).click();
+  await expect(page).toHaveURL(/\/sq\/offers\/\d+\?ok=saved/);
+  const line = page.locator("tbody tr", { hasText: "Noah — Seti 3+3+1" });
+  await line.getByText("Ndrysho", { exact: true }).click();
+  await line.locator('input[name="discount"]').fill("10");
+  await line.getByRole("button", { name: /Ruaj/ }).click();
   await expect(page.getByRole("button", { name: "Dërgo ofertën te klienti" })).toHaveCount(0);
   await page.getByRole("button", { name: "Dërgo për miratim" }).click();
   await expect(page.getByText("Në pritje të miratimit të pronarit")).toBeVisible();

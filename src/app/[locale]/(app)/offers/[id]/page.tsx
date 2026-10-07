@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ClearCart } from "@/components/offers/cart-view";
+import { AddFromCatalog, ClearCart } from "@/components/offers/cart-view";
 import { Flash } from "@/components/offers/shared";
 import { FinancePanel } from "./finance-panel";
 import { OfferFlowPanel, statusKey } from "./offer-flow-panel";
@@ -15,7 +15,6 @@ import {
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import {
-  addCatalogLineAction,
   addCustomLineAction,
   discardDraftAction,
   removeLineAction,
@@ -25,7 +24,7 @@ import {
 import { requirePrincipal } from "@/server/auth/request-context";
 import { isAppError } from "@/server/errors";
 import { getOfferFinance } from "@/server/usecases/finance";
-import { getOffer, listOfferCatalog } from "@/server/usecases/offers";
+import { getOffer } from "@/server/usecases/offers";
 
 // Draft offer editor, laid out like Ciao Berto's current offer (client box, product table,
 // totals with advance). Send, number and PDF arrive in step 2/3 (ADR-029).
@@ -50,7 +49,6 @@ export default async function OfferPage({
   }
   const { ok, error, cart } = await searchParams;
   const finance = getOfferFinance(ctx, o.id);
-  const catalog = o.canEdit ? listOfferCatalog(ctx) : [];
   const fmt = (minor: number) => formatMoney(money(minor, o.currency), 2, locale);
   const pct = (bp: number) =>
     new Intl.NumberFormat(locale === "sq" ? "sq-AL" : "en-GB", { maximumFractionDigits: 2 }).format(
@@ -343,90 +341,12 @@ export default async function OfferPage({
           {o.canEdit && (
             <Card>
               <SectionTitle>{t(dict, "offers.add_catalog")}</SectionTitle>
-              <form action={addCatalogLineAction} className="grid gap-4 sm:grid-cols-2">
-                {hidden}
-                <div className="sm:col-span-2">
-                  <Field label={t(dict, "offers.product")}>
-                    <select
-                      name="sellableId"
-                      required
-                      defaultValue=""
-                      className={`${inputClass} w-full min-w-0`}
-                    >
-                      <option value="" disabled>
-                        {t(dict, "offers.choose_product")}
-                      </option>
-                      {catalog.map((p) => (
-                        <optgroup
-                          key={p.productId}
-                          label={`${p.name}${p.leatherOnly ? ` (${t(dict, "offers.leather_only")})` : ""}`}
-                        >
-                          {p.items.map((it) => (
-                            <option key={it.sellableId} value={it.sellableId}>
-                              {p.name} — {it.label[locale]}
-                              {it.code ? ` · ${it.code}` : ""} ·{" "}
-                              {it.fabricMinor !== null
-                                ? `${t(dict, "offers.fabric")} ${fmt(it.fabricMinor)} / `
-                                : ""}
-                              {t(dict, "offers.leather")} {fmt(it.leatherMinor)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  </Field>
-                </div>
-                <fieldset className="flex flex-col gap-1">
-                  <legend className="eyebrow mb-1.5">{t(dict, "offers.material")}</legend>
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input type="radio" name="material" value="fabric" defaultChecked />
-                    {t(dict, "offers.fabric")}
-                  </label>
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input type="radio" name="material" value="leather" />
-                    {t(dict, "offers.leather")}
-                  </label>
-                </fieldset>
-                <Field label={t(dict, "offers.material_text")}>
-                  <input
-                    name="materialText"
-                    placeholder={t(dict, "offers.material_text_hint")}
-                    className={inputClass}
-                  />
-                </Field>
-                <Field label={t(dict, "offers.qty")}>
-                  <input
-                    name="qty"
-                    type="number"
-                    min={1}
-                    step={1}
-                    defaultValue={1}
-                    required
-                    className={inputClass}
-                  />
-                </Field>
-                <Field label={t(dict, "offers.discount_pct")}>
-                  <input
-                    name="discount"
-                    inputMode="decimal"
-                    placeholder="0"
-                    className={inputClass}
-                  />
-                </Field>
-                <Field label={t(dict, "offers.group")}>
-                  <input
-                    name="groupLabel"
-                    placeholder={t(dict, "offers.group_hint")}
-                    className={inputClass}
-                  />
-                </Field>
-                <Field label={t(dict, "offers.description")}>
-                  <textarea name="description" rows={2} className={`${inputClass} py-2`} />
-                </Field>
-                <Button type="submit" className="self-start">
-                  {t(dict, "offers.add")}
-                </Button>
-              </form>
+              <p className="mb-4 text-sm text-stone">{t(dict, "offers.add_catalog_hint")}</p>
+              <AddFromCatalog
+                offerId={o.id}
+                href={`/${locale}/catalog`}
+                label={t(dict, "offers.add_from_catalog")}
+              />
             </Card>
           )}
           {o.canEdit && (

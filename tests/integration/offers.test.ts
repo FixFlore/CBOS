@@ -260,5 +260,14 @@ describe("offers step 1 (ADR-029)", () => {
     expect([clients, offers, offerLines].map((t) => env.db.select().from(t).all().length)).toEqual(
       before,
     );
+
+    // An empty cart for an existing client: a blank draft (for products not in the catalog).
+    const blank = createOfferFromCart(sales(), {
+      kind: "domestic",
+      clientId: o.client.id,
+      client: null,
+      items: [],
+    });
+    expect(getOffer(sales(), blank.offerId)).toMatchObject({ lines: [], canEdit: true });
   });
 });

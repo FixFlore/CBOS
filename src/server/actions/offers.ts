@@ -11,7 +11,6 @@ import {
   addCatalogLine,
   addCustomLine,
   createClient,
-  createOffer,
   createOfferFromCart,
   discardDraft,
   getOffer,
@@ -123,11 +122,9 @@ const clientFields = (f: FormData) => ({
 });
 
 export async function createClientAction(f: FormData) {
-  // From the new-offer form the new client is preselected there.
-  const to = str(f, "return") === "offers" ? "offers/new" : "clients";
   await run(
     f,
-    (l, r) => `/${l}/${to}${r ? `?client=${(r as { id: number }).id}` : ""}`,
+    (l, r) => `/${l}/clients${r ? `/${(r as { id: number }).id}` : ""}`,
     (ctx) => createClient(ctx, clientFields(f)),
   );
 }
@@ -135,17 +132,9 @@ export async function createClientAction(f: FormData) {
 export async function updateClientAction(f: FormData) {
   await run(
     f,
-    (l) => `/${l}/clients`,
+    (l) => `/${l}/clients/${num(f, "id")}`,
     (ctx) =>
       updateClient(ctx, { ...clientFields(f), id: num(f, "id"), version: num(f, "version") }),
-  );
-}
-
-export async function createOfferAction(f: FormData) {
-  await run(
-    f,
-    (l, r) => (r ? `/${l}/offers/${(r as { offerId: number }).offerId}` : `/${l}/offers/new`),
-    (ctx) => createOffer(ctx, { clientId: num(f, "clientId"), kind: str(f, "kind") }),
   );
 }
 
@@ -160,21 +149,6 @@ export async function updateOfferDetailsAction(f: FormData) {
       deliveryText: str(f, "deliveryText"),
       notes: str(f, "notes"),
       extraDiscountMinor: euros(f, "extraDiscount"),
-    }),
-  );
-}
-
-export async function addCatalogLineAction(f: FormData) {
-  await run(f, offerBack(f), (ctx) =>
-    addCatalogLine(ctx, {
-      ...base(f),
-      sellableId: num(f, "sellableId"),
-      material: str(f, "material"),
-      materialText: str(f, "materialText"),
-      description: str(f, "description"),
-      groupLabel: str(f, "groupLabel"),
-      qty: num(f, "qty"),
-      discountBp: bp(f, "discount"),
     }),
   );
 }
