@@ -8,7 +8,7 @@ import { getDictionary, t, type Locale } from "@/lib/shared/i18n";
 import type { Context } from "@/server/context";
 import { can } from "@/server/auth/permissions";
 import { isAppError } from "@/server/errors";
-import { getDoorProduct, listDoorCatalog } from "@/server/usecases/doors";
+import { getDoorProduct } from "@/server/usecases/doors";
 import { listOffers } from "@/server/usecases/offers";
 
 /** A door from the database (ADR-030): the seven-step configurator with a live price. */
@@ -86,15 +86,7 @@ export async function DoorView({
           handles: door.handles.map((h) => ({ ...h, label: h.label[locale] })),
           hingePhotos: door.hingePhotos,
         }}
-        doors={listDoorCatalog(ctx).map((d) => ({
-          slug: d.slug,
-          name: d.name,
-          code: d.code,
-          priceMinor: d.priceMinor,
-          spec: d.spec,
-          coverAssetId: d.coverAssetId,
-        }))}
-        doorHref={`/${locale}/catalog/door/`}
+        doorsHref={`/${locale}/catalog/door`}
         offerTarget={offerTarget}
         L={dict.doors}
         common={{

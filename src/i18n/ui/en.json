@@ -605,10 +605,6 @@
     "step_install": "Installation",
     "step_core": "Door core",
     "step_n": "{n} / 7",
-    "price_range": "Price range",
-    "price_from": "From",
-    "price_to": "To",
-    "f_all": "All",
     "f_solid": "Solid",
     "f_insert": "With glass insert",
     "f_glass": "Full glass",
@@ -735,7 +731,8 @@
     "p_hinge_visible": "Visible hinges ({n} pcs)",
     "p_transom": "Fanlight ({n} cm)",
     "p_handle": "Handle",
-    "unit": "Unit price"
+    "unit": "Unit price",
+    "kind": "Type"
   },
   "settings": {
     "users": "Users",

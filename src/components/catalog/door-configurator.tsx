@@ -33,14 +33,6 @@ import type { PanelOfferTarget } from "./types";
 // "your door" next to the catalogue photo, a summary and the live price. The rules are the
 // server's (lib/shared/door-pricing.ts); the server prices the line again when it is added.
 
-export type DoorSummary = {
-  slug: string;
-  name: string;
-  code: string | null;
-  priceMinor: number | null;
-  spec: DoorSpec;
-  coverAssetId: number | null;
-};
 export type DoorHandle = {
   id: number;
   code: string | null;
@@ -222,8 +214,7 @@ export function DoorConfigurator({
   locale,
   currency,
   door,
-  doors,
-  doorHref,
+  doorsHref,
   offerTarget,
   L,
   common,
@@ -242,8 +233,7 @@ export function DoorConfigurator({
     handles: DoorHandle[];
     hingePhotos: { hidden: number | null; visible: number | null };
   };
-  doors: DoorSummary[];
-  doorHref: string; // base path for a door's page, slug appended
+  doorsHref: string; // the door catalog (where another model is chosen)
   offerTarget: PanelOfferTarget | null;
   L: Labels;
   common: Labels;
@@ -267,18 +257,6 @@ export function DoorConfigurator({
   const target =
     picked ??
     (stored && offerTarget?.drafts.some((d) => d.id === stored) ? String(stored) : "cart");
-
-  // Model step: type filter and price range.
-  const prices = doors.map((d) => d.priceMinor).filter((p): p is number => p !== null);
-  const [minP, maxP] = [Math.min(...prices), Math.max(...prices)];
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
-  const [lo, setLo] = useState(minP);
-  const [hi, setHi] = useState(maxP);
-  const shown = doors.filter(
-    (d) =>
-      inFilter[filter](d.spec) &&
-      (d.priceMinor === null || (d.priceMinor >= lo && d.priceMinor <= hi)),
-  );
 
   // Price.
   const problem = configProblem(spec, door.std, cfg);
@@ -356,73 +334,36 @@ export function DoorConfigurator({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-6">
-        {/* 1. Model */}
+        {/* 1. Model: this door only; other models are chosen in the door catalog. */}
         <Step n={1} title={L.step_model!}>
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-between text-xs text-stone">
-              <span>{L.price_range}</span>
-              <span className="text-ink">
-                {fmt(lo)} – {fmt(hi)}
+          <div className="flex items-start gap-4">
+            {door.catalogPhoto.id !== null && (
+              <span className="block h-36 w-20 shrink-0">
+                <AssetThumb assetId={door.catalogPhoto.id} alt={door.name} />
               </span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="range"
-                min={minP}
-                max={maxP}
-                step={1000}
-                value={lo}
-                aria-label={L.price_from}
-                onChange={(e) => setLo(Math.min(Number(e.target.value), hi))}
-                className="accent-bronze"
-              />
-              <input
-                type="range"
-                min={minP}
-                max={maxP}
-                step={1000}
-                value={hi}
-                aria-label={L.price_to}
-                onChange={(e) => setHi(Math.max(Number(e.target.value), lo))}
-                className="accent-bronze"
-              />
-            </div>
+            )}
+            <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt className="text-stone">{L.r_model}</dt>
+              <dd>{door.name}</dd>
+              <dt className="text-stone">{common.code}</dt>
+              <dd>{door.code ?? "—"}</dd>
+              <dt className="text-stone">{L.step_size}</dt>
+              <dd>
+                {door.std.widthCm} × {door.std.heightCm} cm
+              </dd>
+              <dt className="text-stone">{L.kind}</dt>
+              <dd>
+                {FILTERS.filter((f) => f !== "all" && inFilter[f](spec))
+                  .map((f) => L[`f_${f}`])
+                  .join(" · ") || L.f_solid}
+              </dd>
+              <dt className="text-stone">{L.p_base}</dt>
+              <dd>{door.priceMinor !== null ? fmt(door.priceMinor) : common.priceAwaiting}</dd>
+            </dl>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => {
-              const n = doors.filter((d) => inFilter[f](d.spec)).length;
-              return n ? (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={filter === f}
-                  onClick={() => setFilter(f)}
-                  className="min-h-9 rounded-[var(--radius-card)] border border-line px-3 text-xs aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ivory"
-                >
-                  {L[`f_${f}`]} <span className="opacity-60">{n}</span>
-                </button>
-              ) : null;
-            })}
-          </div>
-          <ul className="grid max-h-80 grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-5 xl:grid-cols-6">
-            {shown.map((d) => (
-              <li key={d.slug}>
-                <a
-                  href={`${doorHref}${d.slug}`}
-                  aria-current={d.slug === door.slug ? "true" : undefined}
-                  className="flex flex-col gap-1 rounded-[var(--radius-card)] border border-line bg-paper p-1 text-center text-[11px] leading-tight hover:border-bronze aria-[current=true]:border-ink aria-[current=true]:ring-1 aria-[current=true]:ring-ink"
-                >
-                  <span className="block aspect-[1/2] w-full overflow-hidden bg-sand">
-                    {d.coverAssetId !== null && (
-                      <AssetThumb assetId={d.coverAssetId} alt={d.name} />
-                    )}
-                  </span>
-                  <span className="font-medium">{d.name}</span>
-                  <span className="text-stone">{d.code ?? "—"}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <a href={doorsHref} className="self-start text-sm text-bronze-dark hover:underline">
+            {L.back_list}
+          </a>
         </Step>
 
         {/* 2. Colour */}

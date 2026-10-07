@@ -605,10 +605,6 @@
     "step_install": "Montimi",
     "step_core": "Mbushja",
     "step_n": "{n} / 7",
-    "price_range": "Intervali i çmimit",
-    "price_from": "Nga",
-    "price_to": "Deri",
-    "f_all": "Të gjitha",
     "f_solid": "Të plota",
     "f_insert": "Me xham",
     "f_glass": "Derë xhami",
@@ -735,7 +731,8 @@
     "p_hinge_visible": "Mentesha të dukshme ({n} copë)",
     "p_transom": "Dritare sipër ({n} cm)",
     "p_handle": "Doreza",
-    "unit": "Çmimi për njësi"
+    "unit": "Çmimi për njësi",
+    "kind": "Lloji"
   },
   "settings": {
     "users": "Përdoruesit",
