@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { inputClass } from "@/components/ui/primitives";
+import { searchKey } from "@/lib/shared/search";
 
 // Choose the offer's client: search by name / phone, or "+ new client" (the short client form).
 // One picker everywhere an offer is made, so sales learn it once.
@@ -12,14 +13,6 @@ export type PickerClient = {
   phone: string | null;
   address: string | null;
 };
-
-/** Lower case, no diacritics, phone digits only — "Gjyshinca" finds "gjyshinca", "044 1" finds "0441…". */
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "") // accents (ë → e, ç → c)
-    .replace(/[\s\-/]/g, "");
 
 export function ClientPicker({
   clients,
@@ -38,10 +31,10 @@ export function ClientPicker({
   );
   const [isNew, setIsNew] = useState(false);
   const [q, setQ] = useState("");
-  const query = norm(q);
+  const query = searchKey(q);
   const matches = query
     ? clients
-        .filter((c) => norm(`${c.name} ${c.phone ?? ""} ${c.address ?? ""}`).includes(query))
+        .filter((c) => searchKey(`${c.name} ${c.phone ?? ""} ${c.address ?? ""}`).includes(query))
         .slice(0, 8)
     : [];
 

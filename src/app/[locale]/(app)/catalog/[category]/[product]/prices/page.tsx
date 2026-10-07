@@ -61,7 +61,7 @@ export default async function PricesPage({
       {ok === "saved" && (
         <p
           role="status"
-          className="mb-6 rounded-[var(--radius-card)] bg-moss/10 px-4 py-3 text-sm text-moss"
+          className="flash-out mb-6 rounded-[var(--radius-card)] bg-moss/10 px-4 py-3 text-sm text-moss"
         >
           {t(dict, "catalog.price_saved")}
         </p>
@@ -125,10 +125,10 @@ export default async function PricesPage({
                 {t(dict, data.leatherOnly ? "catalog.new_price_leather" : "catalog.new_price")}
                 <input
                   name="amount"
+                  placeholder={t(dict, "offers.amount_hint")}
                   inputMode="decimal"
                   required
                   autoComplete="off"
-                  placeholder="1250"
                   aria-label={`${t(dict, data.leatherOnly ? "catalog.new_price_leather" : "catalog.new_price")} — ${item.label[locale]}`}
                   className={`${inputClass} w-32`}
                 />

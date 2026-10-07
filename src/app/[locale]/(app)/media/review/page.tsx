@@ -45,7 +45,11 @@ export default async function ReviewPage({
 
   return (
     <>
-      <PageHeader title={t(dict, "review.title")} subtitle={t(dict, "review.subtitle")} />
+      <PageHeader
+        eyebrow={t(dict, "nav.media")}
+        title={t(dict, "review.title")}
+        subtitle={t(dict, "review.subtitle")}
+      />
       {importRunning && <AutoRefresh />}
       {ok === "import_started" && !importRunning && (
         <p

@@ -9,6 +9,7 @@ import {
   inputClass,
 } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
+import { searchKey } from "@/lib/shared/search";
 import { createClientAction } from "@/server/actions/offers";
 import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
@@ -16,13 +17,6 @@ import { myShowrooms } from "@/server/usecases/access";
 import { listClients } from "@/server/usecases/offers";
 
 // Clients: search, open one (details + offers), or add a new one.
-
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "") // accents (ë → e, ç → c)
-    .replace(/[\s\-/]/g, "");
 
 export default async function ClientsPage({
   params,
@@ -37,11 +31,11 @@ export default async function ClientsPage({
   if (!can(ctx, "customers.view")) notFound();
   const dict = getDictionary(locale);
   const { ok, error, q = "" } = await searchParams;
-  const query = norm(q);
+  const query = searchKey(q);
   const clients = listClients(ctx).filter(
     (c) =>
       !query ||
-      norm([c.name, c.phone, c.email, c.address].filter(Boolean).join(" ")).includes(query),
+      searchKey([c.name, c.phone, c.email, c.address].filter(Boolean).join(" ")).includes(query),
   );
 
   return (

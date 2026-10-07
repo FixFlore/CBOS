@@ -343,7 +343,7 @@ export default async function ProductPage({
       : null;
   const flash =
     ok === "cover" ? (
-      <p role="status" className="mb-4 text-sm text-moss">
+      <p role="status" className="flash-out mb-4 text-sm text-moss">
         {t(dict, "catalog.cover_saved")}
       </p>
     ) : error === "cover" ? (

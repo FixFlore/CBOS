@@ -1,4 +1,13 @@
-import { Badge, Button, Card, Field, SectionTitle, inputClass } from "@/components/ui/primitives";
+import {
+  Badge,
+  Button,
+  Card,
+  DayInput,
+  Field,
+  SectionTitle,
+  inputClass,
+} from "@/components/ui/primitives";
+import { formatDay as date } from "@/lib/shared/dates";
 import { t, type Dictionary, type Locale } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import {
@@ -13,8 +22,6 @@ type Finance = NonNullable<ReturnType<typeof getOfferFinance>>;
 
 export const paymentTone = (s: Finance["status"]) =>
   s === "paid" ? "good" : s === "unpaid" ? "bad" : s === "advance" ? "accent" : "warn";
-
-const date = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
 /** Payments and invoice records of an accepted offer (ADR-032). */
 export function FinancePanel({
@@ -109,17 +116,16 @@ export function FinancePanel({
           >
             {base}
             <Field label={t(dict, "finance.amount")}>
-              <input name="amount" required inputMode="decimal" className={input} />
-            </Field>
-            <Field label={t(dict, "finance.date")}>
               <input
-                name="paidOn"
-                type="date"
+                name="amount"
+                placeholder={t(dict, "offers.amount_hint")}
                 required
-                defaultValue={today}
-                max={today}
+                inputMode="decimal"
                 className={input}
               />
+            </Field>
+            <Field label={t(dict, "finance.date")}>
+              <DayInput name="paidOn" required value={today} className="min-w-0" />
             </Field>
             <Field label={t(dict, "finance.method")}>
               <select name="method" className={input} defaultValue="cash">
@@ -196,18 +202,12 @@ export function FinancePanel({
               <input name="number" required className={input} />
             </Field>
             <Field label={t(dict, "finance.issued_on")}>
-              <input
-                name="issuedOn"
-                type="date"
-                required
-                defaultValue={today}
-                max={today}
-                className={input}
-              />
+              <DayInput name="issuedOn" required value={today} className="min-w-0" />
             </Field>
             <Field label={t(dict, "finance.amount")}>
               <input
                 name="amount"
+                placeholder={t(dict, "offers.amount_hint")}
                 required
                 inputMode="decimal"
                 defaultValue={`${Math.floor(f.uninvoicedMinor / 100)},${String(f.uninvoicedMinor % 100).padStart(2, "0")}`}

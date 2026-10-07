@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { formatDay } from "@/lib/shared/dates";
 
 // Shared UI primitives (Tailwind only). Touch targets ≥ 44px for showroom tablets.
 
@@ -87,6 +88,26 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export const inputClass =
   "min-h-11 rounded-[var(--radius-card)] border border-line bg-paper px-3 text-sm text-ink placeholder:text-stone/70 focus:border-bronze focus:outline-none";
+
+/** A date typed as 05.10.2026 (browsers' pickers would show MM/DD/YYYY); value is ISO. */
+export function DayInput({
+  value,
+  className,
+  ...props
+}: Omit<ComponentProps<"input">, "value" | "defaultValue" | "type"> & { value?: string | null }) {
+  return (
+    <input
+      {...props}
+      type="text"
+      defaultValue={formatDay(value)}
+      placeholder="dd.mm.yyyy"
+      pattern="\d{1,2}[./\-]\d{1,2}[./\-]\d{4}"
+      inputMode="decimal"
+      autoComplete="off"
+      className={cx(inputClass, className)}
+    />
+  );
+}
 
 const badgeTones = {
   neutral: "bg-sand text-stone",

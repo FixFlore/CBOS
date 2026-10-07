@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale } from "@/lib/shared/i18n";
+import { parseDay } from "@/lib/shared/dates";
 import { parseAmountToMinor } from "@/lib/shared/money";
 import { getRequestContext } from "../auth/request-context";
 import { isAppError } from "../errors";
@@ -268,7 +269,7 @@ export async function recordPaymentAction(f: FormData) {
       amountMinor: euros(f, "amount"),
       method: str(f, "method"),
       bankAccount: str(f, "bankAccount"),
-      paidOn: str(f, "paidOn"),
+      paidOn: parseDay(str(f, "paidOn")),
       note: str(f, "note"),
     }),
   );
@@ -285,7 +286,7 @@ export async function recordInvoiceAction(f: FormData) {
     recordInvoice(ctx, {
       offerId: num(f, "offerId"),
       number: str(f, "number"),
-      issuedOn: str(f, "issuedOn"),
+      issuedOn: parseDay(str(f, "issuedOn")),
       amountMinor: euros(f, "amount"),
       note: str(f, "note"),
     }),

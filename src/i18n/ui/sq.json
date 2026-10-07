@@ -362,7 +362,7 @@
     "details": "Të dhënat e ofertës",
     "designer": "Dizajneri",
     "delivery": "Data e liferimit",
-    "delivery_hint": "p.sh. 4-5 javë ose 12/10/2026",
+    "delivery_hint": "p.sh. 4-5 javë ose 12.10.2026",
     "notes": "Sqarime",
     "extra_discount": "Extra zbritje (€)",
     "save_details": "Ruaj",
@@ -462,7 +462,18 @@
     "next_send": "Oferta është gati — dërgojeni te klienti.",
     "next_answer": "Shënoni përgjigjen e klientit: pranoi apo refuzoi.",
     "next_payment": "Regjistroni pagesën (paradhënien) e klientit.",
-    "next_invoice": "Regjistroni faturën nga programi i kontabilitetit."
+    "next_invoice": "Regjistroni faturën nga programi i kontabilitetit.",
+    "pct_hint": "p.sh. 7,5",
+    "amount_hint": "p.sh. 1250,50",
+    "search": "Kërko: numri OF-, klienti ose shitësi…",
+    "only_mine": "Vetëm të miat",
+    "search_go": "Kërko",
+    "tab_all": "Të gjitha",
+    "tab_draft": "Draft",
+    "tab_pending": "Në pritje",
+    "tab_sent": "Dërguar",
+    "tab_accepted": "Pranuar",
+    "none_here": "Asnjë ofertë këtu."
   },
   "offer_errors": {
     "invalid": "Kontrolloni fushat — diçka nuk është e vlefshme.",

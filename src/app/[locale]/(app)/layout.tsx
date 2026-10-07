@@ -21,18 +21,15 @@ function navItems(locale: Locale, dict: Dictionary, ctx: Context) {
     ...(can(ctx, "offers.view")
       ? [{ href: `/${locale}/offers`, label: t(dict, "nav.offers") }]
       : []),
-    ...(can(ctx, "offers.create")
-      ? [{ href: `/${locale}/offers/cart`, label: t(dict, "nav.cart"), cart: true }]
-      : []),
     ...(can(ctx, "customers.view")
       ? [{ href: `/${locale}/clients`, label: t(dict, "nav.clients") }]
       : []),
     ...(can(ctx, "finance.view")
       ? [{ href: `/${locale}/finance`, label: t(dict, "nav.finance") }]
       : []),
-    ...(can(ctx, "media.view") ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }] : []),
+    // The image library is the owner's tool (review, import); others see photos in the catalog.
     ...(can(ctx, "media.review")
-      ? [{ href: `/${locale}/media/review`, label: t(dict, "nav.review") }]
+      ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }]
       : []),
     ...((["users.view", "roles.view", "showroom.view", "audit.view"] as const).some((p) =>
       can(ctx, p),
@@ -67,6 +64,21 @@ export default async function AppLayout({
     .filter((i) => isActive(i.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
+  // The cart sits next to the logo (with its count), not in the menu.
+  const cart = can(ctx, "offers.create") && (
+    <a
+      href={`/${locale}/offers/cart`}
+      aria-current={pathname === `/${locale}/offers/cart` ? "page" : undefined}
+      className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-card)] px-2 text-xs tracking-wide text-stone hover:text-ink aria-[current=page]:bg-sand aria-[current=page]:text-ink"
+    >
+      <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor">
+        <path strokeWidth="1.5" d="M5 8h14l-1.2 12H6.2L5 8Zm4 0V6a3 3 0 0 1 6 0v2" />
+      </svg>
+      {t(dict, "nav.cart")}
+      <CartCount />
+    </a>
+  );
+
   const nav = (
     <ul className="flex flex-col gap-1">
       {items.map((i) => (
@@ -77,7 +89,6 @@ export default async function AppLayout({
             className="flex min-h-11 items-center rounded-[var(--radius-card)] px-3 text-sm text-stone transition-colors hover:text-ink aria-[current=page]:bg-sand aria-[current=page]:text-ink"
           >
             {i.label}
-            {"cart" in i && <CartCount />}
           </a>
         </li>
       ))}
@@ -122,9 +133,12 @@ export default async function AppLayout({
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col justify-between border-r border-line bg-paper px-5 py-8 lg:flex">
         <div>
-          <a href={`/${locale}`} className="mb-10 block text-xl">
-            <Wordmark />
-          </a>
+          <div className="mb-10 flex items-center justify-between gap-2">
+            <a href={`/${locale}`} className="block text-xl">
+              <Wordmark />
+            </a>
+            {cart}
+          </div>
           <nav aria-label={t(dict, "nav.menu")}>{nav}</nav>
         </div>
         {account}
@@ -134,7 +148,10 @@ export default async function AppLayout({
         <details className="group">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4">
             <Wordmark className="text-lg" />
-            <span className="eyebrow">{t(dict, "nav.menu")}</span>
+            <span className="flex items-center gap-3">
+              {cart}
+              <span className="eyebrow">{t(dict, "nav.menu")}</span>
+            </span>
           </summary>
           <div className="flex flex-col gap-4 px-4 pb-4">
             <nav aria-label={t(dict, "nav.menu")}>{nav}</nav>

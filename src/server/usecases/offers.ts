@@ -650,6 +650,11 @@ export function listOffers(ctx: Context) {
       ...r,
       totalMinor: r.subtotalMinor - r.extraDiscountMinor,
       expired: r.status === "sent" && !!r.validUntil && r.validUntil < localDate(),
+      // Waiting for the owner (derived from the evidence, like on the offer page).
+      pending:
+        r.status === "draft" &&
+        approvalOf(ctx.db, findOffer(ctx.db, r.id)!, latestRevision(ctx.db, r.id)!).state ===
+          "pending",
       mine: r.salespersonId === p.userId,
       canEdit:
         r.status === "draft" &&

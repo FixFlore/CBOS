@@ -69,3 +69,19 @@
     letter-spacing: 0.14em;
   }
 }
+
+/* "U ruajt." confirmations fade out on their own after a few seconds; errors stay. */
+@keyframes flash-out {
+  to {
+    opacity: 0;
+    height: 0;
+    margin: 0;
+    padding-block: 0;
+    overflow: hidden;
+  }
+}
+@layer utilities {
+  .flash-out {
+    animation: flash-out 0.4s ease-in 4s forwards;
+  }
+}

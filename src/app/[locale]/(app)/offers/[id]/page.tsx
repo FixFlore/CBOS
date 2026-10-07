@@ -161,6 +161,7 @@ export default async function OfferPage({
               <Field label={t(dict, "offers.extra_discount")}>
                 <input
                   name="extraDiscount"
+                  placeholder={t(dict, "offers.amount_hint")}
                   inputMode="decimal"
                   defaultValue={
                     r.extraDiscountMinor
@@ -301,6 +302,7 @@ export default async function OfferPage({
                           <Field label={t(dict, "offers.discount_pct")}>
                             <input
                               name="discount"
+                              placeholder={t(dict, "offers.pct_hint")}
                               inputMode="decimal"
                               defaultValue={pctInput(l.discountBp)}
                               className={inputClass}
@@ -386,7 +388,13 @@ export default async function OfferPage({
                     <input name="name" required className={inputClass} />
                   </Field>
                   <Field label={t(dict, "offers.unit_price")}>
-                    <input name="price" inputMode="decimal" required className={inputClass} />
+                    <input
+                      name="price"
+                      placeholder={t(dict, "offers.amount_hint")}
+                      inputMode="decimal"
+                      required
+                      className={inputClass}
+                    />
                   </Field>
                   <Field label={t(dict, "offers.qty")}>
                     <input
@@ -402,8 +410,8 @@ export default async function OfferPage({
                   <Field label={t(dict, "offers.discount_pct")}>
                     <input
                       name="discount"
+                      placeholder={t(dict, "offers.pct_hint")}
                       inputMode="decimal"
-                      placeholder="0"
                       className={inputClass}
                     />
                   </Field>

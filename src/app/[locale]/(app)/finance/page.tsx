@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/primitives";
+import { formatDay } from "@/lib/shared/dates";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import { can } from "@/server/auth/permissions";
@@ -92,7 +93,7 @@ export default async function FinancePage({
                     <span className="block text-xs text-stone">{r.salespersonName}</span>
                   </td>
                   <td className="py-3 pr-4">{r.showroomName ?? "—"}</td>
-                  <td className="py-3 pr-4 text-stone">{r.acceptedOn}</td>
+                  <td className="py-3 pr-4 text-stone">{formatDay(r.acceptedOn)}</td>
                   <td className="py-3 pr-4 text-right tabular-nums">
                     {fmt(r.totalMinor, r.currency)}
                   </td>

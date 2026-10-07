@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ClientFields, Flash, offerTone } from "@/components/offers/shared";
 import { Badge, Button, Card, PageHeader, SectionTitle } from "@/components/ui/primitives";
+import { formatDay } from "@/lib/shared/dates";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import { updateClientAction } from "@/server/actions/offers";
@@ -80,7 +81,7 @@ export default async function ClientPage({
                     <span>
                       {o.number ?? t(dict, "offers.draft_label", { id: o.id })}
                       <span className="ml-2 text-xs text-stone">
-                        {o.salespersonName} · {o.updatedAt.slice(0, 10)}
+                        {o.salespersonName} · {formatDay(o.updatedAt)}
                       </span>
                     </span>
                     <span className="flex items-center gap-3">

@@ -1,6 +1,7 @@
 import { AssetThumb } from "@/components/ui/asset-thumb";
 import { Badge, Button, EmptyState, PageHeader, inputClass } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
+import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { listLibrary, listTags } from "@/server/usecases/media/library";
 
@@ -53,7 +54,20 @@ export default async function MediaLibraryPage({
 
   return (
     <>
-      <PageHeader title={t(dict, "media.title")} subtitle={t(dict, "media.subtitle")} />
+      <PageHeader
+        title={t(dict, "media.title")}
+        subtitle={t(dict, "media.subtitle")}
+        actions={
+          can(ctx, "media.review") && (
+            <a
+              href={`/${locale}/media/review`}
+              className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] border border-line bg-paper px-5 text-sm tracking-wide hover:border-bronze hover:text-bronze-dark"
+            >
+              {t(dict, "nav.review")} →
+            </a>
+          )
+        }
+      />
 
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <nav className="flex gap-2">

@@ -6,8 +6,9 @@ import {
   Field,
   PageHeader,
   SectionTitle,
-  inputClass,
+  DayInput,
 } from "@/components/ui/primitives";
+import { parseDay } from "@/lib/shared/dates";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import { can } from "@/server/auth/permissions";
@@ -61,7 +62,7 @@ export default async function FinanceReportsPage({
   const q = await searchParams;
   let r;
   try {
-    r = financeReport(ctx, { from: q.from, to: q.to });
+    r = financeReport(ctx, { from: parseDay(q.from), to: parseDay(q.to) });
   } catch {
     r = financeReport(ctx, {}); // from after to → this month
   }
@@ -84,10 +85,10 @@ export default async function FinanceReportsPage({
       />
       <form className="mb-8 flex flex-wrap items-end gap-3">
         <Field label={t(dict, "finance.from")}>
-          <input name="from" type="date" defaultValue={r.from} className={inputClass} />
+          <DayInput name="from" value={r.from} />
         </Field>
         <Field label={t(dict, "finance.to")}>
-          <input name="to" type="date" defaultValue={r.to} className={inputClass} />
+          <DayInput name="to" value={r.to} />
         </Field>
         <Button type="submit" variant="secondary">
           {t(dict, "finance.show")}

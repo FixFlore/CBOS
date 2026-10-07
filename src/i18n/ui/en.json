@@ -362,7 +362,7 @@
     "details": "Offer details",
     "designer": "Designer",
     "delivery": "Delivery",
-    "delivery_hint": "e.g. 4-5 weeks or 12/10/2026",
+    "delivery_hint": "e.g. 4-5 weeks or 12.10.2026",
     "notes": "Notes",
     "extra_discount": "Extra discount (€)",
     "save_details": "Save",
@@ -462,7 +462,18 @@
     "next_send": "The offer is ready — send it to the client.",
     "next_answer": "Record the client's answer: accepted or rejected.",
     "next_payment": "Record the client's payment (advance).",
-    "next_invoice": "Record the invoice from the accounting program."
+    "next_invoice": "Record the invoice from the accounting program.",
+    "pct_hint": "e.g. 7.5",
+    "amount_hint": "e.g. 1250.50",
+    "search": "Search: OF number, client or salesperson…",
+    "only_mine": "Only mine",
+    "search_go": "Search",
+    "tab_all": "All",
+    "tab_draft": "Draft",
+    "tab_pending": "Waiting",
+    "tab_sent": "Sent",
+    "tab_accepted": "Accepted",
+    "none_here": "No offers here."
   },
   "offer_errors": {
     "invalid": "Check the fields — something is not valid.",

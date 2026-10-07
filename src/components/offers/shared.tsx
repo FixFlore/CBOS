@@ -36,7 +36,7 @@ export function Flash({ dict, ok, error }: { dict: Dictionary; ok?: string; erro
     return (
       <p
         role="status"
-        className="mb-6 rounded-[var(--radius-card)] bg-moss/10 px-4 py-3 text-sm text-moss"
+        className="flash-out mb-6 rounded-[var(--radius-card)] bg-moss/10 px-4 py-3 text-sm text-moss"
       >
         {t(dict, "offers.saved")}
       </p>
