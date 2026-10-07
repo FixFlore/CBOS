@@ -41,6 +41,9 @@ export const products = sqliteTable(
     leatherOnly: integer("leather_only", { mode: "boolean" }).notNull().default(false),
     // Bilingual fact bullets and staff notes: JSON [{ sq, en }], validated by Zod on read/write.
     detailsJson: text("details_json").notNull().default("[]"),
+    // Doors (ADR-030): what kind of door it is — lib/shared/door-pricing.ts DoorSpec; NULL = a
+    // plain single solid door.
+    doorSpecJson: text("door_spec_json"),
     notesJson: text("notes_json").notNull().default("[]"),
     sourceRef: text("source_ref").notNull(),
     version: integer("version").notNull().default(1),

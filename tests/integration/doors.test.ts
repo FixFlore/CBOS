@@ -93,21 +93,20 @@ describe("doors (ADR-030)", () => {
 
     const riga = getDoorProduct(sales(), slugOf("RIGA"));
     expect(riga).toMatchObject({ code: "1010", priceMinor: 44000, widthCm: 90, heightCm: 200 });
-    expect(riga.options.map((o) => [o.code, o.priceMinor, o.standard])).toEqual([
+    expect(riga.handles.map((o) => [o.code, o.priceMinor, o.standard])).toEqual([
       ["001", null, true],
       ["002", 3500, false],
-      ["H11", null, true],
-      ["H12", 2000, false],
     ]);
+    expect(riga.spec).toEqual({ leaf: 1, glass: 0 }); // no kind recorded in the test sheet
     // Option prices are history: never rewritten.
     expect(() => env.db.update(optionPrices).set({ amountMinor: 1 }).run()).toThrow(/append-only/);
     expect(() => env.db.delete(optionValues).run()).toThrow(/never deleted/);
   });
 
-  it("prices a door line: standard included, size steps, other options at full price", () => {
+  it("prices a configured door line (ADR-030, 2026-10-07 rules) and snapshots every choice", () => {
     importDoors(owner(), seed);
     const riga = getDoorProduct(sales(), slugOf("RIGA"));
-    const [h002, h12] = [riga.options[1]!, riga.options[3]!];
+    const h002 = riga.handles[1]!;
     const id = draft();
     addCatalogLine(sales(), { offerId: id, version: v(id), sellableId: riga.sellableId, qty: 1 });
     addCatalogLine(sales(), {
@@ -115,7 +114,15 @@ describe("doors (ADR-030)", () => {
       version: v(id),
       sellableId: riga.sellableId,
       qty: 2,
-      door: { widthCm: 100, heightCm: 210, handleId: h002.id, hingeId: h12.id },
+      door: {
+        widthCm: 110,
+        heightCm: 210,
+        handleId: h002.id,
+        color: "navy",
+        side: "right",
+        hinge: "visible",
+        core: "tubular",
+      },
     });
     const [std, custom] = getOffer(sales(), id).lines;
     expect(std).toMatchObject({
@@ -123,23 +130,38 @@ describe("doors (ADR-030)", () => {
       unitPriceMinor: 44000,
       dimensionsText: "90 × 200 cm",
     });
-    // 440 + 10 (100×210: free up to 100×200) + 35 (handle 002) + 20 (H12) = 505 €
+    // 440 + 40 (wider than 100) + 40 (taller than 200) + 30 (tubular) − 60 (3 visible hinges)
+    // + 35 (handle 002) = 525 €
     expect(custom).toMatchObject({
-      unitPriceMinor: 50500,
-      netMinor: 101000,
-      dimensionsText: "100 × 210 cm",
+      unitPriceMinor: 52500,
+      netMinor: 105000,
+      dimensionsText: "110 × 210 cm",
     });
-    expect(custom!.options.map((o) => [o.group, o.code, o.priceMinor, o.standard])).toEqual([
-      ["size", null, 1000, false],
-      ["handle", "002", 3500, false],
-      ["hinge", "H12", 2000, false],
+    expect(custom!.options.map((o) => [o.group, o.label, o.priceMinor])).toEqual([
+      ["size", "110 × 210 cm", 8000],
+      ["color", "Blu Notte (≈ RAL 5026)", 0],
+      ["side", "Hapje djathtas", 0],
+      ["core", "Pllakë e shpuar (tubolare)", 3000],
+      ["hinge", "Mentesha të dukshme", -6000],
+      ["handle", "handle 002", 3500],
+      ["lock", "Bravë me çelës", 0],
     ]);
+    // Out of production range: refused.
+    expect(() =>
+      addCatalogLine(sales(), {
+        offerId: id,
+        version: v(id),
+        sellableId: riga.sellableId,
+        qty: 1,
+        door: { widthCm: 130, heightCm: 200, handleId: null },
+      }),
+    ).toThrow(expect.objectContaining({ details: { reason: "door_size" } }));
   });
 
   it("an option without a price cannot be chosen unless it is the standard; export = ÷ 1.18", () => {
     importDoors(owner(), seed);
     const morea = getDoorProduct(sales(), slugOf("MOREA"));
-    const h001 = morea.options[0]!; // no price, and MOREA has no standard handle yet
+    const h001 = morea.handles[0]!; // no price, and MOREA has no standard handle yet
     const id = draft();
     expect(() =>
       addCatalogLine(sales(), {
@@ -147,7 +169,7 @@ describe("doors (ADR-030)", () => {
         version: v(id),
         sellableId: morea.sellableId,
         qty: 1,
-        door: { widthCm: null, heightCm: null, handleId: h001.id, hingeId: null },
+        door: { widthCm: null, heightCm: null, handleId: h001.id },
       }),
     ).toThrow(expect.objectContaining({ details: { reason: "option_no_price" } }));
 
@@ -164,11 +186,12 @@ describe("doors (ADR-030)", () => {
         {
           sellableId: morea.sellableId,
           material: null,
-          door: { widthCm: 90, heightCm: 260, handleId: null, hingeId: null },
+          door: { widthCm: 90, heightCm: 260, handleId: null },
           qty: 1,
         },
       ],
     });
-    expect(getOffer(sales(), offerId).lines[0]).toMatchObject({ unitPriceMinor: 34000 }); // +10 €
+    // MOREA's standard is 90 × 250: free up to 250, one step above it (+40 €).
+    expect(getOffer(sales(), offerId).lines[0]).toMatchObject({ unitPriceMinor: 37000 });
   });
 });

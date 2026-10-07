@@ -1,22 +1,24 @@
 "use client";
 
+import type { DoorConfig } from "@/lib/shared/door-pricing";
+
 // The offer cart ("Shporta"): products picked on catalog pages before an offer exists.
 // Kept in this browser only (a showroom tablet keeps its cart); prices are shown for orientation —
 // the server prices every line again when the offer is made.
 // ponytail: per-device cart; move to a table if sales need the same cart on several devices.
 
+/** A configured door: size and handle, plus the configurator's other choices (ADR-030). */
 export type CartDoor = {
   widthCm: number | null;
   heightCm: number | null;
   handleId: number | null;
-  hingeId: number | null;
-};
+} & Partial<Omit<DoorConfig, "widthCm" | "heightCm">>;
 
 export type CartItem = {
   sellableId: number;
   material: "fabric" | "leather" | null; // sofas
   materialText: string;
-  door?: CartDoor | null; // doors: size, handle, hinges
+  door?: CartDoor | null; // doors: the configuration
   qty: number;
   name: string; // "Astana — Divan 4-vendësh", display only
   price: string | null; // formatted unit price, display only

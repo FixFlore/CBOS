@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { BrandLogo, BrandMark } from "@/components/offers/brand-art";
 import { PrintButton } from "@/components/offers/print-button";
-import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
+import { getDictionary, isLocale, t, type Locale, type MessageKey } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { isAppError } from "@/server/errors";
@@ -232,8 +232,12 @@ export default async function OfferPrintPage({
                           .filter((x) => x.group !== "size" || x.priceMinor > 0)
                           .map((x) => (
                             <p key={x.group}>
-                              *{t(d, `offer_doc.option_${x.group}`)}: {x.label}
-                              {x.priceMinor > 0 ? ` (+${fmt(x.priceMinor)})` : ""}
+                              *{t(d, `offer_doc.option_${x.group}` as MessageKey)}: {x.label}
+                              {x.priceMinor > 0
+                                ? ` (+${fmt(x.priceMinor)})`
+                                : x.priceMinor < 0
+                                  ? ` (−${fmt(-x.priceMinor)})`
+                                  : ""}
                             </p>
                           ))}
                         {l.description?.split("\n").map((x, k) => (

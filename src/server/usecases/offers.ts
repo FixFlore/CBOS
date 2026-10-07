@@ -497,7 +497,7 @@ export function addCatalogLine(ctx: Context, raw: unknown) {
     let local: number;
     let door: ReturnType<typeof priceDoorLine> | null = null;
     if (product.category === "door") {
-      door = priceDoorLine(tx, product.id, s, row.amountMinor, input.door ?? doorChoice.parse({}));
+      door = priceDoorLine(tx, product, s, row.amountMinor, input.door ?? doorChoice.parse({}));
       local = door.unitPriceMinor;
     } else {
       if (!input.material) throw new ValidationError("material required");

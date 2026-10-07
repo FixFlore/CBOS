@@ -2,7 +2,21 @@ import { z } from "zod";
 import { authorize } from "../auth/permissions";
 import type { Context } from "../context";
 import { nowIso } from "../db/client";
-import { optionPriceMinor, sizeSurchargeMinor } from "@/lib/shared/door-pricing";
+import {
+  COLORS,
+  DEFAULT_SPEC,
+  FRAME_STD_CM,
+  MOTIFS,
+  colorBlock,
+  configProblem,
+  normalize,
+  optionPriceMinor,
+  priceDoor,
+  standardConfig,
+  type DoorConfig,
+  type DoorSpec,
+} from "@/lib/shared/door-pricing";
+import { getDictionary, t, type MessageKey } from "@/lib/shared/i18n";
 import { NotFoundError, ValidationError } from "../errors";
 import {
   currentOptionPrices,
@@ -26,9 +40,10 @@ import { recordAudit } from "./audit";
 import { coverOf, productPhotoIds, productSlug } from "./catalog";
 import { hiddenFor } from "./prototype-catalog";
 
-// Doors (ADR-030): one product + one variant (standard size, list price) per door; handles and
-// hinges are shared option values with their own dated prices; each door has a standard handle
-// and standard hinges included in its price.
+// Doors (ADR-030): one product + one variant (standard size, list price) per door, with its kind
+// (door_spec_json). The configurator (amended 2026-10-07) prices size, core, hinges and fanlight
+// by the shared rules in lib/shared/door-pricing.ts; handles are option values with their own
+// dated prices and a standard per door.
 
 const LIST = "retail_local";
 type Tx = Parameters<Parameters<Context["db"]["transaction"]>[0]>[0];
@@ -174,6 +189,19 @@ export function importDoors(ctx: Context, raw: DoorsSeed) {
 
 // ---- reading --------------------------------------------------------------------------------
 
+const specSchema = z.object({
+  leaf: z.union([z.literal(1), z.literal(1.5), z.literal(2), z.literal("s")]),
+  glass: z.union([z.literal(0), z.literal("i"), z.literal("f")]),
+  veneer: z.boolean().optional(),
+  entry: z.boolean().optional(),
+  flush: z.boolean().optional(),
+  top: z.boolean().optional(),
+  origOnly: z.boolean().optional(),
+  nat: z.literal("right").optional(),
+});
+const specOf = (p: { doorSpecJson: string | null }): DoorSpec =>
+  p.doorSpecJson ? specSchema.parse(JSON.parse(p.doorSpecJson)) : DEFAULT_SPEC;
+
 export type DoorCard = {
   id: number;
   slug: string;
@@ -186,6 +214,7 @@ export type DoorCard = {
   coverTall: boolean; // door-only photo (taller than 8:5): shown whole, not cropped
   photos: number;
   currency: string;
+  spec: DoorSpec;
 };
 
 function doorCards(ctx: Context, products: ReturnType<typeof listActiveProducts>): DoorCard[] {
@@ -217,6 +246,7 @@ function doorCards(ctx: Context, products: ReturnType<typeof listActiveProducts>
       ...coverInfo(ctx, coverOf(ctx, p, cover?.coverId ?? null)),
       photos: cover?.photos ?? 0,
       currency: list.currency,
+      spec: specOf(p),
     };
   });
 }
@@ -235,7 +265,6 @@ export function listDoorCatalog(ctx: Context): DoorCard[] {
 
 export type DoorOption = {
   id: number;
-  group: "handle" | "hinge";
   code: string | null;
   label: Bilingual;
   priceMinor: number | null; // full price; null = awaiting
@@ -243,8 +272,12 @@ export type DoorOption = {
   standard: boolean;
 };
 
-function doorOptions(ctx: Context, productId: number): DoorOption[] {
-  const values = listOptionValues(ctx.db, "door");
+const firstPhoto = (ctx: Context, folder: string | null) =>
+  folder ? (listFolderAssetIds(ctx.db, folder, hiddenFor(ctx))[0] ?? null) : null;
+
+/** The handles (hinges are a rule now: concealed or visible). */
+function doorHandles(ctx: Context, productId: number): DoorOption[] {
+  const values = listOptionValues(ctx.db, "door").filter((v) => v.group === "handle");
   const prices = currentOptionPrices(
     ctx.db,
     priceList(ctx.db).id,
@@ -254,15 +287,23 @@ function doorOptions(ctx: Context, productId: number): DoorOption[] {
   const defaults = listProductDefaults(ctx.db, [productId]);
   return values.map((v) => ({
     id: v.id,
-    group: v.group,
     code: v.code,
     label: { sq: v.labelSq, en: v.labelEn },
     priceMinor: prices.get(v.id)?.amountMinor ?? null,
-    photoAssetId: v.photoFolder
-      ? (listFolderAssetIds(ctx.db, v.photoFolder, hiddenFor(ctx))[0] ?? null)
-      : null,
-    standard: defaults.some((d) => d.group === v.group && d.optionValueId === v.id),
+    photoAssetId: firstPhoto(ctx, v.photoFolder),
+    standard: defaults.some((d) => d.group === "handle" && d.optionValueId === v.id),
   }));
+}
+
+/** The door's catalogue photo: its most upright photo (the door alone), else its cover. */
+function catalogPhoto(ctx: Context, folder: string | null, cover: number | null) {
+  const ids = folder ? listFolderAssetIds(ctx.db, folder, hiddenFor(ctx)) : [];
+  let best: { id: number; ratio: number } | null = null;
+  for (const id of ids) {
+    const a = findAssetById(ctx.db, id);
+    if (a && (!best || a.height / a.width > best.ratio)) best = { id, ratio: a.height / a.width };
+  }
+  return best ? { id: best.id, doorOnly: best.ratio > 1.6 } : { id: cover, doorOnly: false };
 }
 
 export function getDoorProduct(ctx: Context, slug: string) {
@@ -280,93 +321,157 @@ export function getDoorProduct(ctx: Context, slug: string) {
   const card = doorCards(ctx, [product])[0]!;
   const sellable = listSellables(ctx.db, [product.id])[0];
   if (!sellable) throw new NotFoundError();
+  const hinges = listOptionValues(ctx.db, "door").filter((v) => v.group === "hinge");
   return {
     ...card,
     sellableId: sellable.id,
     details: z.array(bilingual).parse(JSON.parse(product.detailsJson)),
     photoIds: productPhotoIds(ctx, product),
     chosenCoverId: product.coverAssetId,
-    options: doorOptions(ctx, product.id),
+    catalogPhoto: catalogPhoto(ctx, product.photoFolder, card.coverAssetId),
+    handles: doorHandles(ctx, product.id),
+    // Photos for the two hinge choices (H12 3D = concealed, H11 = visible).
+    hingePhotos: {
+      hidden: firstPhoto(ctx, hinges.find((h) => h.code === "H12")?.photoFolder ?? null),
+      visible: firstPhoto(ctx, hinges.find((h) => h.code === "H11")?.photoFolder ?? null),
+    },
   };
 }
 
 // ---- offer line pricing ---------------------------------------------------------------------
 
+const cm = (min: number, max: number) => z.number().int().min(min).max(max);
+const colorId = (none: string) =>
+  z.string().refine((c) => c === none || /^ral:\d{4}$/.test(c) || COLORS.some((x) => x.id === c));
+
+/** The configurator's choices; anything left out = the door's standard. */
 export const doorChoice = z.object({
-  widthCm: z.number().int().min(40).max(400).nullable().default(null),
-  heightCm: z.number().int().min(100).max(400).nullable().default(null),
+  widthCm: cm(40, 400).nullable().default(null),
+  heightCm: cm(100, 400).nullable().default(null),
   handleId: z.number().int().positive().nullable().default(null),
-  hingeId: z.number().int().positive().nullable().default(null),
+  side: z.enum(["left", "right"]).optional(),
+  color: colorId("orig").optional(),
+  frame: colorId("same").optional(),
+  wallCm: cm(1, 100).optional(),
+  frameTopCm: cm(1, 100).optional(),
+  frameSideCm: cm(1, 100).optional(),
+  motif: z.enum(MOTIFS).optional(),
+  transom: z.boolean().optional(),
+  transomCm: cm(1, 200).optional(),
+  core: z.enum(["honeycomb", "tubular"]).optional(),
+  hinge: z.enum(["hidden", "visible"]).optional(),
+  lock: z.enum(["key", "none", "wc"]).optional(),
 });
 export type DoorChoice = z.output<typeof doorChoice>;
 
 export type LineOption = {
-  group: "size" | "handle" | "hinge";
+  group: string; // size, color, frame, side, wall, frame_ext, transom, core, hinge, handle, lock
   code: string | null;
   label: string;
   priceMinor: number;
   standard: boolean;
 };
 
+type Dict = ReturnType<typeof getDictionary>;
+
+/** "Blu Notte (≈ RAL 5026)", "RAL 7039 (sipas kërkesës)" or the original finish. */
+function colorText(d: Dict, c: string) {
+  if (c === "orig" || c === "same") return t(d, "doors.c_orig");
+  if (c.startsWith("ral:")) return t(d, "doors.c_ral", { code: c.slice(4) });
+  const p = COLORS.find((x) => x.id === c)!;
+  return `${t(d, `doors.c_${p.id}` as MessageKey)} (≈ RAL ${p.ral})`;
+}
+
 /**
- * Local unit price (VAT incl.) of a door with the chosen size and options, plus the snapshot of
- * every choice. Missing size/option = the door's standard. An option without a price can only be
- * chosen when it is the door's standard.
+ * Local unit price (VAT incl.) of a configured door, plus the snapshot of every choice (in
+ * Albanian, the document language). Choices the door does not allow fall back to its default,
+ * exactly as on the configurator; sizes outside production are refused.
  */
 export function priceDoorLine(
   db: Db,
-  productId: number,
+  product: { id: number; doorSpecJson: string | null },
   sellable: { id: number; widthMm: number | null; heightMm: number | null },
   basePriceMinor: number,
   choice: DoorChoice,
 ) {
   if (sellable.widthMm === null || sellable.heightMm === null)
     throw new ValidationError("door without standard size", { reason: "no_price" });
-  const base = { widthMm: sellable.widthMm, heightMm: sellable.heightMm };
-  const chosen = {
-    widthMm: choice.widthCm === null ? base.widthMm : choice.widthCm * 10,
-    heightMm: choice.heightCm === null ? base.heightMm : choice.heightCm * 10,
-  };
-  const options: LineOption[] = [];
-  const sizeMinor = sizeSurchargeMinor(base, chosen);
-  const sizeText = `${chosen.widthMm / 10} × ${chosen.heightMm / 10} cm`;
-  options.push({
-    group: "size",
-    code: null,
-    label: sizeText,
-    priceMinor: sizeMinor,
-    standard: sizeMinor === 0,
+  const spec = specOf(product);
+  const std = { widthCm: sellable.widthMm / 10, heightCm: sellable.heightMm / 10 };
+  const { handleId, widthCm, heightCm, ...rest } = choice;
+  const chosen = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
+  const cfg: DoorConfig = normalize(spec, {
+    ...standardConfig(spec, std),
+    ...chosen,
+    widthCm: widthCm ?? std.widthCm,
+    heightCm: heightCm ?? std.heightCm,
   });
+  if (configProblem(spec, std, cfg))
+    throw new ValidationError("door size out of range", { reason: "door_size" });
+  const { lines } = priceDoor(spec, std, basePriceMinor, cfg);
+  const minor = (...keys: string[]) =>
+    lines.filter((l) => keys.includes(l.key)).reduce((s, l) => s + l.minor, 0);
+  const d = getDictionary("sq");
+  const opt = (group: string, label: string, priceMinor = 0, standard = priceMinor === 0) => ({
+    group,
+    code: null,
+    label,
+    priceMinor,
+    standard,
+  });
+  const sizeText = `${cfg.widthCm} × ${cfg.heightCm} cm`;
+  const options: LineOption[] = [opt("size", sizeText, minor("wide", "tall"))];
+  if (!colorBlock(spec))
+    options.push(opt("color", colorText(d, cfg.color), 0, cfg.color === "orig"));
+  if (cfg.frame !== "same") options.push(opt("frame", colorText(d, cfg.frame), 0, false));
+  if (spec.leaf !== "s") options.push(opt("side", t(d, `doors.side_${cfg.side}`)));
+  if (cfg.wallCm !== 12) options.push(opt("wall", `${cfg.wallCm} cm`, 0, false));
+  if (cfg.frameTopCm !== FRAME_STD_CM || cfg.frameSideCm !== FRAME_STD_CM)
+    options.push(
+      opt(
+        "frame_ext",
+        `${t(d, "doors.ext_value", { a: cfg.frameTopCm, b: cfg.frameSideCm })}, ${t(d, `doors.m_${cfg.motif}`)}`,
+        0,
+        false,
+      ),
+    );
+  if (cfg.transom) options.push(opt("transom", `${cfg.transomCm} cm`, minor("transom"), false));
+  if (cfg.core === "tubular")
+    options.push(opt("core", t(d, "doors.core_tubular"), minor("tubular"), false));
+  if (spec.leaf !== "s")
+    options.push(
+      opt(
+        "hinge",
+        t(d, `doors.hinge_${cfg.hinge}`),
+        minor("hinge_visible"),
+        cfg.hinge === "hidden",
+      ),
+    );
 
-  const values = listOptionValues(db, "door");
-  const prices = currentOptionPrices(
-    db,
-    priceList(db).id,
-    values.map((v) => v.id),
-    nowIso(),
-  );
-  const defaults = listProductDefaults(db, [productId]);
-  let optionsMinor = 0;
-  for (const group of ["handle", "hinge"] as const) {
-    const standardId = defaults.find((d) => d.group === group)?.optionValueId ?? null;
-    const chosenId = (group === "handle" ? choice.handleId : choice.hingeId) ?? standardId;
-    if (chosenId === null) continue; // no standard recorded yet: the line says nothing
-    const v = values.find((x) => x.id === chosenId);
+  // Handle: an option value with its own price; the door's standard is included.
+  let handleMinor = 0;
+  const standardId =
+    listProductDefaults(db, [product.id]).find((x) => x.group === "handle")?.optionValueId ?? null;
+  const chosenId = handleId ?? standardId;
+  if (chosenId !== null) {
+    const v = listOptionValues(db, "door").find((x) => x.id === chosenId && x.group === "handle");
     if (!v) throw new NotFoundError();
-    const add = optionPriceMinor(chosenId, standardId, prices.get(chosenId)?.amountMinor ?? null);
+    const prices = currentOptionPrices(db, priceList(db).id, [v.id], nowIso());
+    const add = optionPriceMinor(chosenId, standardId, prices.get(v.id)?.amountMinor ?? null);
     if (add === null)
       throw new ValidationError("option without price", { reason: "option_no_price" });
-    optionsMinor += add;
+    handleMinor = add;
     options.push({
-      group,
+      group: "handle",
       code: v.code,
       label: v.labelSq,
       priceMinor: add,
       standard: chosenId === standardId,
     });
   }
+  options.push(opt("lock", t(d, `doors.lock_${cfg.lock}`)));
   return {
-    unitPriceMinor: basePriceMinor + sizeMinor + optionsMinor,
+    unitPriceMinor: lines.reduce((s, l) => s + l.minor, 0) + handleMinor,
     dimensionsText: sizeText,
     options,
   };

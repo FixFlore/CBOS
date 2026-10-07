@@ -120,7 +120,7 @@ test("sales collects products in the cart and makes one offer for a new client",
   await expect(page.getByText(/Shporta është bosh/)).toBeVisible();
 });
 
-test("sales configures a door (size, hinges) and makes an offer from the cart", async ({
+test("sales configures a door in the 7-step configurator and makes an offer from the cart", async ({
   page,
 }) => {
   await page.goto("/sq/login");
@@ -132,16 +132,15 @@ test("sales configures a door (size, hinges) and makes an offer from the cart", 
   await page.goto("/sq/catalog/door");
   await page.getByRole("link", { name: /^RIGA/ }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dera RIGA");
-  const panel = page.locator("aside").last();
+  const panel = page.locator("main aside");
   await expect(panel.getByText(/^440,00\s€$/).first()).toBeVisible();
 
-  // 100 × 210 (+10 €: free up to 100 × 200) and the hidden hinges H12 (+20 €) → 470 €.
-  await panel.getByLabel("Gjerësia").fill("100");
-  await panel.getByLabel("Lartësia").fill("210");
-  await panel.getByRole("button", { name: /H12/ }).click();
-  await expect(panel.getByText(/^470,00\s€$/).first()).toBeVisible();
+  // 110 cm wide (+40 €: over 100 cm), visible hinges (−3 × 20 €) → 420 €.
+  await page.getByRole("button", { name: "110 cm" }).click();
+  await page.getByRole("radio", { name: /Mentesha të dukshme/ }).click();
+  await expect(panel.getByText(/^420,00\s€$/).first()).toBeVisible();
   // Handles have no price and no standard yet: they cannot be chosen.
-  await expect(panel.getByRole("button", { name: /^001/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^001/ })).toBeDisabled();
 
   await panel.getByRole("button", { name: "Shto në ofertë" }).click();
   await panel.getByRole("link", { name: /Shiko shportën/ }).click();
@@ -150,9 +149,9 @@ test("sales configures a door (size, hinges) and makes an offer from the cart", 
   await page.getByRole("button", { name: "Bëj ofertën" }).click();
   await expect(page).toHaveURL(/\/sq\/offers\/\d+\?cart=done/);
   const row = page.locator("tbody tr", { hasText: "Derë RIGA" });
-  await expect(row).toContainText(/470,00\s€/);
-  await expect(row).toContainText("Menteshat: H12 3D");
-  await expect(row).toContainText("Madhësia: 100 × 210 cm (+10,00");
+  await expect(row).toContainText(/420,00\s€/);
+  await expect(row).toContainText("Menteshat: Mentesha të dukshme (−60,00");
+  await expect(row).toContainText("Madhësia: 110 × 200 cm (+40,00");
 });
 
 test("approval, send, client accepts: number, locked offer and a clean PDF", async ({ page }) => {

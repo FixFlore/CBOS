@@ -337,6 +337,21 @@ pages, and the owner's rules (A1 for doors).
   Export = the whole line ÷ 1.18 (ADR-029).
 **Open:** handle prices, each door's standard handle, lock types (WC / without lock), filling,
 wall thickness above 30 cm, frame widening — owner to give prices.
+**Open:** handle prices, each door's standard handle — owner to give prices.
+
+**Amendment 2026-10-07 (door configurator):** the owner adopted the layout and rules of the
+ciaoberto.hu door configurator, keeping BertoOS's own catalogue prices. Seven steps (model with
+type filters and price range, colour incl. any RAL and frame colour, size and opening direction,
+installation: wall thickness, frame widening and pattern, fanlight; core; hinges; handle and
+lock). Each door's kind (single / 1.5 / double / sliding, glass, veneer, entrance, flush, built-in
+fanlight) is `products.door_spec_json` (migration 0018). Rules in `lib/shared/door-pricing.ts`,
+replacing the +10 € / 10 cm rule and the H11/H12 hinge prices: width over 100 cm per leaf +40 €;
+height above the free height +40 €, above 240 cm another +40 € (× 2 for 1.5 / double doors);
+concealed hinges included, visible −20 € per hinge (3 per leaf); tubular core +30 €; fanlight =
+(catalogue price + size surcharges) × fanlight height ÷ door height; colour, frame, wall, opening,
+lock free. **Assumption to confirm:** the free height is 200 cm or the door's own standard height
+when taller (e.g. 250 cm models). "Your door" is the catalogue photo redrawn in the browser
+(colour, size, side, frame, fanlight) — nothing stored, originals untouched (ADR-025).
 
 ### ADR-031 — Roles, permissions and showroom scope · accepted · 2026-10-05
 **Context:** the owner asked for a simple, expandable user hierarchy (Owner, Showroom Manager,

@@ -90,6 +90,9 @@ with note, invalidated by any change), send with `OF-YYYY-NNNN` and a frozen doc
 accepted / rejected, new versions superseding the sent one, expiry derived; final print without
 DRAFT.
 
+**Door configurator ✅ (2026-10-07, ADR-030 amendment):** seven steps like ciaoberto.hu, door
+kinds, colours / RAL, opening, frame widening, fanlight, core, hinges, lock; "your door" preview.
+
 **Finance ✅ (2026-10-05, ADR-032):** payments (cash / transfer / card, reversals), invoice
 records with void, status unpaid / partly / advance / fully paid, Finance role, "Financat" list
 and reports with CSV export.

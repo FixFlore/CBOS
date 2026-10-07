@@ -118,6 +118,13 @@ stop reason, status, output, requester, reviewer).
 | 10 | `media_review_events`, `media_ingest_rejections` append-only; `media_sources` never deleted and provenance columns immutable (only `status` and `last_verified_at` change on re-scans) | Provenance and review decisions are evidence; re-scans must be able to flag `missing`/`changed` files (ADR-027) |
 
 ## Implemented (Phase 2 — sofas, 2026-09-30, ADR-028)
+## Implemented (door configurator, 2026-10-07, ADR-030 amendment)
+
+Migration `0018_door_spec.sql`: `products.door_spec_json` (nullable; what kind of door: leaf,
+glass, veneer, entry, flush, top, origOnly, nat) filled for the 60 catalogue door names. Door
+offer lines snapshot every choice in `offer_lines.options_json` (groups size, color, frame,
+side, wall, frame_ext, transom, core, hinge, handle, lock) with signed prices.
+
 ## Implemented (payments and invoice records, 2026-10-05, ADR-032)
 
 Migrations `0016_finance.sql` (generated: `payments`, `invoices`) and
