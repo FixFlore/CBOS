@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { AddFromCatalog, ClearCart } from "@/components/offers/cart-view";
-import { Flash } from "@/components/offers/shared";
+import { Flash, offerTone } from "@/components/offers/shared";
 import { FinancePanel } from "./finance-panel";
-import { OfferFlowPanel, statusKey } from "./offer-flow-panel";
+import { OfferFlowPanel, OfferSteps, nextStep, offerSteps, statusKey } from "./offer-flow-panel";
 import {
   Badge,
   Button,
@@ -66,6 +66,7 @@ export default async function OfferPage({
   );
   const title = o.number ?? t(dict, "offers.draft_label", { id: o.id });
   const c = o.client;
+  const next = nextStep(o, finance);
 
   return (
     <>
@@ -74,21 +75,7 @@ export default async function OfferPage({
         title={`${title} — ${c.name}`}
         actions={
           <div className="flex items-center gap-4">
-            <Badge
-              tone={
-                o.expired || r.status === "rejected"
-                  ? "bad"
-                  : r.status === "accepted"
-                    ? "good"
-                    : r.status === "sent"
-                      ? "accent"
-                      : r.status === "draft"
-                        ? "warn"
-                        : "neutral"
-              }
-            >
-              {t(dict, statusKey(o))}
-            </Badge>
+            <Badge tone={offerTone(r.status, o.expired)}>{t(dict, statusKey(o))}</Badge>
             {o.lines.length > 0 && (
               <a
                 href={`/${locale}/offer-print/${o.id}`}
@@ -102,6 +89,25 @@ export default async function OfferPage({
       />
       <Flash dict={dict} ok={ok} error={error} />
       {cart === "done" && <ClearCart />}
+      {r.status !== "discarded" && r.status !== "superseded" && (
+        <OfferSteps steps={offerSteps(o, finance)} dict={dict} />
+      )}
+      {next && (
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-bronze/40 bg-paper px-4 py-3">
+          <p className="text-sm">
+            <span className="eyebrow mr-2">{t(dict, "offers.next")}</span>
+            {t(dict, next.key)}
+          </p>
+          {next.href && (
+            <a
+              href={next.href}
+              className="inline-flex min-h-11 items-center rounded-[var(--radius-card)] bg-ink px-5 text-sm tracking-wide text-ivory hover:bg-bronze-dark"
+            >
+              {t(dict, "offers.next_go")}
+            </a>
+          )}
+        </div>
+      )}
       {r.status === "discarded" && (
         <p className="mb-6 text-sm text-stone">{t(dict, "offers.discarded_note")}</p>
       )}
@@ -138,58 +144,76 @@ export default async function OfferPage({
         </Card>
         <Card>
           <SectionTitle>{t(dict, "offers.details")}</SectionTitle>
-          <form action={updateOfferDetailsAction} className="grid gap-4 sm:grid-cols-2">
-            {hidden}
-            <Field label={t(dict, "offers.designer")}>
-              <input
-                name="designer"
-                defaultValue={r.designer ?? ""}
-                disabled={!o.canEdit}
-                className={inputClass}
-              />
-            </Field>
-            <Field label={t(dict, "offers.delivery")}>
-              <input
-                name="deliveryText"
-                defaultValue={r.deliveryText ?? ""}
-                placeholder={t(dict, "offers.delivery_hint")}
-                disabled={!o.canEdit}
-                className={inputClass}
-              />
-            </Field>
-            <Field label={t(dict, "offers.extra_discount")}>
-              <input
-                name="extraDiscount"
-                inputMode="decimal"
-                defaultValue={
-                  r.extraDiscountMinor
-                    ? String(r.extraDiscountMinor / 100).replace(".", locale === "sq" ? "," : ".")
-                    : ""
-                }
-                disabled={!o.canEdit}
-                className={inputClass}
-              />
-            </Field>
-            <Field label={t(dict, "offers.notes")}>
-              <textarea
-                name="notes"
-                rows={2}
-                defaultValue={r.notes ?? ""}
-                disabled={!o.canEdit}
-                className={`${inputClass} py-2`}
-              />
-            </Field>
-            {o.canEdit && (
+          {o.canEdit ? (
+            <form action={updateOfferDetailsAction} className="grid gap-4 sm:grid-cols-2">
+              {hidden}
+              <Field label={t(dict, "offers.designer")}>
+                <input name="designer" defaultValue={r.designer ?? ""} className={inputClass} />
+              </Field>
+              <Field label={t(dict, "offers.delivery")}>
+                <input
+                  name="deliveryText"
+                  defaultValue={r.deliveryText ?? ""}
+                  placeholder={t(dict, "offers.delivery_hint")}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label={t(dict, "offers.extra_discount")}>
+                <input
+                  name="extraDiscount"
+                  inputMode="decimal"
+                  defaultValue={
+                    r.extraDiscountMinor
+                      ? String(r.extraDiscountMinor / 100).replace(".", locale === "sq" ? "," : ".")
+                      : ""
+                  }
+                  className={inputClass}
+                />
+              </Field>
+              <Field label={t(dict, "offers.notes")}>
+                <textarea
+                  name="notes"
+                  rows={2}
+                  defaultValue={r.notes ?? ""}
+                  className={`${inputClass} py-2`}
+                />
+              </Field>
               <Button type="submit" variant="secondary" className="self-start">
                 {t(dict, "offers.save_details")}
               </Button>
-            )}
-          </form>
+            </form>
+          ) : (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              {(
+                [
+                  ["offers.designer", r.designer],
+                  ["offers.delivery", r.deliveryText],
+                  [
+                    "offers.extra_discount",
+                    r.extraDiscountMinor ? fmt(r.extraDiscountMinor) : null,
+                  ],
+                  ["offers.notes", r.notes],
+                ] as const
+              )
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-stone">{t(dict, k)}</dt>
+                    <dd className="whitespace-pre-line">{v}</dd>
+                  </div>
+                ))}
+              {!r.designer && !r.deliveryText && !r.extraDiscountMinor && !r.notes && (
+                <dd className="text-stone">—</dd>
+              )}
+            </dl>
+          )}
         </Card>
       </div>
 
       {/* Product table. */}
-      <SectionTitle>{t(dict, "offers.lines")}</SectionTitle>
+      <div id="lines" className="scroll-mt-24">
+        <SectionTitle>{t(dict, "offers.lines")}</SectionTitle>
+      </div>
       {o.lines.length === 0 ? (
         <p className="mb-8 text-sm text-stone">{t(dict, "offers.no_lines")}</p>
       ) : (
@@ -339,7 +363,7 @@ export default async function OfferPage({
         {/* Adding lines. */}
         <div className="flex flex-col gap-6">
           {o.canEdit && (
-            <Card>
+            <Card id="add" className="scroll-mt-24">
               <SectionTitle>{t(dict, "offers.add_catalog")}</SectionTitle>
               <p className="mb-4 text-sm text-stone">{t(dict, "offers.add_catalog_hint")}</p>
               <AddFromCatalog
@@ -404,7 +428,7 @@ export default async function OfferPage({
         </div>
 
         {/* Totals, as on the real offer. */}
-        <Card className="self-start">
+        <Card id="flow" className="scroll-mt-24 self-start">
           <SectionTitle>{t(dict, "offers.totals")}</SectionTitle>
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
             {o.totals.groups.map((g) => (

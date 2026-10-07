@@ -38,7 +38,7 @@ export function FinancePanel({
 
   return (
     <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
-      <Card>
+      <Card id="payments" className="scroll-mt-24">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <SectionTitle>{t(dict, "finance.payments")}</SectionTitle>
           <Badge tone={paymentTone(f.status)}>{t(dict, `finance.status_${f.status}`)}</Badge>
@@ -145,7 +145,7 @@ export function FinancePanel({
         )}
       </Card>
 
-      <Card>
+      <Card id="invoices" className="scroll-mt-24">
         <SectionTitle>{t(dict, "finance.invoices")}</SectionTitle>
         {f.invoices.length === 0 ? (
           <p className="mb-4 text-sm text-stone">{t(dict, "finance.no_invoices")}</p>

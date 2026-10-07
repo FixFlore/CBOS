@@ -206,7 +206,7 @@ test("approval, send, client accepts: number, locked offer and a clean PDF", asy
   const payForm = page.locator("form", { hasText: "Regjistro pagesën" });
   await payForm.locator('input[name="amount"]').fill("100");
   await payForm.getByRole("button", { name: "Regjistro pagesën" }).click();
-  await expect(page.getByText("Pjesërisht", { exact: true })).toBeVisible();
+  await expect(page.locator(`ol [aria-current="step"]`)).toHaveText("Pjesërisht"); // the steps bar
   await page.goto("/sq/finance?f=open");
   await expect(page.getByRole("link", { name: /OF-\d{4}-\d{4}/ }).first()).toBeVisible();
   await page.goto(offerUrl);

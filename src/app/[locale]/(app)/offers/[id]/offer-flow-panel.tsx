@@ -182,3 +182,104 @@ export function OfferFlowPanel({
     </div>
   );
 }
+
+type Step = { key: MessageKey; state: "done" | "current" | "todo" | "bad" };
+type Money = { status: "unpaid" | "partial" | "advance" | "paid" } | null;
+
+/** Where the offer is: Draft → (Approval) → Sent → Accepted → (Paid). */
+export function offerSteps(o: Offer, money: Money): Step[] {
+  const s = o.revision.status;
+  const a = o.approval.state;
+  const out = s !== "draft";
+  const raw: { key: MessageKey; done: boolean; bad?: boolean }[] = [
+    { key: "offers.step_draft", done: out || a === "pending" || a === "approved" },
+    ...(o.approvalReasons.length
+      ? [
+          {
+            key: "offers.step_approval" as MessageKey,
+            done: out || a === "approved",
+            bad: !out && a === "rejected",
+          },
+        ]
+      : []),
+    { key: "offers.step_sent", done: out },
+    {
+      key: s === "rejected" ? "offers.client_rejected" : "offers.step_accepted",
+      done: s === "accepted",
+      bad: s === "rejected" || o.expired,
+    },
+    ...(money
+      ? [
+          {
+            // Partly paid shows how far: "Pjesërisht" / "Paradhënia e paguar".
+            key: (money.status === "partial" || money.status === "advance"
+              ? `finance.status_${money.status}`
+              : "offers.step_paid") as MessageKey,
+            done: money.status === "paid",
+          },
+        ]
+      : []),
+  ];
+  const current = raw.findIndex((x) => !x.done);
+  return raw.map((x, i) => ({
+    key: x.key,
+    state: x.done ? "done" : x.bad ? "bad" : i === current ? "current" : "todo",
+  }));
+}
+
+export function OfferSteps({ steps, dict }: { steps: Step[]; dict: Dictionary }) {
+  return (
+    <ol className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
+      {steps.map((s, i) => (
+        <li key={s.key} className="flex items-center gap-2">
+          {i > 0 && <span aria-hidden className="h-px w-4 bg-line sm:w-8" />}
+          <span
+            aria-current={s.state === "current" ? "step" : undefined}
+            className={
+              s.state === "done"
+                ? "rounded-full bg-moss/10 px-3 py-1 text-moss"
+                : s.state === "current"
+                  ? "rounded-full bg-ink px-3 py-1 text-ivory"
+                  : s.state === "bad"
+                    ? "rounded-full bg-rust/10 px-3 py-1 text-rust"
+                    : "rounded-full border border-line px-3 py-1 text-stone"
+            }
+          >
+            {s.state === "done" ? "✓ " : ""}
+            {t(dict, s.key)}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The one thing to do now, with a link to where it is done (null when nothing is waiting). */
+export function nextStep(
+  o: Offer,
+  f: {
+    balanceMinor: number;
+    uninvoicedMinor: number;
+    can: { record: boolean; invoice: boolean };
+  } | null,
+): { key: MessageKey; href?: string } | null {
+  const s = o.revision.status;
+  const a = o.approval.state;
+  if (s === "draft") {
+    if (o.canEdit && o.lines.length === 0) return { key: "offers.next_add", href: "#add" };
+    if (o.can.approve) return { key: "offers.next_approve", href: "#flow" };
+    if (a === "rejected" && o.canEdit) return { key: "offers.next_fix", href: "#lines" };
+    if (o.can.submit) return { key: "offers.next_submit", href: "#flow" };
+    if (a === "pending") return { key: "offers.next_wait_owner" };
+    if (o.can.send) return { key: "offers.next_send", href: "#flow" };
+    return null;
+  }
+  if (s === "sent" && o.can.decide) return { key: "offers.next_answer", href: "#flow" };
+  if (s === "accepted" && f) {
+    if (f.balanceMinor > 0 && f.can.record)
+      return { key: "offers.next_payment", href: "#payments" };
+    if (f.uninvoicedMinor > 0 && f.can.invoice)
+      return { key: "offers.next_invoice", href: "#invoices" };
+  }
+  return null;
+}
