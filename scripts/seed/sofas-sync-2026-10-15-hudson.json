@@ -1,0 +1,22 @@
+{
+  "sourceRef": "Owner 2026-10-15: one Hudson (Hudson L = its leather version); fabric prices = HUDSON B in 'Stoku me çmime shitese Showroom.xlsx'",
+  "archiveMissingSofas": false,
+  "archive": ["Hudson L"],
+  "models": [
+    {
+      "name": "Hudson",
+      "kind": "sofa",
+      "photoFolder": "Sofa/Hudson",
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        { "labelSq": "Divan 4-vendësh", "labelEn": "4-seat sofa", "code": "1426", "widthCm": 275, "depthCm": 95, "heightCm": 76, "priceEur": 1239 },
+        { "labelSq": "Divan 3-vendësh", "labelEn": "3-seat sofa", "code": "1427", "widthCm": 218, "depthCm": 95, "heightCm": 76, "priceEur": 876 },
+        { "labelSq": "Kolltuk", "labelEn": "Armchair", "code": "1428", "widthCm": 95, "depthCm": 95, "heightCm": 76, "priceEur": 578 }
+      ],
+      "sets": [
+        { "labelSq": "Seti 4+3+1", "labelEn": "Set 4+3+1", "components": [[0, 1], [1, 1], [2, 1]], "priceEur": 2693 }
+      ]
+    }
+  ]
+}

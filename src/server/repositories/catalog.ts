@@ -116,7 +116,9 @@ export function updateProduct(
   db: Tx,
   id: number,
   version: number,
-  v: Partial<Pick<typeof products.$inferInsert, "status" | "notesJson" | "leatherOnly">> & {
+  v: Partial<
+    Pick<typeof products.$inferInsert, "status" | "notesJson" | "leatherOnly" | "photoFolder">
+  > & {
     updatedAt: string;
   },
 ) {

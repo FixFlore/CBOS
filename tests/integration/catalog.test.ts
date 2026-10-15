@@ -339,6 +339,31 @@ describe("sofa catalog (ADR-028)", () => {
     ).toThrow(expect.objectContaining({ code: "forbidden" }));
   });
 
+  it("merges a duplicate model: archive by name, new photo folder, fabric prices (2026-10-15)", () => {
+    importCatalog(owner(), {
+      ...seed,
+      products: [...seed.products, { ...seed.products[0]!, name: "Noah L" }],
+    });
+    const report = syncSofaCatalog(owner(), {
+      sourceRef: "merge",
+      archiveMissingSofas: false,
+      archive: ["Noah L"],
+      models: [{ ...seed.products[0]!, kind: "sofa", photoFolder: "Sofa/Noah" }],
+    });
+    expect(report.archived).toEqual(["Noah L"]);
+    expect(report.updated[0]).toMatch(/^Noah: product/);
+    const names = listSofaCatalog(sales()).map((c) => c.name);
+    expect(names).toContain("Noah");
+    expect(names).not.toContain("Noah L");
+    expect(
+      env.db
+        .select()
+        .from(products)
+        .all()
+        .find((p) => p.name === "Noah")?.photoFolder,
+    ).toBe("Sofa/Noah");
+  });
+
   it("owner changes a price by adding a row; history is kept and cannot be edited", async () => {
     importCatalog(owner(), seed);
     const slug = listSofaCatalog(owner()).find((c) => c.name === "Noah")!.slug;

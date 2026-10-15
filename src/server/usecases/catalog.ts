@@ -510,6 +510,8 @@ const syncSchema = z.object({
   sourceRef: z.string().min(1),
   // Sofas not in the list are archived (never deleted). Corners are left untouched.
   archiveMissingSofas: z.boolean(),
+  // Models to archive by name (e.g. a duplicate merged into another model).
+  archive: z.array(z.string().trim().min(1)).default([]),
   models: z.array(productSeed.extend({ kind: z.literal("sofa"), notes: bilingualList.optional() })),
 });
 export type SofaSync = z.input<typeof syncSchema>;
@@ -517,7 +519,8 @@ export type SofaSync = z.input<typeof syncSchema>;
 /**
  * Owner: applies an approved sofa list. New models are created; for existing ones, codes and
  * dimensions are updated, changed prices become new dated rows (history kept), a missing set is
- * added; notes and "leather only" are replaced when given. One transaction, audited per model.
+ * added; notes, "leather only" and the photo folder are replaced when given. One transaction,
+ * audited per model.
  */
 export function syncSofaCatalog(ctx: Context, input: SofaSync) {
   const principal = authorize(ctx, "products.edit");
@@ -553,15 +556,18 @@ export function syncSofaCatalog(ctx: Context, input: SofaSync) {
       const changes: string[] = [];
       const leatherOnly = m.leatherOnly ?? product.leatherOnly;
       const notesJson = m.notes ? JSON.stringify(m.notes) : product.notesJson;
+      const photoFolder = m.photoFolder ?? product.photoFolder;
       if (
         product.status !== "active" ||
         leatherOnly !== product.leatherOnly ||
-        notesJson !== product.notesJson
+        notesJson !== product.notesJson ||
+        photoFolder !== product.photoFolder
       ) {
         const n = updateProduct(tx, product.id, product.version, {
           status: "active",
           leatherOnly,
           notesJson,
+          photoFolder,
           updatedAt: now,
         });
         if (n !== 1) throw new ConflictError("product changed meanwhile");
@@ -614,21 +620,20 @@ export function syncSofaCatalog(ctx: Context, input: SofaSync) {
         report.updated.push(`${m.name}: ${changes.join(", ")}`);
       }
     }
-    if (data.archiveMissingSofas) {
-      const keep = new Set(data.models.map((m) => m.name));
-      for (const p of listActiveProducts(tx, "sofa")) {
-        if (p.kind !== "sofa" || keep.has(p.name)) continue;
-        const n = updateProduct(tx, p.id, p.version, { status: "archived", updatedAt: now });
-        if (n !== 1) throw new ConflictError("product changed meanwhile");
-        recordAudit(tx, {
-          userId: principal.userId,
-          action: "catalog.archive",
-          entity: "product",
-          entityId: p.id,
-          changes: { model: p.name },
-        });
-        report.archived.push(p.name);
-      }
+    const keep = new Set(data.models.map((m) => m.name));
+    for (const p of listActiveProducts(tx, "sofa")) {
+      const drop = data.archive.includes(p.name) || (data.archiveMissingSofas && !keep.has(p.name));
+      if (p.kind !== "sofa" || !drop) continue;
+      const n = updateProduct(tx, p.id, p.version, { status: "archived", updatedAt: now });
+      if (n !== 1) throw new ConflictError("product changed meanwhile");
+      recordAudit(tx, {
+        userId: principal.userId,
+        action: "catalog.archive",
+        entity: "product",
+        entityId: p.id,
+        changes: { model: p.name },
+      });
+      report.archived.push(p.name);
     }
     return report;
   });
