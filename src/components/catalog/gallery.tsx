@@ -4,13 +4,18 @@ import { setCoverAction } from "@/server/actions/catalog";
 import { useState } from "react";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 import { cx } from "@/components/ui/primitives";
+import { ColorPreview } from "./color-preview";
 import { DimensionSketch } from "./dimension-sketch";
 import { SketchDims } from "./sketch-dims";
 import { useSelection } from "./selection-context";
 import { SpinViewer, type SpinData } from "./spin-viewer";
 import type { PanelUpholstery, PanelVariant } from "./types";
 
-type Item = { kind: "photo"; id: number } | { kind: "dims" } | { kind: "spin" };
+type Item =
+  | { kind: "photo"; id: number }
+  | { kind: "color"; id: number }
+  | { kind: "dims" }
+  | { kind: "spin" };
 
 /**
  * CB2-style product gallery: vertical thumbnail rail (photos, a dimensions view and a 360° view)
@@ -19,6 +24,7 @@ type Item = { kind: "photo"; id: number } | { kind: "dims" } | { kind: "spin" };
 export function Gallery({
   name,
   photoIds,
+  colorPreviewId = null,
   spins,
   variants,
   upholstery,
@@ -27,6 +33,8 @@ export function Gallery({
 }: {
   name: string;
   photoIds: number[];
+  /** Cut-out photo shown in the chosen fabric / leather colour. */
+  colorPreviewId?: number | null;
   spins: SpinData[];
   variants: PanelVariant[];
   upholstery: PanelUpholstery[];
@@ -61,12 +69,19 @@ export function Gallery({
   // CB2 order: first photo, dimensions, (video →) 360°, then the other photos.
   const items: Item[] = [
     ...photoIds.slice(0, 1).map((id): Item => ({ kind: "photo", id })),
+    ...(colorPreviewId !== null ? [{ kind: "color", id: colorPreviewId } as const] : []),
     ...(v?.sketch || v?.sketchPhotoId ? [{ kind: "dims" } as const] : []),
     ...(spins.length ? [{ kind: "spin" } as const] : []),
     ...photoIds.slice(1).map((id): Item => ({ kind: "photo", id })),
   ];
   const keyOf = (it: Item) => (it.kind === "photo" ? `p${it.id}` : it.kind);
   const [active, setActive] = useState<string | null>(null);
+  // Choosing another fabric / leather shows it on the colour preview.
+  const [seenU, setSeenU] = useState(u);
+  if (u !== seenU) {
+    setSeenU(u);
+    if (colorPreviewId !== null) setActive("color");
+  }
   const item = items.find((it) => keyOf(it) === active) ?? items[0];
 
   const caption = [name, v?.label, chosen?.name, v?.dimsShort].filter(Boolean).join(" / ");
@@ -87,17 +102,24 @@ export function Gallery({
                 aria-label={
                   it.kind === "dims"
                     ? labels.dims
-                    : it.kind === "spin"
-                      ? labels.spin
-                      : labels.photo.replace("{n}", String(i + 1))
+                    : it.kind === "color"
+                      ? labels.colorPreview
+                      : it.kind === "spin"
+                        ? labels.spin
+                        : labels.photo.replace("{n}", String(i + 1))
                 }
                 className={cx(
                   "relative block size-16 overflow-hidden bg-sand lg:size-[4.5rem]",
                   item === it ? "border-b-2 border-ink" : "opacity-80 hover:opacity-100",
                 )}
               >
-                {it.kind === "photo" && (
+                {(it.kind === "photo" || it.kind === "color") && (
                   <AssetThumb assetId={it.id} alt="" className="object-cover" />
+                )}
+                {it.kind === "color" && tint && (
+                  <svg viewBox="0 0 10 10" aria-hidden className="absolute right-1 bottom-1 size-4">
+                    <circle cx="5" cy="5" r="4.5" fill={tint} stroke="#fff" />
+                  </svg>
                 )}
                 {it.kind === "dims" && (
                   <span className="flex h-full items-center justify-center bg-paper text-2xl">
@@ -125,6 +147,18 @@ export function Gallery({
               alt={name}
               className="bg-paper object-contain"
             />
+          )}
+          {item?.kind === "color" && (
+            <div className="relative h-full bg-paper">
+              <ColorPreview
+                src={`/api/media/${item.id}/preview`}
+                color={tint}
+                label={`${name} — ${chosen?.name ?? ""}`}
+              />
+              <span className="absolute bottom-3 left-3 bg-paper/90 px-2 py-1 text-xs text-stone">
+                {labels.colorPreview}
+              </span>
+            </div>
           )}
           {item?.kind === "dims" && (v?.sketchPhotoId || v?.sketch) && (
             <div className="flex h-full flex-col justify-center bg-paper p-4">

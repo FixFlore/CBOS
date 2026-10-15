@@ -107,28 +107,35 @@ function photoFolders(p: { name: string; kind: string; photoFolder: string | nul
 type ProductRow = NonNullable<ReturnType<typeof findProduct>>;
 
 /**
- * The owner's dimension sketches in a sofa's folders ("3 seater sketch for dimensiones.png"),
- * by number of seats (armchair = 1). They belong to the dimensions view, not to the gallery.
+ * Special files in a sofa's folders, by name: dimension sketches ("3 seater sketch for
+ * dimensiones.png", by seats; armchair = 1) and the colour-preview cut-out ("… cutout.png" /
+ * "…-Photoroom.png", transparent background). They are not gallery photos.
  */
-function sofaSketches(ctx: Context, p: ProductRow): Map<number, number> {
-  const out = new Map<number, number>();
-  if (p.category !== "sofa") return out;
+function sofaSpecialFiles(ctx: Context, p: ProductRow) {
+  const sketches = new Map<number, number>();
+  let colorPreview: number | null = null;
+  if (p.category !== "sofa") return { sketches, colorPreview };
   for (const f of photoFolders(p))
     for (const [file, id] of folderAssetsByFileName(ctx.db, f, hiddenFor(ctx))) {
+      if (/cutout|photoroom/i.test(file) && /\.png$/i.test(file)) {
+        colorPreview ??= id;
+        continue;
+      }
       if (!/sketch/i.test(file)) continue;
       const n = /armchair|^1[\s-]*seat/i.test(file) ? 1 : Number(/(\d)[\s-]*seat/i.exec(file)?.[1]);
-      if (n && !out.has(n)) out.set(n, id);
+      if (n && !sketches.has(n)) sketches.set(n, id);
     }
-  return out;
+  return { sketches, colorPreview };
 }
 
 /** Every visible photo of a product (sofas: showroom + library folder; doors: own folder), cover first. */
 export function productPhotoIds(ctx: Context, p: ProductRow): number[] {
   const folders = p.category === "sofa" ? photoFolders(p) : p.photoFolder ? [p.photoFolder] : [];
-  const sketches = new Set(sofaSketches(ctx, p).values());
+  const special = sofaSpecialFiles(ctx, p);
+  const skip = new Set([...special.sketches.values(), special.colorPreview]);
   const ids = [
     ...new Set(folders.flatMap((f) => listFolderAssetIds(ctx.db, f, hiddenFor(ctx)))),
-  ].filter((id) => !sketches.has(id));
+  ].filter((id) => !skip.has(id));
   const cover = p.coverAssetId;
   return cover !== null && ids.includes(cover) ? [cover, ...ids.filter((i) => i !== cover)] : ids;
 }
@@ -238,7 +245,7 @@ export function getSofaProduct(ctx: Context, slug: string) {
     ctx.db,
     bundles.map((b) => b.id),
   );
-  const sketches = sofaSketches(ctx, product);
+  const { sketches, colorPreview } = sofaSpecialFiles(ctx, product);
   const pieces = sells
     .filter((s) => s.kind === "variant")
     .map((s) => ({
@@ -278,6 +285,7 @@ export function getSofaProduct(ctx: Context, slug: string) {
     pieces,
     sets,
     photoIds: productPhotoIds(ctx, product),
+    colorPreviewId: colorPreview, // cut-out photo recoloured with the chosen fabric / leather
     chosenCoverId: product.coverAssetId,
     spins: resolveSpins(ctx, presentation?.spins ?? []),
     drawing: presentation?.drawing,

@@ -38,6 +38,7 @@ type ViewModel = {
   eyebrow: string;
   banner: string;
   photoIds: number[];
+  colorPreviewId?: number | null;
   spins: SpinData[];
   variants: PanelVariant[];
   upholstery: PanelUpholstery[];
@@ -119,6 +120,7 @@ function sofaView(
       .join(" · "),
     banner: t(dict, "catalog.sofa_banner"),
     photoIds: p.photoIds,
+    colorPreviewId: p.colorPreviewId,
     spins: p.spins.map((s) => ({ label: s.label[locale], frameIds: s.frameIds, cutout: s.cutout })),
     variants: p.pieces.map((x) => {
       const sketch: Sketch | null =
@@ -410,6 +412,7 @@ export default async function ProductPage({
           <Gallery
             name={vm.name}
             photoIds={vm.photoIds}
+            colorPreviewId={vm.colorPreviewId ?? null}
             spins={vm.spins}
             variants={vm.variants}
             upholstery={vm.upholstery}
