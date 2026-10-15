@@ -11,6 +11,7 @@ export type PanelVariant = {
   dimsShort: string | null; // e.g. "330 × 100 × 80 cm"
   sketch: Sketch | null; // sofas/armchairs with printed sizes
   sketchLabel: string; // accessible description of the sketch
+  sketchPhotoId?: number | null; // the owner's own sketch image (shown instead of the drawing)
 };
 
 /** Whole-set price with the price of each piece (null = not known yet). */

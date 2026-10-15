@@ -30,7 +30,12 @@ import {
   updateProduct,
   updateSellable,
 } from "../repositories/catalog";
-import { findAssetById, listFolderAssetIds, listFolderGroups } from "../repositories/media";
+import {
+  findAssetById,
+  folderAssetsByFileName,
+  listFolderAssetIds,
+  listFolderGroups,
+} from "../repositories/media";
 import { recordAudit } from "./audit";
 import { listDoorCatalog } from "./doors";
 import {
@@ -101,10 +106,29 @@ function photoFolders(p: { name: string; kind: string; photoFolder: string | nul
 
 type ProductRow = NonNullable<ReturnType<typeof findProduct>>;
 
+/**
+ * The owner's dimension sketches in a sofa's folders ("3 seater sketch for dimensiones.png"),
+ * by number of seats (armchair = 1). They belong to the dimensions view, not to the gallery.
+ */
+function sofaSketches(ctx: Context, p: ProductRow): Map<number, number> {
+  const out = new Map<number, number>();
+  if (p.category !== "sofa") return out;
+  for (const f of photoFolders(p))
+    for (const [file, id] of folderAssetsByFileName(ctx.db, f, hiddenFor(ctx))) {
+      if (!/sketch/i.test(file)) continue;
+      const n = /armchair|^1[\s-]*seat/i.test(file) ? 1 : Number(/(\d)[\s-]*seat/i.exec(file)?.[1]);
+      if (n && !out.has(n)) out.set(n, id);
+    }
+  return out;
+}
+
 /** Every visible photo of a product (sofas: showroom + library folder; doors: own folder), cover first. */
 export function productPhotoIds(ctx: Context, p: ProductRow): number[] {
   const folders = p.category === "sofa" ? photoFolders(p) : p.photoFolder ? [p.photoFolder] : [];
-  const ids = [...new Set(folders.flatMap((f) => listFolderAssetIds(ctx.db, f, hiddenFor(ctx))))];
+  const sketches = new Set(sofaSketches(ctx, p).values());
+  const ids = [
+    ...new Set(folders.flatMap((f) => listFolderAssetIds(ctx.db, f, hiddenFor(ctx)))),
+  ].filter((id) => !sketches.has(id));
   const cover = p.coverAssetId;
   return cover !== null && ids.includes(cover) ? [cover, ...ids.filter((i) => i !== cover)] : ids;
 }
@@ -214,9 +238,13 @@ export function getSofaProduct(ctx: Context, slug: string) {
     ctx.db,
     bundles.map((b) => b.id),
   );
+  const sketches = sofaSketches(ctx, product);
   const pieces = sells
     .filter((s) => s.kind === "variant")
     .map((s) => ({
+      // The owner's sketch for this piece (seats; armchairs only for 1), else the drawn one.
+      sketchPhotoId:
+        (/-seat|armchair/i.test(s.labelEn) ? sketches.get(seats(s.labelEn)) : undefined) ?? null,
       id: s.id,
       label: { sq: s.labelSq, en: s.labelEn },
       code: s.sourceCode,

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 import { cx } from "@/components/ui/primitives";
 import { DimensionSketch } from "./dimension-sketch";
+import { SketchDims } from "./sketch-dims";
 import { useSelection } from "./selection-context";
 import { SpinViewer, type SpinData } from "./spin-viewer";
 import type { PanelUpholstery, PanelVariant } from "./types";
@@ -60,7 +61,7 @@ export function Gallery({
   // CB2 order: first photo, dimensions, (video →) 360°, then the other photos.
   const items: Item[] = [
     ...photoIds.slice(0, 1).map((id): Item => ({ kind: "photo", id })),
-    ...(v?.sketch ? [{ kind: "dims" } as const] : []),
+    ...(v?.sketch || v?.sketchPhotoId ? [{ kind: "dims" } as const] : []),
     ...(spins.length ? [{ kind: "spin" } as const] : []),
     ...photoIds.slice(1).map((id): Item => ({ kind: "photo", id })),
   ];
@@ -125,9 +126,20 @@ export function Gallery({
               className="object-cover"
             />
           )}
-          {item?.kind === "dims" && v?.sketch && (
+          {item?.kind === "dims" && (v?.sketchPhotoId || v?.sketch) && (
             <div className="flex h-full flex-col justify-center bg-paper p-4">
-              <DimensionSketch key={variant} sketch={v.sketch} ariaLabel={v.sketchLabel} />
+              {v.sketchPhotoId ? (
+                <SketchDims
+                  key={variant}
+                  src={`/api/media/${v.sketchPhotoId}/preview`}
+                  widthCm={v.sketch?.kind === "straight" ? v.sketch.w : null}
+                  heightCm={v.sketch?.kind === "straight" ? v.sketch.h : null}
+                  depthCm={v.sketch?.kind === "straight" ? v.sketch.d : null}
+                  ariaLabel={v.sketchLabel}
+                />
+              ) : (
+                <DimensionSketch key={variant} sketch={v.sketch!} ariaLabel={v.sketchLabel} />
+              )}
               <p className="px-2 text-xs text-stone">{labels.sketchNote}</p>
             </div>
           )}

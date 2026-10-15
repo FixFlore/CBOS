@@ -137,6 +137,7 @@ function sofaView(
             : (x.dimensionsText ?? null),
         sketch,
         sketchLabel: sketchLabel(dict, sketch, x.widthCm, x.heightCm, x.depthCm),
+        sketchPhotoId: x.sketchPhotoId,
       };
     }),
     upholstery: p.upholstery.map((x) => ({
