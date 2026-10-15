@@ -123,7 +123,7 @@ export function Gallery({
               assetId={item.id}
               kind="preview"
               alt={name}
-              className="object-cover"
+              className="bg-paper object-contain"
             />
           )}
           {item?.kind === "dims" && (v?.sketchPhotoId || v?.sketch) && (
