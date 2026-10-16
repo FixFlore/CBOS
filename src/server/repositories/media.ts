@@ -534,6 +534,16 @@ export function listFolderGroups(
   );
 }
 
+/**
+ * A source directly in `folder` ("Sofa/Noah"). The folder hint depends on the root a scan
+ * started from (immutable provenance), so a file scanned from inside the folder itself also
+ * matches by the tail of its real path.
+ */
+function inFolder(folder: string) {
+  const tail = sql`${`/${folder}/`} || s.file_name`;
+  return sql`(s.folder_hint = ${folder} OR substr(replace(s.source_path, char(92), '/'), -length(${tail})) = ${tail})`;
+}
+
 /** Visible asset ids stored in exactly this folder (post-ready first). */
 export function listFolderAssetIds(
   db: Pick<Db, "all">,
@@ -550,7 +560,7 @@ export function listFolderAssetIds(
     .all<{ id: number }>(
       sql`SELECT DISTINCT a.id AS id, (a.usage_status = 'post_ready') AS pr
           FROM media_sources s JOIN media_assets a ON a.id = s.asset_id
-          WHERE s.folder_hint = ${folder} AND s.status = 'present' AND a.archived_at IS NULL${hidden}
+          WHERE ${inFolder(folder)} AND s.status = 'present' AND a.archived_at IS NULL${hidden}
           ORDER BY pr DESC, a.id`,
     )
     .map((r) => r.id);
@@ -571,7 +581,7 @@ export function folderAssetsByFileName(
   const rows = db.all<{ id: number; fileName: string }>(
     sql`SELECT a.id AS id, s.file_name AS fileName
         FROM media_sources s JOIN media_assets a ON a.id = s.asset_id
-        WHERE s.folder_hint = ${folder} AND s.status = 'present' AND a.archived_at IS NULL${hidden}`,
+        WHERE ${inFolder(folder)} AND s.status = 'present' AND a.archived_at IS NULL${hidden}`,
   );
   return new Map(rows.map((r) => [r.fileName, r.id]));
 }

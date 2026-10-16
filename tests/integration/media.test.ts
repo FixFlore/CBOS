@@ -3,6 +3,7 @@ import path from "node:path";
 import exifr from "exifr";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mediaAssets, mediaSources } from "@/server/db/schema";
+import { listFolderAssetIds } from "@/server/repositories/media";
 import { ingestFolder } from "@/server/usecases/media/ingest";
 import {
   getAssetDetail,
@@ -92,6 +93,13 @@ describe("image ingestion", () => {
       .all()
       .filter((s) => s.fileName === "front.jpg");
     expect(new Set(fronts.map((s) => s.assetId)).size).toBe(3);
+  });
+
+  it("finds a folder's photos also when the folder itself was the scan root", async () => {
+    await ingestFolder(owner(), { rootPath: path.join(lib, "Sofa", "Astana") });
+    expect(listFolderAssetIds(env.db, "Sofa/Astana", [])).toHaveLength(2);
+    expect(listFolderAssetIds(env.db, "Astana", [])).toHaveLength(2);
+    expect(listFolderAssetIds(env.db, "Sofa/Other", [])).toHaveLength(0);
   });
 
   it("flags near duplicates for human review without merging anything", async () => {
