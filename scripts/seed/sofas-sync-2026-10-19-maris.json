@@ -1,0 +1,55 @@
+{
+  "sourceRef": "Owner 2026-10-19: Maris photos Sofa/Maris (prices unchanged from the 2026-09-30 import)",
+  "archiveMissingSofas": false,
+  "archive": [],
+  "models": [
+    {
+      "name": "Maris",
+      "kind": "sofa",
+      "photoFolder": "Sofa/Maris",
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 4-vendësh",
+          "labelEn": "4-seat sofa",
+          "code": "F21390",
+          "widthCm": 300,
+          "depthCm": 100,
+          "heightCm": 78,
+          "priceEur": 1363
+        },
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F21391",
+          "widthCm": 240,
+          "depthCm": 100,
+          "heightCm": 78,
+          "priceEur": 964
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F21392",
+          "widthCm": 110,
+          "depthCm": 100,
+          "heightCm": 78,
+          "priceEur": 636
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 4+3+1",
+          "labelEn": "Set 4+3+1",
+          "components": [
+            [0, 1],
+            [1, 1],
+            [2, 1]
+          ],
+          "priceEur": 2963
+        }
+      ]
+    }
+  ]
+}
