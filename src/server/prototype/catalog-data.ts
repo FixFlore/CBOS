@@ -177,6 +177,15 @@ export const SOFA_PRESENTATION: Record<string, Pick<ProductFacts, "drawing" | "s
       },
     ],
   },
+  "Sofa/Riva": {
+    spins: [
+      {
+        label: piece("3-vendëshe", "3-seat"),
+        folder: "Sofa/Riva/360",
+        frames: Array.from({ length: 60 }, (_, i) => `frame_${String(i + 1).padStart(3, "0")}.jpg`),
+      },
+    ],
+  },
   "Sofa/Denver Sofa": { drawing: { arm: "rolled", back: "tufted", base: "wood" } },
   "Sofa/Calvaro Sofa": { drawing: { arm: "track", back: "cushions", base: "sled" } },
   "Sofa/Hudson Sofa": { drawing: { arm: "track", back: "cushions", base: "wood" } },

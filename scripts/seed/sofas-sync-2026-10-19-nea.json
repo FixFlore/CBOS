@@ -1,0 +1,55 @@
+{
+  "sourceRef": "Owner 2026-10-19: the sofa listed as Klea is Nea (Klea was a mistake); prices and dimensions from the owner; photos Sofa/Riva",
+  "archiveMissingSofas": false,
+  "archive": ["Klea"],
+  "models": [
+    {
+      "name": "Nea",
+      "kind": "sofa",
+      "photoFolder": "Sofa/Riva",
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 4-vendësh",
+          "labelEn": "4-seat sofa",
+          "code": null,
+          "widthCm": 295,
+          "depthCm": 95,
+          "heightCm": 70,
+          "priceEur": 1234
+        },
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": null,
+          "widthCm": 225,
+          "depthCm": 95,
+          "heightCm": 70,
+          "priceEur": 902
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": null,
+          "widthCm": 110,
+          "depthCm": 95,
+          "heightCm": 70,
+          "priceEur": 689
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 4+3+1",
+          "labelEn": "Set 4+3+1",
+          "components": [
+            [0, 1],
+            [1, 1],
+            [2, 1]
+          ],
+          "priceEur": 2825
+        }
+      ]
+    }
+  ]
+}
