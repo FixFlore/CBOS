@@ -108,7 +108,7 @@ type ProductRow = NonNullable<ReturnType<typeof findProduct>>;
 
 /**
  * Special files in a sofa's folders, by name: dimension sketches ("3 seater sketch for
- * dimensiones.png", by seats; armchair = 1) and the colour-preview cut-out ("… cutout.png" /
+ * dimensiones.png", by seats; armchair = 1) and the colour-preview cut-out (a PNG named "…cut out…" /
  * "…-Photoroom.png", transparent background). They are not gallery photos.
  */
 function sofaSpecialFiles(ctx: Context, p: ProductRow) {
@@ -117,7 +117,7 @@ function sofaSpecialFiles(ctx: Context, p: ProductRow) {
   if (p.category !== "sofa") return { sketches, colorPreview };
   for (const f of photoFolders(p))
     for (const [file, id] of folderAssetsByFileName(ctx.db, f, hiddenFor(ctx))) {
-      if (/cutout|photoroom/i.test(file) && /\.png$/i.test(file)) {
+      if (/cut|photoroom/i.test(file) && /\.png$/i.test(file)) {
         colorPreview ??= id;
         continue;
       }
