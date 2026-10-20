@@ -1,0 +1,45 @@
+{
+  "sourceRef": "Owner 2026-10-20: Nordic photos Sofa/Nordic (prices unchanged from the 2026-09-30 sync)",
+  "archiveMissingSofas": false,
+  "archive": [],
+  "models": [
+    {
+      "name": "Nordic",
+      "kind": "sofa",
+      "photoFolder": "Sofa/Nordic",
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F21399",
+          "widthCm": 240,
+          "depthCm": 100,
+          "heightCm": 75,
+          "priceEur": 809
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F21400",
+          "widthCm": 115,
+          "depthCm": 100,
+          "heightCm": 75,
+          "priceEur": 504
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2122
+        }
+      ]
+    }
+  ]
+}
