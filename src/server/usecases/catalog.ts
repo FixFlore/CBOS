@@ -4,6 +4,7 @@ import { authorize } from "../auth/permissions";
 import type { Context } from "../context";
 import { nowIso } from "../db/client";
 import { leatherPrice } from "../domain/catalog/pricing";
+import { COMPANY } from "../domain/offers/company";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import {
   CATEGORIES,
@@ -706,3 +707,10 @@ export function listCategories(ctx: Context) {
 }
 
 const COVER_FOLDER = "Kategori";
+
+/** Contact details for the catalog document's back cover (same constants as on offers). */
+export function catalogDocumentCompany(ctx: Context) {
+  authorize(ctx, "products.view");
+  const { web, email, phone, headquarters, address } = COMPANY;
+  return { web, email, phone, headquarters, address };
+}

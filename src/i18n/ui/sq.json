@@ -897,6 +897,18 @@
     "back": "← Kthehu te zgjedhja",
     "print": "Printo / Ruaj PDF",
     "print_hint": "Ctrl+P → Ruaj si PDF",
-    "options": "Opsionet"
+    "options": "Opsionet",
+    "cover_title": "Katalogu {year}",
+    "contents": "Përmbajtja",
+    "page": "Faqe",
+    "showrooms_title": "Sallonet",
+    "showrooms": "Prishtinë · Vushtrri",
+    "contact": "Kontakti",
+    "download": "Shkarko PDF",
+    "pdf_error": "PDF-ja nuk u krijua. Provoni përsëri ose përdorni Printo → Ruaj si PDF.",
+    "pieces_prices": "Pjesët dhe çmimet",
+    "pieces": "Pjesët dhe dimensionet",
+    "drawing": "Skicë me përmasa",
+    "set_label": "Seti"
   }
 }

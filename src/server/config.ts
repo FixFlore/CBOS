@@ -24,6 +24,9 @@ const schema = z.object({
   MEDIA_MAX_PIXELS: intFromEnv(150_000_000),
   MEDIA_NEAR_DUPLICATE_MAX_DISTANCE: z.coerce.number().int().min(0).max(32).default(8),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error", "silent"]).default("info"),
+  // Server-side PDFs (ADR-033): the app's own local address and the browser that renders it.
+  PDF_RENDER_URL: z.url().default("http://127.0.0.1:3000"),
+  PDF_BROWSER_CHANNEL: z.string().default("msedge"),
 });
 
 export type AppConfig = {
@@ -37,6 +40,7 @@ export type AppConfig = {
   trustProxy: boolean;
   media: { maxFileBytes: number; maxPixels: number; nearDuplicateMaxDistance: number };
   logLevel: "debug" | "info" | "warn" | "error" | "silent";
+  pdf: { renderUrl: string; browserChannel: string };
 };
 
 export function parseBackupKey(raw: string | undefined): Buffer | null {
@@ -74,6 +78,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       nearDuplicateMaxDistance: e.MEDIA_NEAR_DUPLICATE_MAX_DISTANCE,
     },
     logLevel: e.LOG_LEVEL,
+    pdf: { renderUrl: e.PDF_RENDER_URL.replace(/\/$/, ""), browserChannel: e.PDF_BROWSER_CHANNEL },
   };
 }
 

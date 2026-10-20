@@ -403,19 +403,35 @@ transfer, card (POS). Narrows CLAUDE.md's "invoicing / accounting out of scope".
   money out, reconciliation with bank statements.
 **Consequence:** "Financat" menu (list + reports), payments and invoices box on accepted offers.
 
+### ADR-033 — Catalog document and server-side PDFs (headless browser) · accepted · 2026-10-20
+**Context:** the owner wants staff to pick products and get a catalog document (photos, details,
+dimensions, optionally prices), with a direct "Download PDF" next to "Print" (owner, 2026-10-20).
+The PDF engine was still open (Dependencies table).
+**Decision:**
+- Catalog document: staff only (staff notes included), nothing stored; the selection travels in
+  the URL as category/slug. Editorial A4 layout: cover, contents, a two-page divider per category,
+  a two-page spread per product. Prices = current local list, VAT included; sofas fabric + leather.
+- **PDF engine = the HTML print page rendered by a headless browser** via `playwright-core`
+  (no bundled browser): on Windows the installed Microsoft Edge (`PDF_BROWSER_CHANNEL=msedge`),
+  on a Linux server Chromium. The server opens only its own local address (`PDF_RENDER_URL`) with
+  the requesting user's session cookie, so the page authorizes exactly as for the user. One render
+  at a time. Fonts are the app's own (ë/ç render as on screen).
+- The same engine can later produce offer PDFs (today: browser print).
+**Rejected:** a PDF drawing library (second layout to maintain, font embedding by hand); print
+dialog only (owner wants a direct download).
+
 ## Dependencies (runtime, beyond baseline)
 
 | Dependency | Why | Alternative rejected |
 |---|---|---|
 | Caddy (system service) | LAN HTTPS with internal CA (ADR-011) | Next custom HTTPS server |
 | `@anthropic-ai/sdk` | Claude API (ADR-019) | raw fetch |
-| PDF engine — **to decide in Phase 1** | offer/catalog PDFs, must embed fonts with ë/ç | — |
+| `playwright-core` + installed Edge/Chromium | server-side PDFs from the print pages (ADR-033) | PDF drawing library (pdfkit/react-pdf) |
 | `sharp` | decode/validate images, renditions, fingerprints; never writes originals | jimp (slow, fewer formats) |
 | `exifr` | EXIF/IPTC/XMP/GPS extraction (read-only) | sharp raw EXIF buffer (no parser) |
 | `@node-rs/argon2` | argon2id password hashing, prebuilt binaries (ADR-008) | `argon2` (needs node-gyp), bcrypt |
 | Backup encryption — Node `crypto` (AES-256-GCM), no dependency | encrypted backups | external tools |
 | `server-only` | build-time guard that server modules never reach the browser | convention only |
-| PDF engine — **to decide in Phase 3** | offer/catalog PDFs, must embed fonts with ë/ç | — |
 
 ---
 

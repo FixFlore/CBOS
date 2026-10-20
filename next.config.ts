@@ -18,6 +18,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Headless browser for server-side PDFs (ADR-033): loaded from node_modules, never bundled.
+  serverExternalPackages: ["playwright-core"],
   // Server Actions accept same-origin requests only (default). Caddy forwards the Host header,
   // so no extra allowedOrigins are configured on purpose.
   async headers() {

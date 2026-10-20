@@ -897,6 +897,18 @@
     "back": "← Back to the selection",
     "print": "Print / Save PDF",
     "print_hint": "Ctrl+P → Save as PDF",
-    "options": "Options"
+    "options": "Options",
+    "cover_title": "Catalog {year}",
+    "contents": "Contents",
+    "page": "Page",
+    "showrooms_title": "Showrooms",
+    "showrooms": "Prishtina · Vushtrri",
+    "contact": "Contact",
+    "download": "Download PDF",
+    "pdf_error": "The PDF could not be created. Try again or use Print → Save as PDF.",
+    "pieces_prices": "Pieces and prices",
+    "pieces": "Pieces and dimensions",
+    "drawing": "Dimension drawing",
+    "set_label": "Set"
   }
 }
