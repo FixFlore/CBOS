@@ -54,6 +54,9 @@ Extended 2026-09-29: CB2-style configurator (size, material with fabric/leather 
 sticky "add to offer"), dimension sketches, 360° views from showroom photos (owner cut-outs allow a
 colour preview), set price from showroom price tags. Swatches marked TEST are placeholders until the
 real fabric photos arrive.
+Extended 2026-10-20: category tiles use the owner's cover from the library folder `Kategori`, file
+named after the category key (`sofa`, `door`, `kitchen`, `bedroom`, `kids`, `dining`, `coffee`,
+`armchair`, `tv`); otherwise the first product's cover. Tiles are a fixed 4:3 crop.
 
 ## Phase 1.5 — Product model validation (gate before any catalog schema) ⏳
 Required before Phase 2. Can run in parallel with Phase 1. **No catalog/pricing schema, migration

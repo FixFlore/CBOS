@@ -690,9 +690,19 @@ export function listCategories(ctx: Context) {
         ]
       : [];
   };
+  // Owner-chosen covers: photos in the "Kategori" folder named after the category key
+  // (e.g. Kategori/sofa.jpg); without one, the first product's cover is used.
+  const chosen = new Map(
+    [...folderAssetsByFileName(ctx.db, COVER_FOLDER, hiddenFor(ctx))].map(([file, id]) => [
+      file.replace(/\.[^.]+$/, "").toLowerCase(),
+      id,
+    ]),
+  );
   return [
     ...tile("sofa", listSofaCatalog(ctx)),
     ...tile("door", listDoorCatalog(ctx)),
     ...listCatalogCategories(ctx),
-  ];
+  ].map((c) => ({ ...c, coverAssetId: chosen.get(c.key) ?? c.coverAssetId }));
 }
+
+const COVER_FOLDER = "Kategori";
