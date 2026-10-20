@@ -1,0 +1,45 @@
+{
+  "sourceRef": "Owner 2026-10-20: New Romeo photos Sofa/New Romeo (prices unchanged from the 2026-09-30 import)",
+  "archiveMissingSofas": false,
+  "archive": [],
+  "models": [
+    {
+      "name": "New Romeo",
+      "kind": "sofa",
+      "photoFolder": "Sofa/New Romeo",
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "F10984",
+          "widthCm": 205,
+          "depthCm": 95,
+          "heightCm": 87,
+          "priceEur": 650
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "F12777",
+          "widthCm": 80,
+          "depthCm": 90,
+          "heightCm": 87,
+          "priceEur": 350
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 1650
+        }
+      ]
+    }
+  ]
+}
