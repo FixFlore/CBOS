@@ -128,8 +128,16 @@ function sofaSpecialFiles(ctx: Context, p: ProductRow) {
     const n = /\d\s*\+\s*\d/.test(file) ? 0 : seatsOf(file);
     if (n && rank > (pieces.get(n)?.rank ?? 0)) pieces.set(n, { id, rank });
   };
-  for (const f of photoFolders(p))
+  // A 360° alias folder (e.g. Sofa/Astana) is no gallery, but its cut-outs show single pieces.
+  const showroom = `Sofa/${p.name}${p.kind === "corner" ? " Corner" : ""}`;
+  const spinOnly = FOLDER_ALIASES[showroom] ? [showroom] : [];
+  for (const f of [...photoFolders(p), ...spinOnly])
     for (const [file, id] of folderAssetsByFileName(ctx.db, f, hiddenFor(ctx))) {
+      if (spinOnly.includes(f)) {
+        if (/cut|photoroom/i.test(file) && /\.png$/i.test(file))
+          offer(file, id, /front/i.test(file) ? 3 : 2);
+        continue;
+      }
       if (/cut|photoroom/i.test(file) && /\.png$/i.test(file)) {
         colorPreview ??= id;
         offer(file, id, /front/i.test(file) ? 3 : 2);
