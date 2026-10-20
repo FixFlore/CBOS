@@ -182,7 +182,10 @@ export const SOFA_PRESENTATION: Record<string, Pick<ProductFacts, "drawing" | "s
       {
         label: piece("3-vendëshe", "3-seat"),
         folder: "Sofa/Riva/360",
-        frames: Array.from({ length: 60 }, (_, i) => `frame_${String(i + 1).padStart(3, "0")}.jpg`),
+        // 001–066 minus the frames the owner removed (2026-10-20)
+        frames: Array.from({ length: 66 }, (_, i) => i + 1)
+          .filter((n) => ![27, 29, 30, 31, 60].includes(n))
+          .map((n) => `frame_${String(n).padStart(3, "0")}.jpg`),
       },
     ],
   },
