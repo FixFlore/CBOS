@@ -38,8 +38,8 @@ type Entry = {
   categoryKey: string;
   name: string;
   photoId: number | null;
-  main: Visual;
-  second: Visual | null;
+  overview: number | null; // the whole model (cut-out or photo), when pieces have no own cut-out
+  pieces: Visual[]; // every different piece, largest first (a 3+3+1 set shows 3-seat + armchair)
   details: string[];
   options: { group: string; values: string[] }[];
   rows: Row[];
@@ -69,20 +69,18 @@ function entryOf(
       x.widthCm !== null && x.heightCm !== null
         ? { kind: "straight", w: x.widthCm, h: x.heightCm, d: x.depthCm, style: p.drawing }
         : null;
-    // Pieces come largest first: the largest on top, the smallest (armchair) below it.
-    const [big] = p.pieces;
-    const small = p.pieces.length > 1 ? p.pieces[p.pieces.length - 1]! : null;
-    const mainCut = big?.cutoutId ?? p.colorPreviewId;
+    // Every different piece (they come largest first), with its own cut-out when there is one.
+    const pieces = p.pieces
+      .map((x) => ({ assetId: x.cutoutId, sketch: sketchOf(x) }))
+      .filter((v) => v.assetId !== null || v.sketch !== null);
+    const ownCutouts = pieces.some((v) => v.assetId !== null);
     return {
       key,
       categoryKey: category,
       name: p.kind === "corner" ? `${p.name} — ${t(dict, "catalog.corner")}` : p.name,
       photoId: p.photoIds[0] ?? null,
-      main: {
-        assetId: mainCut ?? p.photoIds[1] ?? null,
-        sketch: big ? sketchOf(big) : null,
-      },
-      second: small ? { assetId: small.cutoutId, sketch: sketchOf(small) } : null,
+      overview: ownCutouts ? null : (p.colorPreviewId ?? p.photoIds[1] ?? null),
+      pieces,
       details: p.details.map((d) => d[locale]),
       options: [],
       rows: p.pieces.map((x) => ({
@@ -113,8 +111,8 @@ function entryOf(
       categoryKey: category,
       name: t(dict, "catalog.door_title", { name: p.name }),
       photoId: p.photoIds[0] ?? null,
-      main: { assetId: p.photoIds[1] ?? p.photoIds[0] ?? null, sketch: null },
-      second: null,
+      overview: p.photoIds[1] ?? p.photoIds[0] ?? null,
+      pieces: [],
       details: p.details.map((d) => d[locale]),
       options: [],
       rows: [
@@ -139,8 +137,8 @@ function entryOf(
     categoryKey: category,
     name: p.name,
     photoId: p.photoIds[0] ?? null,
-    main: { assetId: p.photoIds[1] ?? p.photoIds[0] ?? null, sketch: null },
-    second: null,
+    overview: p.photoIds[1] ?? p.photoIds[0] ?? null,
+    pieces: [],
     details: (f?.details ?? []).map((d) => d[locale]),
     options: (f?.options ?? []).map((o) => ({
       group: o.group[locale],
@@ -168,6 +166,25 @@ function entryOf(
     notes: (f?.notes ?? []).map((n) => n[locale]),
   };
 }
+
+/**
+ * Picture sizes on the product page by number of pieces, so 1–3 pieces fit above the prices:
+ * pieces with their own cut-outs, or one overview picture with the pieces' drawings below.
+ */
+const SIZES = {
+  cutouts: [
+    { overview: "", cutout: "", sketch: "" },
+    { overview: "", cutout: "h-[80mm]", sketch: "w-[100mm]" },
+    { overview: "", cutout: "h-[48mm]", sketch: "w-[80mm]" },
+    { overview: "", cutout: "h-[28mm]", sketch: "w-[56mm]" },
+  ],
+  overview: [
+    { overview: "h-[92mm]", cutout: "", sketch: "" },
+    { overview: "h-[86mm]", cutout: "", sketch: "w-[100mm]" },
+    { overview: "h-[70mm]", cutout: "", sketch: "w-[90mm]" },
+    { overview: "h-[64mm]", cutout: "", sketch: "w-[72mm]" },
+  ],
+};
 
 const label = "text-[8px] tracking-[0.35em] text-stone uppercase";
 
@@ -331,8 +348,8 @@ export default async function CatalogPrintPage({
           const leather = withPrices && e.hasLeather;
           const priceCell = (r: { price: string | null; leather: string | null }) =>
             r.price ?? (r.leather ? "—" : t(dict, "catalog.awaiting_short"));
-          const second =
-            e.second && (e.second.assetId !== null || e.second.sketch) ? e.second : null;
+          const size =
+            SIZES[e.overview === null ? "cutouts" : "overview"][Math.min(e.pieces.length, 3)]!;
           return (
             <div key={e.key}>
               {/* The photo, edge to edge. */}
@@ -353,37 +370,28 @@ export default async function CatalogPrintPage({
                 </h3>
 
                 <div className="flex flex-col items-center">
-                  {e.main.assetId !== null && (
-                    <div className="mt-[2mm] h-[92mm] w-full">
-                      <Picture id={e.main.assetId} cutout alt={e.name} />
+                  {e.overview !== null && (
+                    <div className={`mt-[2mm] w-full ${size.overview}`}>
+                      <Picture id={e.overview} cutout alt={e.name} />
                     </div>
                   )}
-                  {e.main.sketch && (
-                    <div className="mt-[4mm] w-[92mm]">
-                      <DimensionSketch
-                        sketch={e.main.sketch}
-                        ariaLabel={t(dict, "catalog_doc.drawing")}
-                      />
-                    </div>
-                  )}
-                  {second && (
-                    <>
-                      {second.assetId !== null && (
-                        <div className="mt-[6mm] h-[34mm] w-[70mm]">
-                          <Picture id={second.assetId} cutout alt="" />
+                  {e.pieces.map((v, i) => (
+                    <div key={i} className="mt-[3mm] flex w-full flex-col items-center">
+                      {v.assetId !== null && (
+                        <div className={`w-full ${size.cutout}`}>
+                          <Picture id={v.assetId} cutout alt="" />
                         </div>
                       )}
-                      {second.sketch && (
-                        <div className="mt-[3mm] w-[52mm]">
+                      {v.sketch && (
+                        <div className={`mt-[2mm] ${size.sketch}`}>
                           <DimensionSketch
-                            sketch={second.sketch}
+                            sketch={v.sketch}
                             ariaLabel={t(dict, "catalog_doc.drawing")}
-                            bare
                           />
                         </div>
                       )}
-                    </>
-                  )}
+                    </div>
+                  ))}
                 </div>
 
                 <div className="mt-auto grid grid-cols-[72mm_1fr] gap-[6mm] pt-[6mm] text-[9.5px] leading-relaxed">
