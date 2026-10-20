@@ -14,7 +14,15 @@ export default async function CatalogPage({ params }: { params: Promise<{ locale
   return (
     <>
       <Breadcrumb items={[{ label: t(dict, "catalog.title") }]} />
-      <h1 className="display mb-6 text-3xl">{t(dict, "catalog.title")}</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="display text-3xl">{t(dict, "catalog.title")}</h1>
+        <a
+          href={`/${locale}/catalog/document`}
+          className="inline-flex min-h-11 items-center border border-ink px-5 text-sm tracking-wide hover:bg-ink hover:text-ivory"
+        >
+          {t(dict, "catalog_doc.button")}
+        </a>
+      </div>
       <PrototypeBanner text={t(dict, "catalog.prototype_banner")} />
       {categories.length === 0 ? (
         <EmptyState title={t(dict, "catalog.empty")} />

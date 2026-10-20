@@ -7,18 +7,21 @@ export function AssetThumb({
   alt,
   kind = "thumb",
   className,
+  eager = false,
 }: {
   assetId: number;
   alt: string;
   kind?: "thumb" | "preview";
   className?: string;
+  /** Printouts: lazy images below the fold may be missing from the PDF. */
+  eager?: boolean;
 }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={`/api/media/${assetId}/${kind}`}
       alt={alt}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
       className={cx("h-full w-full bg-sand object-contain", className)}
     />

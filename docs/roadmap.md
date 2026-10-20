@@ -57,6 +57,9 @@ real fabric photos arrive.
 Extended 2026-10-20: category tiles use the owner's cover from the library folder `Kategori`, file
 named after the category key (`sofa`, `door`, `kitchen`, `bedroom`, `kids`, `dining`, `coffee`,
 `armchair`, `tv`); otherwise the first product's cover. Tiles are a fixed 4:3 crop.
+Catalog document (owner, 2026-10-20): staff pick products → printable A4 catalog (cover + one page
+per product: photos, details, dimensions, staff notes; optionally current prices, fabric + leather).
+Internal only, nothing stored; Ctrl+P → PDF like the offer printout.
 
 ## Phase 1.5 — Product model validation (gate before any catalog schema) ⏳
 Required before Phase 2. Can run in parallel with Phase 1. **No catalog/pricing schema, migration

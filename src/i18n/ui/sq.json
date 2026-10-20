@@ -877,5 +877,26 @@
     "open_balances": "Borxhet e hapura",
     "open_total": "Gjithsej borxh: {amount}",
     "none": "Asgjë në këtë periudhë."
+  },
+  "catalog_doc": {
+    "button": "Krijo katalog (PDF)",
+    "title": "Krijo katalog",
+    "intro": "Zgjidhni produktet që do të hyjnë në katalog. Dokumenti krijohet me fotot, detajet dhe dimensionet; ruajeni me Ctrl+P → Ruaj si PDF.",
+    "with_prices": "Me çmime",
+    "without_prices": "Pa çmime",
+    "create": "Krijo dokumentin",
+    "none_selected": "Zgjidhni të paktën një produkt.",
+    "doc_title": "Katalogu",
+    "tagline": "Italian Design with Balkan Heart",
+    "prepared": "Përgatitur më {date}",
+    "internal": "Dokument i brendshëm — vetëm për stafin",
+    "prices_note": "Çmimet janë me TVSH, sipas listës së çmimeve më {date}.",
+    "no_prices": "Pa çmime",
+    "price": "Çmimi",
+    "set_price": "Çmimi i setit",
+    "back": "← Kthehu te zgjedhja",
+    "print": "Printo / Ruaj PDF",
+    "print_hint": "Ctrl+P → Ruaj si PDF",
+    "options": "Opsionet"
   }
 }

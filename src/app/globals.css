@@ -53,6 +53,10 @@
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+  /* Catalog document: one product per A4 page. */
+  .catalog-page {
+    break-after: page;
+  }
 }
 
 @layer components {

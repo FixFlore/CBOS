@@ -877,5 +877,26 @@
     "open_balances": "Open balances",
     "open_total": "Total open: {amount}",
     "none": "Nothing in this period."
+  },
+  "catalog_doc": {
+    "button": "Create catalog (PDF)",
+    "title": "Create catalog",
+    "intro": "Choose the products for the catalog. The document is built with photos, details and dimensions; save it with Ctrl+P → Save as PDF.",
+    "with_prices": "With prices",
+    "without_prices": "Without prices",
+    "create": "Create document",
+    "none_selected": "Choose at least one product.",
+    "doc_title": "Catalog",
+    "tagline": "Italian Design with Balkan Heart",
+    "prepared": "Prepared on {date}",
+    "internal": "Internal document — staff only",
+    "prices_note": "Prices include VAT, from the price list on {date}.",
+    "no_prices": "Without prices",
+    "price": "Price",
+    "set_price": "Set price",
+    "back": "← Back to the selection",
+    "print": "Print / Save PDF",
+    "print_hint": "Ctrl+P → Save as PDF",
+    "options": "Options"
   }
 }
