@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import sharp from "sharp";
 import path from "node:path";
 import { z } from "zod";
 import { can, authorize } from "../../auth/permissions";
@@ -267,4 +268,35 @@ export function getOriginalFile(ctx: Context, assetId: number) {
     throw new ConflictError("The file changed on disk since it was indexed — re-scan the folder");
   }
   return { absPath: src.sourcePath, fileName: src.fileName, mime: a.mime, byteSize: a.byteSize };
+}
+
+/**
+ * Where the subject sits in each photo, as insets in % of the preview (for CSS
+ * `object-view-box`): product photos on a plain background with wide margins are shown cropped to
+ * the product. Display only — nothing is written, originals are never touched (ADR-025).
+ */
+export async function contentInsets(ctx: Context, assetIds: number[]) {
+  const out = new Map<number, [top: number, right: number, bottom: number, left: number]>();
+  for (const id of new Set(assetIds)) {
+    try {
+      const file = getRenditionFile(ctx, id, "preview").absPath;
+      const { width: W = 0, height: H = 0 } = await sharp(file).metadata();
+      const { info } = await sharp(file)
+        .trim({ threshold: 24 })
+        .toBuffer({ resolveWithObject: true });
+      const left = -(info.trimOffsetLeft ?? 0);
+      const top = -(info.trimOffsetTop ?? 0);
+      const pad = 0.02; // a little air around the product
+      const pct = (v: number) => Math.max(0, Math.round(v * 1000) / 10);
+      out.set(id, [
+        pct(top / H - pad),
+        pct((W - left - info.width) / W - pad),
+        pct((H - top - info.height) / H - pad),
+        pct(left / W - pad),
+      ]);
+    } catch {
+      // No preview or a uniform image: shown as it is.
+    }
+  }
+  return out;
 }

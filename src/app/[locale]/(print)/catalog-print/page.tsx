@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { DimensionSketch, type Sketch } from "@/components/catalog/dimension-sketch";
@@ -12,6 +13,7 @@ import type { Context } from "@/server/context";
 import { isAppError } from "@/server/errors";
 import { catalogDocumentCompany, getSofaProduct, listCategories } from "@/server/usecases/catalog";
 import { getDoorProduct } from "@/server/usecases/doors";
+import { contentInsets } from "@/server/usecases/media/library";
 import { getCatalogProduct } from "@/server/usecases/prototype-catalog";
 
 // Staff catalog document in the owner's design ("Katalog koncept", Illustrator, 2026-10-20):
@@ -175,8 +177,8 @@ const SIZES = {
   cutouts: [
     { overview: "", cutout: "", sketch: "" },
     { overview: "", cutout: "h-[80mm]", sketch: "w-[100mm]" },
-    { overview: "", cutout: "h-[48mm]", sketch: "w-[80mm]" },
-    { overview: "", cutout: "h-[28mm]", sketch: "w-[56mm]" },
+    { overview: "", cutout: "h-[52mm]", sketch: "w-[76mm]" },
+    { overview: "", cutout: "h-[30mm]", sketch: "w-[56mm]" },
   ],
   overview: [
     { overview: "h-[92mm]", cutout: "", sketch: "" },
@@ -225,7 +227,7 @@ function Picture({ id, cutout, alt }: { id: number; cutout: boolean; alt: string
       eager
       // ponytail: brightness lifts the showroom's light-grey (≈243) photo backgrounds to white; a
       // real cut-out per piece looks better — the owner's PNG wins when there is one.
-      className={cutout ? "bg-white! object-contain brightness-[1.05]" : "object-cover"}
+      className={cutout ? `bg-white! object-contain brightness-[1.05] crop-${id}` : "object-cover"}
     />
   );
 }
@@ -274,6 +276,16 @@ export default async function CatalogPrintPage({
     };
   });
   const company = catalogDocumentCompany(ctx);
+  // Product photos with wide white margins are shown cropped to the product (CSS object-view-box,
+  // one rule per photo in a nonce'd style element — the CSP allows no style attributes).
+  const insets = await contentInsets(
+    ctx,
+    all.flatMap((e) => [e.overview, ...e.pieces.map((v) => v.assetId)]).filter((id) => id !== null),
+  );
+  const cropCss = [...insets]
+    .map(([id, [t, r, b, l]]) => `.crop-${id}{object-view-box:inset(${t}% ${r}% ${b}% ${l}%)}`)
+    .join("");
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   const date = new Intl.DateTimeFormat("de-DE", {
     timeZone: TZ,
@@ -291,6 +303,7 @@ export default async function CatalogPrintPage({
 
   return (
     <div className="min-h-dvh bg-stone/30 py-6 print:bg-transparent print:py-0">
+      <style nonce={nonce}>{cropCss}</style>
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-2 print:hidden">
         <a href={`/${locale}/catalog/document`} className="text-sm text-ink hover:text-bronze-dark">
           {t(dict, "catalog_doc.back")}
