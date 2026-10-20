@@ -114,19 +114,31 @@ type ProductRow = NonNullable<ReturnType<typeof findProduct>>;
  */
 function sofaSpecialFiles(ctx: Context, p: ProductRow) {
   const sketches = new Map<number, number>();
+  // Cut-outs of single pieces, by seats ("3 seater front-Photoroom.png"; armchair = 1), front preferred.
+  const cutouts = new Map<number, { id: number; front: boolean }>();
   let colorPreview: number | null = null;
-  if (p.category !== "sofa") return { sketches, colorPreview };
+  if (p.category !== "sofa") return { sketches, colorPreview, cutouts: new Map<number, number>() };
+  const seatsOf = (file: string) =>
+    /armchair|^1[\s-]*seat/i.test(file) ? 1 : Number(/(\d)[\s-]*seat/i.exec(file)?.[1]);
   for (const f of photoFolders(p))
     for (const [file, id] of folderAssetsByFileName(ctx.db, f, hiddenFor(ctx))) {
       if (/cut|photoroom/i.test(file) && /\.png$/i.test(file)) {
         colorPreview ??= id;
+        const n = seatsOf(file);
+        const front = /front/i.test(file);
+        if (n && (!cutouts.has(n) || (front && !cutouts.get(n)!.front)))
+          cutouts.set(n, { id, front });
         continue;
       }
       if (!/sketch/i.test(file)) continue;
-      const n = /armchair|^1[\s-]*seat/i.test(file) ? 1 : Number(/(\d)[\s-]*seat/i.exec(file)?.[1]);
+      const n = seatsOf(file);
       if (n && !sketches.has(n)) sketches.set(n, id);
     }
-  return { sketches, colorPreview };
+  return {
+    sketches,
+    colorPreview,
+    cutouts: new Map([...cutouts].map(([n, c]) => [n, c.id])),
+  };
 }
 
 /** Every visible photo of a product (sofas: showroom + library folder; doors: own folder), cover first. */
@@ -246,13 +258,16 @@ export function getSofaProduct(ctx: Context, slug: string) {
     ctx.db,
     bundles.map((b) => b.id),
   );
-  const { sketches, colorPreview } = sofaSpecialFiles(ctx, product);
+  const { sketches, colorPreview, cutouts } = sofaSpecialFiles(ctx, product);
   const pieces = sells
     .filter((s) => s.kind === "variant")
     .map((s) => ({
       // The owner's sketch for this piece (seats; armchairs only for 1), else the drawn one.
       sketchPhotoId:
         (/-seat|armchair/i.test(s.labelEn) ? sketches.get(seats(s.labelEn)) : undefined) ?? null,
+      // The owner's cut-out of this piece alone (catalog document).
+      cutoutId:
+        (/-seat|armchair/i.test(s.labelEn) ? cutouts.get(seats(s.labelEn)) : undefined) ?? null,
       id: s.id,
       label: { sq: s.labelSq, en: s.labelEn },
       code: s.sourceCode,

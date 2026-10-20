@@ -109,13 +109,16 @@ export function DimensionSketch({
   sketch,
   ariaLabel,
   unknown = "?",
+  bare = false,
 }: {
   sketch: Sketch;
   ariaLabel: string;
   unknown?: string;
+  /** Straight sofas: outline only, no dimension lines. */
+  bare?: boolean;
 }) {
   if (sketch.kind === "straight")
-    return <SofaElevation sketch={sketch} ariaLabel={ariaLabel} unknown={unknown} />;
+    return <SofaElevation sketch={sketch} ariaLabel={ariaLabel} unknown={unknown} bare={bare} />;
   const { boxes, dims } = model(sketch, (v) => (v === null ? unknown : `${v} cm`));
   const polys = boxes.flatMap(faces);
 

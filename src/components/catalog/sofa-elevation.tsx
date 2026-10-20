@@ -36,10 +36,13 @@ export function SofaElevation({
   sketch,
   ariaLabel,
   unknown,
+  bare = false,
 }: {
   sketch: { w: number; h: number; d: number | null; style?: SofaStyle };
   ariaLabel: string;
   unknown: string;
+  /** Outline only, without dimension lines (small drawings in the catalog document). */
+  bare?: boolean;
 }) {
   const style = sketch.style ?? DEFAULT_STYLE;
   const W = sketch.w;
@@ -350,9 +353,13 @@ export function SofaElevation({
         {front}
         {side}
       </g>
-      {dim("w", X(0), Y(H) - 24, X(W), Y(H) - 24, fmt(sketch.w))}
-      {dim("h", X(0) - 28, floor, X(0) - 28, Y(H), fmt(sketch.h))}
-      {dim("d", sx, floor + 24, sx + D * k, floor + 24, fmt(sketch.d))}
+      {!bare && (
+        <>
+          {dim("w", X(0), Y(H) - 24, X(W), Y(H) - 24, fmt(sketch.w))}
+          {dim("h", X(0) - 28, floor, X(0) - 28, Y(H), fmt(sketch.h))}
+          {dim("d", sx, floor + 24, sx + D * k, floor + 24, fmt(sketch.d))}
+        </>
+      )}
     </svg>
   );
 }
