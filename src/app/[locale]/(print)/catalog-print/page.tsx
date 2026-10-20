@@ -71,15 +71,15 @@ function entryOf(
         : null;
     // Every different piece (they come largest first), with its own cut-out when there is one.
     const pieces = p.pieces
-      .map((x) => ({ assetId: x.cutoutId, sketch: sketchOf(x) }))
+      .map((x) => ({ assetId: x.imageId, sketch: sketchOf(x) }))
       .filter((v) => v.assetId !== null || v.sketch !== null);
-    const ownCutouts = pieces.some((v) => v.assetId !== null);
+    const ownImages = pieces.some((v) => v.assetId !== null);
     return {
       key,
       categoryKey: category,
       name: p.kind === "corner" ? `${p.name} — ${t(dict, "catalog.corner")}` : p.name,
       photoId: p.photoIds[0] ?? null,
-      overview: ownCutouts ? null : (p.colorPreviewId ?? p.photoIds[1] ?? null),
+      overview: ownImages ? null : (p.colorPreviewId ?? p.photoIds[1] ?? null),
       pieces,
       details: p.details.map((d) => d[locale]),
       options: [],
@@ -223,7 +223,9 @@ function Picture({ id, cutout, alt }: { id: number; cutout: boolean; alt: string
       alt={alt}
       kind="preview"
       eager
-      className={cutout ? "bg-white! object-contain" : "object-cover"}
+      // ponytail: brightness lifts the showroom's light-grey (≈243) photo backgrounds to white; a
+      // real cut-out per piece looks better — the owner's PNG wins when there is one.
+      className={cutout ? "bg-white! object-contain brightness-[1.05]" : "object-cover"}
     />
   );
 }

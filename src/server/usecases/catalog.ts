@@ -114,30 +114,38 @@ type ProductRow = NonNullable<ReturnType<typeof findProduct>>;
  */
 function sofaSpecialFiles(ctx: Context, p: ProductRow) {
   const sketches = new Map<number, number>();
-  // Cut-outs of single pieces, by seats ("3 seater front-Photoroom.png"; armchair = 1), front preferred.
-  const cutouts = new Map<number, { id: number; front: boolean }>();
+  // A picture of each piece alone, by seats (armchair = 1), for the catalog document. Best first:
+  // a front cut-out ("3 seater front-Photoroom.png"), any cut-out, then a front photo on a white
+  // background ("3 Seater front.jpg"; not "side" or "45" views).
+  const pieces = new Map<number, { id: number; rank: number }>();
   let colorPreview: number | null = null;
-  if (p.category !== "sofa") return { sketches, colorPreview, cutouts: new Map<number, number>() };
+  if (p.category !== "sofa")
+    return { sketches, colorPreview, pieceImages: new Map<number, number>() };
   const seatsOf = (file: string) =>
     /armchair|^1[\s-]*seat/i.test(file) ? 1 : Number(/(\d)[\s-]*seat/i.exec(file)?.[1]);
+  // A whole-set picture ("3+1 seater cut out.png") is not a piece.
+  const offer = (file: string, id: number, rank: number) => {
+    const n = /\d\s*\+\s*\d/.test(file) ? 0 : seatsOf(file);
+    if (n && rank > (pieces.get(n)?.rank ?? 0)) pieces.set(n, { id, rank });
+  };
   for (const f of photoFolders(p))
     for (const [file, id] of folderAssetsByFileName(ctx.db, f, hiddenFor(ctx))) {
       if (/cut|photoroom/i.test(file) && /\.png$/i.test(file)) {
         colorPreview ??= id;
-        const n = seatsOf(file);
-        const front = /front/i.test(file);
-        if (n && (!cutouts.has(n) || (front && !cutouts.get(n)!.front)))
-          cutouts.set(n, { id, front });
+        offer(file, id, /front/i.test(file) ? 3 : 2);
         continue;
       }
-      if (!/sketch/i.test(file)) continue;
-      const n = seatsOf(file);
-      if (n && !sketches.has(n)) sketches.set(n, id);
+      if (/sketch/i.test(file)) {
+        const n = seatsOf(file);
+        if (n && !sketches.has(n)) sketches.set(n, id);
+        continue;
+      }
+      if (/front/i.test(file) && !/side|45/i.test(file)) offer(file, id, 1);
     }
   return {
     sketches,
     colorPreview,
-    cutouts: new Map([...cutouts].map(([n, c]) => [n, c.id])),
+    pieceImages: new Map([...pieces].map(([n, c]) => [n, c.id])),
   };
 }
 
@@ -258,16 +266,16 @@ export function getSofaProduct(ctx: Context, slug: string) {
     ctx.db,
     bundles.map((b) => b.id),
   );
-  const { sketches, colorPreview, cutouts } = sofaSpecialFiles(ctx, product);
+  const { sketches, colorPreview, pieceImages } = sofaSpecialFiles(ctx, product);
   const pieces = sells
     .filter((s) => s.kind === "variant")
     .map((s) => ({
       // The owner's sketch for this piece (seats; armchairs only for 1), else the drawn one.
       sketchPhotoId:
         (/-seat|armchair/i.test(s.labelEn) ? sketches.get(seats(s.labelEn)) : undefined) ?? null,
-      // The owner's cut-out of this piece alone (catalog document).
-      cutoutId:
-        (/-seat|armchair/i.test(s.labelEn) ? cutouts.get(seats(s.labelEn)) : undefined) ?? null,
+      // A picture of this piece alone on white (catalog document).
+      imageId:
+        (/-seat|armchair/i.test(s.labelEn) ? pieceImages.get(seats(s.labelEn)) : undefined) ?? null,
       id: s.id,
       label: { sq: s.labelSq, en: s.labelEn },
       code: s.sourceCode,
