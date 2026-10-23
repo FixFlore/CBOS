@@ -154,6 +154,11 @@ export function Gallery({
               <ColorPreview
                 src={`/api/media/${item.id}/preview`}
                 color={tint}
+                texture={
+                  chosen && "assetId" in chosen.swatch
+                    ? `/api/media/${chosen.swatch.assetId}/preview`
+                    : null
+                }
                 label={`${name} — ${chosen?.name ?? ""}`}
               />
               <span className="absolute bottom-3 left-3 bg-paper/90 px-2 py-1 text-xs text-stone">
