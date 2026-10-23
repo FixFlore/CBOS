@@ -65,8 +65,8 @@ const piece = (sq: string, en: string) => ({ sq, en });
 /**
  * Upholstery for sofas and armchairs. Owner, 2026-09-29: every sofa can be ordered in every
  * fabric; fabric does not change the price, leather does (how much: open question A3).
- * `test: true` entries are drawn placeholders for the design test — NOT Ciao Berto materials —
- * and are replaced by the real fabric photos when they arrive.
+ * Fabrics are the owner's sample photos (FABRIC_COLLECTIONS); `test: true` entries are drawn
+ * placeholders — NOT Ciao Berto materials — until real samples arrive.
  */
 export type Texture = "velvet" | "boucle" | "weave" | "chenille" | "leather";
 
@@ -81,53 +81,41 @@ export type Upholstery = {
 
 export const UPHOLSTERY_CATEGORIES = ["sofa", "armchair"];
 
-const velvet = piece("Kadife", "Velvet");
-const chenille = piece("Shenil", "Chenille");
-const boucle = piece("Bukle", "Bouclé");
-const weave = piece("Thurje", "Woven");
 const leather = piece("Lëkurë", "Leather");
-const testSwatch = (
-  sq: string,
-  en: string,
-  collection: string,
-  type: Bilingual,
-  color: string,
-  texture: Texture,
-): Upholstery => ({
+const testLeather = (sq: string, en: string, color: string): Upholstery => ({
   name: piece(sq, en),
-  collection,
-  kind: texture === "leather" ? "leather" : "fabric",
-  type,
-  swatch: { color, texture },
+  collection: "TEST Lëkurë",
+  kind: "leather",
+  type: leather,
+  swatch: { color, texture: "leather" },
   test: true,
 });
 
+/**
+ * The real fabrics (owner, 2026-10-23): one folder per collection in "Sofa Fabrics", one sample
+ * photo per colour ("ADVENTURE - Adventure 01.jpg" → colour "01").
+ */
+export const FABRIC_COLLECTIONS = [
+  "Adventure",
+  "Aragon",
+  "Castel",
+  "Coco",
+  "Matt Velvet",
+  "Misterio",
+  "Nube",
+  "Puente",
+  "Riviera",
+  "Runo",
+  "Vibe",
+].map((c) => ({ collection: `Davis ${c}`, folder: `Sofa Fabrics/Davis - ${c}` }));
+export const FABRIC_TYPE = piece("Shtof", "Fabric");
+
+/** Leather: drawn placeholders until the real leather samples arrive. */
 export const UPHOLSTERY: Upholstery[] = [
-  {
-    name: piece("Bezhë — emri në pritje", "Beige — name awaiting"),
-    collection: "Astana (salloni)",
-    kind: "fabric",
-    type: boucle,
-    swatch: { folder: "Sofa/Astana", file: "Fabric.JPG" },
-    test: false,
-  },
-  testSwatch("Mustardë", "Mustard", "TEST Kadife", velvet, "#b8862b", "velvet"),
-  testSwatch("Rozë e zbehtë", "Dusty rose", "TEST Kadife", velvet, "#c79a92", "velvet"),
-  testSwatch("Ndryshk", "Rust", "TEST Kadife", velvet, "#9c4a2e", "velvet"),
-  testSwatch("Kafe e errët", "Espresso", "TEST Kadife", velvet, "#4a3328", "velvet"),
-  testSwatch("Blu e natës", "Midnight", "TEST Kadife", velvet, "#26324d", "velvet"),
-  testSwatch("Krem", "Cream", "TEST Shenil", chenille, "#e6dccb", "chenille"),
-  testSwatch("Karamel", "Caramel", "TEST Shenil", chenille, "#b98552", "chenille"),
-  testSwatch("Rërë", "Sand", "TEST Shenil", chenille, "#cdb89b", "chenille"),
-  testSwatch("Borë", "Snow", "TEST Bukle", boucle, "#eeeae2", "boucle"),
-  testSwatch("Qymyr", "Charcoal", "TEST Bukle", boucle, "#4b4a48", "boucle"),
-  testSwatch("Natyrale", "Natural", "TEST Thurje", weave, "#d8cbb2", "weave"),
-  testSwatch("Gur", "Stone", "TEST Thurje", weave, "#a39d92", "weave"),
-  testSwatch("Ulliri", "Olive", "TEST Thurje", weave, "#6f7249", "weave"),
-  testSwatch("Konjak", "Cognac", "TEST Lëkurë", leather, "#8a4b22", "leather"),
-  testSwatch("E zezë", "Black", "TEST Lëkurë", leather, "#1f1d1b", "leather"),
-  testSwatch("Taupe", "Taupe", "TEST Lëkurë", leather, "#8b7d70", "leather"),
-  testSwatch("Fildish", "Ivory", "TEST Lëkurë", leather, "#dccbad", "leather"),
+  testLeather("Konjak", "Cognac", "#8a4b22"),
+  testLeather("E zezë", "Black", "#1f1d1b"),
+  testLeather("Taupe", "Taupe", "#8b7d70"),
+  testLeather("Fildish", "Ivory", "#dccbad"),
 ];
 
 /**
@@ -190,11 +178,11 @@ export const SOFA_PRESENTATION: Record<string, Pick<ProductFacts, "drawing" | "s
     ],
   },
   "Sofa/Denver Sofa": { drawing: { arm: "rolled", back: "tufted", base: "wood" } },
-  "Sofa/Calvaro Sofa": { drawing: { arm: "track", back: "cushions", base: "sled" } },
+  "Sofa/Calvaro": { drawing: { arm: "track", back: "cushions", base: "sled" } },
   "Sofa/Hudson Sofa": { drawing: { arm: "track", back: "cushions", base: "wood" } },
   "Sofa/Milano Sofa": { drawing: { arm: "tub", back: "tufted", base: "wood" } },
   "Sofa/Nila Sofa": { drawing: { arm: "shelf", back: "headrest", base: "metal" } },
-  "Sofa/Orange Sofa": { drawing: { arm: "slim", back: "low", base: "wood" } },
+  "Sofa/Orange": { drawing: { arm: "slim", back: "low", base: "wood" } },
 };
 
 export const FACTS: Record<string, ProductFacts> = {

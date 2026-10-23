@@ -77,7 +77,7 @@ test("owner signs in with a hardened session cookie, sees the library and review
   expect(cookie.path).toBe("/");
 
   await page.getByRole("link", { name: "Biblioteka e imazheve" }).first().click();
-  await expect(page.getByText("4 imazhe")).toBeVisible();
+  await expect(page.getByText("5 imazhe")).toBeVisible();
   // Thumbnails really render in the browser (authenticated rendition route)…
   const firstImg = page.locator("main img").first();
   await expect(firstImg).toBeVisible();

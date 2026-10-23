@@ -5,9 +5,11 @@ import { nameOf, slugOf } from "@/server/prototype/catalog-data";
 import { ingestFolder } from "@/server/usecases/media/ingest";
 import { setUsageStatus } from "@/server/usecases/media/review";
 import {
+  colourOf,
   getCatalogProduct,
   listCatalogCategories,
   listCatalogCategory,
+  resolveUpholstery,
 } from "@/server/usecases/prototype-catalog";
 import { createTestDb, type TestEnv } from "../helpers/db";
 import { ctxFor, seedUsers, testConfig } from "../helpers/context";
@@ -32,6 +34,24 @@ beforeEach(async () => {
   await makeJpeg(path.join(lib, "Door", "Zeta", "z1.jpg"), { seed: 33 });
   await makeJpeg(path.join(lib, "Kitchen", "Adore", "k1.jpg"), { seed: 34 });
   await ingestFolder(owner(), { rootPath: lib });
+});
+
+describe("real fabrics", () => {
+  it("lists one swatch per sample photo, by collection and colour", async () => {
+    const fabrics = path.join(env.dir, "Sofa Fabrics", "Davis - Coco");
+    await makeJpeg(path.join(fabrics, "COCO - Coco 38b.jpg"), { seed: 41 });
+    await makeJpeg(path.join(fabrics, "COCO - Coco 09.jpg"), { seed: 42 });
+    await makeJpeg(path.join(fabrics, "COCO - Coco pfp.jpg"), { seed: 43 }); // not a colour
+    await ingestFolder(owner(), { rootPath: path.join(env.dir, "Sofa Fabrics") });
+    const coco = resolveUpholstery(sales()).filter((u) => u.collection === "Davis Coco");
+    expect(coco.map((u) => [u.name.sq, u.kind, u.test])).toEqual([
+      ["09", "fabric", false],
+      ["38b", "fabric", false],
+    ]);
+    expect(colourOf("VIBE - Vibe 70.png", "Davis Vibe")).toBe("70");
+    expect(colourOf("MATT VELVET - Matt Velvet 12.jpg", "Davis Matt Velvet")).toBe("12");
+    expect(colourOf("odd name.jpg", "Davis Coco")).toBe("odd name");
+  });
 });
 afterEach(() => env.cleanup());
 

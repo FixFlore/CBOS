@@ -65,6 +65,13 @@ await makeJpeg(path.join(libDir, "Sofa", "Astana Sofa", "front-small.jpg"), {
   quality: 60,
 });
 await makePng(path.join(libDir, "Kitchen", "Adore", "front.png"), 3);
+// One real-fabric sample (colour "01" of the Davis Adventure collection).
+await makeJpeg(
+  path.join(libDir, "Sofa Fabrics", "Davis - Adventure", "ADVENTURE - Adventure 01.jpg"),
+  {
+    seed: 5,
+  },
+);
 const r = await ingestFolder(ctx, { rootPath: libDir, mode: "reference" });
 // The real sofa data sheet (ADR-028), so e2e runs against the same catalog as the showroom.
 importCatalog(ctx, JSON.parse(fs.readFileSync("scripts/seed/sofas-2026-09-30.json", "utf8")));

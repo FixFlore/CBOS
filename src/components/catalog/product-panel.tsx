@@ -124,7 +124,18 @@ export function ProductPanel({
     price: pick(setPrice),
     pieces: setPrice.pieces.map((p) => ({ label: p.label, price: pick(p) })),
   };
-  const ofKind = upholstery.filter((x) => x.kind === kind);
+  // Many collections (fabrics): one at a time, the chosen material's collection first.
+  const collections = [
+    ...new Set(upholstery.filter((x) => x.kind === kind).map((x) => x.collection)),
+  ];
+  const [pickedColl, setColl] = useState<string | null>(null);
+  const coll =
+    pickedColl && collections.includes(pickedColl)
+      ? pickedColl
+      : chosen?.kind === kind
+        ? chosen.collection
+        : collections[0];
+  const ofKind = upholstery.filter((x) => x.kind === kind && x.collection === coll);
   const shown = showAll ? ofKind : ofKind.slice(0, SWATCHES_FIRST);
   const count = (n: number) => labels.options.replace("{n}", String(n));
   let step = 0;
@@ -241,6 +252,30 @@ export function ProductPanel({
                   </button>
                 ))}
               </div>
+
+              {collections.length > 1 && (
+                <div className="mt-3 flex flex-wrap gap-1" role="group">
+                  {collections.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={c === coll}
+                      onClick={() => {
+                        setColl(c);
+                        setShowAll(false);
+                      }}
+                      className={cx(
+                        "min-h-9 border px-2.5 text-xs transition-colors",
+                        c === coll
+                          ? "border-ink bg-ink text-paper"
+                          : "border-line hover:border-ink",
+                      )}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {ofKind.some((x) => x.test) && (
                 <p className="mt-3 text-xs text-bronze-dark">{labels.testNote}</p>

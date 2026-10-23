@@ -6,6 +6,8 @@ import {
   CATEGORIES,
   FACTS,
   FOLDER_ALIASES,
+  FABRIC_COLLECTIONS,
+  FABRIC_TYPE,
   UPHOLSTERY,
   UPHOLSTERY_CATEGORIES,
   nameOf,
@@ -78,12 +80,42 @@ export function resolveSpins(ctx: Context, spins: Spin[]) {
 
 /** Upholstery choices (same for every sofa/armchair); real swatches resolve to library photos. */
 export function resolveUpholstery(ctx: Context): ResolvedUpholstery[] {
-  return UPHOLSTERY.flatMap((u): ResolvedUpholstery[] => {
-    if ("color" in u.swatch)
-      return [{ ...u, swatch: { color: u.swatch.color, texture: u.swatch.texture } }];
-    const id = folderAssetsByFileName(ctx.db, u.swatch.folder, hiddenFor(ctx)).get(u.swatch.file);
-    return id === undefined ? [] : [{ ...u, swatch: { assetId: id } }];
-  });
+  const fabrics = FABRIC_COLLECTIONS.flatMap(({ collection, folder }) =>
+    [...folderAssetsByFileName(ctx.db, folder, hiddenFor(ctx))]
+      .map(([file, assetId]) => ({ colour: colourOf(file, collection), assetId }))
+      .filter(({ colour }) => /\d/.test(colour)) // colours are numbered; "pfp" is a cover photo
+      .sort((a, b) => a.colour.localeCompare(b.colour, undefined, { numeric: true }))
+      .map(({ colour, assetId }): ResolvedUpholstery => ({
+        name: { sq: colour, en: colour },
+        collection,
+        kind: "fabric",
+        type: FABRIC_TYPE,
+        swatch: { assetId },
+        test: false,
+      })),
+  );
+  return [
+    ...fabrics,
+    ...UPHOLSTERY.flatMap((u): ResolvedUpholstery[] => {
+      if ("color" in u.swatch)
+        return [{ ...u, swatch: { color: u.swatch.color, texture: u.swatch.texture } }];
+      const id = folderAssetsByFileName(ctx.db, u.swatch.folder, hiddenFor(ctx)).get(u.swatch.file);
+      return id === undefined ? [] : [{ ...u, swatch: { assetId: id } }];
+    }),
+  ];
+}
+
+/** "ADVENTURE - Adventure 01.jpg" in "Davis Adventure" → "01"; other names stay whole. */
+export function colourOf(file: string, collection: string) {
+  const stem = file
+    .replace(/\.[^.]+$/, "")
+    .split(" - ")
+    .at(-1)!
+    .trim();
+  const word = collection.replace(/^Davis /, "");
+  return stem.toLowerCase().startsWith(`${word.toLowerCase()} `)
+    ? stem.slice(word.length).trim()
+    : stem;
 }
 
 function summary(facts: ProductFacts | undefined) {

@@ -9,6 +9,7 @@ import { DimensionSketch } from "./dimension-sketch";
 import { SketchDims } from "./sketch-dims";
 import { useSelection } from "./selection-context";
 import { SpinViewer, type SpinData } from "./spin-viewer";
+import { useSwatchColor } from "./swatch";
 import type { PanelUpholstery, PanelVariant } from "./types";
 
 type Item =
@@ -64,7 +65,7 @@ export function Gallery({
   const { variant, upholstery: u } = useSelection();
   const v = variants[variant];
   const chosen = upholstery[u];
-  const tint = chosen && "color" in chosen.swatch ? chosen.swatch.color : null;
+  const tint = useSwatchColor(chosen?.swatch);
 
   // CB2 order: first photo, dimensions, (video →) 360°, then the other photos.
   const items: Item[] = [

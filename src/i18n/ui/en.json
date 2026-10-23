@@ -265,7 +265,7 @@
     "all_categories": "All categories",
     "gallery": "Photo gallery",
     "photo": "Photo {n}",
-    "sofa_banner": "Sofas and corners come from the owner's data (Excel, 30.09.2026) and the catalog. Prices include VAT; leather = 2 × the fabric price. Swatches marked TEST are still placeholders.",
+    "sofa_banner": "Sofas and corners come from the owner's data (Excel, 30.09.2026) and the catalog. Prices include VAT; leather = 2 × the fabric price. Fabrics are the real Davis samples; leathers marked TEST are still placeholders.",
     "sofa_category": "Sofas & corners",
     "corner": "Corner",
     "pieces_count": "{count} pieces",

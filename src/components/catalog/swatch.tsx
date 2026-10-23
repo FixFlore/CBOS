@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 
 export type SwatchArt =
@@ -45,4 +45,40 @@ export function Swatch({ art, alt }: { art: SwatchArt; alt: string }) {
       <rect width="40" height="40" fill={`url(#${id}s)`} />
     </svg>
   );
+}
+
+/**
+ * The swatch's colour for the colour previews: a drawn swatch has one; a sample photo is averaged
+ * in the browser (centre of its thumbnail). Null while it loads.
+ */
+export function useSwatchColor(art: SwatchArt | undefined): string | null {
+  const assetId = art && "assetId" in art ? art.assetId : null;
+  const [avg, setAvg] = useState<{ id: number; color: string } | null>(null);
+  useEffect(() => {
+    if (assetId === null) return;
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 16;
+      const ctx = cv.getContext("2d", { willReadFrequently: true })!;
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      ctx.drawImage(img, w * 0.2, h * 0.2, w * 0.6, h * 0.6, 0, 0, 16, 16);
+      const d = ctx.getImageData(0, 0, 16, 16).data;
+      const sum = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) sum[c]! += d[i + c]!;
+      const hex = sum
+        .map((v) =>
+          Math.round(v / 256)
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("");
+      setAvg({ id: assetId, color: `#${hex}` });
+    };
+    img.src = `/api/media/${assetId}/thumb`;
+  }, [assetId]);
+  if (!art) return null;
+  if ("color" in art) return art.color;
+  return avg?.id === art.assetId ? avg.color : null;
 }
