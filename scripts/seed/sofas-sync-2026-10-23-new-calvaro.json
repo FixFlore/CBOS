@@ -1,0 +1,35 @@
+{
+  "sourceRef": "Owner 2026-10-23: add New Calvaro; codes and fabric prices from 'Stoku me çmime shitese Showroom.xlsx' (CALVARO 3-ulëse NEW 11144, 1-ulëse NEW 11145); dimensions and set price not given",
+  "archiveMissingSofas": false,
+  "archive": [],
+  "models": [
+    {
+      "name": "New Calvaro",
+      "kind": "sofa",
+      "photoFolder": "Sofa/New Calvaro",
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "11144",
+          "widthCm": null,
+          "depthCm": null,
+          "heightCm": null,
+          "priceEur": 979
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "11145",
+          "widthCm": null,
+          "depthCm": null,
+          "heightCm": null,
+          "priceEur": 580
+        }
+      ],
+      "sets": []
+    }
+  ]
+}
