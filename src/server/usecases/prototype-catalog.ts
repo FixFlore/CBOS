@@ -16,6 +16,7 @@ import {
   type Spin,
   type Texture,
   type Upholstery,
+  type Bilingual,
 } from "../prototype/catalog-data";
 import {
   folderAssetsByFileName,
@@ -198,12 +199,20 @@ export function getCatalogProduct(ctx: Context, categoryKey: string, slug: strin
   const group = groups.find((g) => slugOf(g.folder) === slug);
   if (!group) throw new NotFoundError();
   const facts = FACTS[group.folder] ?? null;
+  const photoIds = group.photoFolder
+    ? galleryIds(ctx, group.photoFolder)
+    : listFolderAssetIds(ctx.db, group.folder, hiddenFor(ctx));
   return {
     category: { key: cat.key, label: cat.label },
     name: nameOf(group.folder),
-    photoIds: group.photoFolder
-      ? galleryIds(ctx, group.photoFolder)
-      : listFolderAssetIds(ctx.db, group.folder, hiddenFor(ctx)),
+    photoIds,
+    // Each piece's own photo, named after it ("Dollapi.jpeg", "Bed.jpeg"): shown when it is chosen.
+    variantPhotoIds: piecePhotos(
+      ctx,
+      group.photoFolder ?? group.folder,
+      photoIds,
+      facts?.variants ?? [],
+    ),
     spins: resolveSpins(ctx, facts?.spins ?? []),
     upholstery: UPHOLSTERY_CATEGORIES.includes(cat.key) ? resolveUpholstery(ctx) : [],
     facts,
@@ -212,4 +221,31 @@ export function getCatalogProduct(ctx: Context, categoryKey: string, slug: strin
       .slice(0, 4)
       .map(card),
   };
+}
+
+function piecePhotos(
+  ctx: Context,
+  folder: string,
+  photoIds: number[],
+  variants: { label: Bilingual }[],
+): (number | null)[] {
+  const files = [...folderAssetsByFileName(ctx.db, folder, hiddenFor(ctx))]
+    .filter(([, id]) => photoIds.includes(id))
+    .map(([file, id]) => ({
+      stem: file
+        .replace(/\.[^.]+$/, "")
+        .trim()
+        .toLowerCase(),
+      id,
+    }));
+  return variants.map((v) => {
+    const labels = [v.label.sq, v.label.en].map((l) => l.toLowerCase());
+    // "Drawer and Wardrobe.jpeg" shows two pieces: each name in it counts.
+    const names = (stem: string) => stem.split(/\s+(?:and|dhe)\s+|\s*[,&+]\s*/);
+    return (
+      files.find((f) =>
+        names(f.stem).some((n) => n.length >= 3 && labels.some((l) => l.includes(n))),
+      )?.id ?? null
+    );
+  });
 }

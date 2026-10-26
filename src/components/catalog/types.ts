@@ -12,6 +12,7 @@ export type PanelVariant = {
   sketch: Sketch | null; // sofas/armchairs with printed sizes
   sketchLabel: string; // accessible description of the sketch
   sketchPhotoId?: number | null; // the owner's own sketch image (shown instead of the drawing)
+  photoId?: number | null; // this piece's own photo: the gallery shows it when the piece is chosen
 };
 
 /** Whole-set price with the price of each piece (null = not known yet). */

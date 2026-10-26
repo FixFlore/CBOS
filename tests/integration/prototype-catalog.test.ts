@@ -46,6 +46,10 @@ describe("showroom folder of a category", () => {
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "Cover.jpeg"), { seed: 53 });
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "price.JPG"), { seed: 54 });
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Nova", "n.jpg"), { seed: 55 });
+    await makeJpeg(path.join(show, "Dhoma Gjumi", "Berto", "Drawer and Wardrobe.jpeg"), {
+      seed: 56,
+    });
+    await makeJpeg(path.join(show, "Dhoma Gjumi", "Berto", "Night Stand.jpeg"), { seed: 57 });
     await ingestFolder(owner(), { rootPath: show });
     const idOf = (file: string) =>
       env.db
@@ -62,6 +66,25 @@ describe("showroom folder of a category", () => {
     expect(getCatalogProduct(sales(), "bedroom", stina.slug).photoIds).toEqual([
       idOf("Cover.jpeg"),
       idOf("Bed.jpeg"),
+    ]);
+    // Each piece shows its own photo, matched by name (Shtrati ↔ "Bed").
+    expect(getCatalogProduct(sales(), "bedroom", stina.slug).variantPhotoIds).toEqual([
+      idOf("Bed.jpeg"),
+      null,
+      null,
+      null,
+      null,
+    ]);
+    // "Drawer and Wardrobe" belongs to both pieces; alternative sizes stay out of the set.
+    const berto = cards.find((c) => c.name === "Berto")!;
+    expect(berto.setPriceEur).toBe(2760);
+    const pics = getCatalogProduct(sales(), "bedroom", berto.slug).variantPhotoIds;
+    expect(pics.slice(0, 5)).toEqual([
+      null,
+      idOf("Drawer and Wardrobe.jpeg"),
+      idOf("Drawer and Wardrobe.jpeg"),
+      idOf("Night Stand.jpeg"),
+      null,
     ]);
   });
 });

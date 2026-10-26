@@ -83,6 +83,12 @@ export function Gallery({
     setSeenU(u);
     if (colorPreviewId !== null) setActive("color");
   }
+  // Choosing another piece (bed, wardrobe…) shows its own photo.
+  const [seenV, setSeenV] = useState(variant);
+  if (variant !== seenV) {
+    setSeenV(variant);
+    if (v?.photoId) setActive(`p${v.photoId}`);
+  }
   const item = items.find((it) => keyOf(it) === active) ?? items[0];
 
   const caption = [name, v?.label, chosen?.name, v?.dimsShort].filter(Boolean).join(" / ");

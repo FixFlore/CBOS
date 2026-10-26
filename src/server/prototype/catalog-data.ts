@@ -15,6 +15,7 @@ export type Variant = {
   depthCm?: number;
   dimensionsText?: string; // printed text when axis order is unknown (e.g. "290x290")
   priceEur?: number; // printed local catalog price
+  alternative?: boolean; // another size on the price tag, not part of the set price
 };
 
 export type ProductFacts = {
@@ -290,6 +291,85 @@ export const FACTS: Record<string, ProductFacts> = {
     ],
     source: "KItchen.pdf, p. 4",
   },
+  "Bedroom/Berto": {
+    variants: [
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10505-S2",
+        dimensionsText: "180x200",
+        priceEur: 536,
+      },
+      {
+        label: piece("Ormani", "Wardrobe"),
+        code: "F10505-O3",
+        dimensionsText: "230x270",
+        priceEur: 1080,
+      },
+      {
+        label: piece("Komoda", "Chest of drawers"),
+        code: "F10505-K",
+        dimensionsText: "45x140",
+        priceEur: 432,
+      },
+      {
+        label: piece("Komodinat", "Night stands"),
+        code: "F10505-KN",
+        dimensionsText: "60x50",
+        priceEur: 192,
+      },
+      {
+        label: piece("Dyshek Memotouch (Magniflex)", "Memotouch mattress (Magniflex)"),
+        code: null,
+        dimensionsText: "180x200",
+        priceEur: 520,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10505-S1",
+        dimensionsText: "120x200",
+        priceEur: 432,
+        alternative: true,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10505-S2",
+        dimensionsText: "160x200",
+        priceEur: 444,
+        alternative: true,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10505-S4",
+        dimensionsText: "200x200",
+        priceEur: 702,
+        alternative: true,
+      },
+      {
+        label: piece("Ormani", "Wardrobe"),
+        code: "F10505-O1",
+        dimensionsText: "200x230",
+        priceEur: 804,
+        alternative: true,
+      },
+      {
+        label: piece("Ormani", "Wardrobe"),
+        code: "F10504-O2",
+        dimensionsText: "250x230",
+        priceEur: 1002,
+        alternative: true,
+      },
+    ],
+    set: "i plotë",
+    setPriceEur: 2760,
+    details: [piece("Kodi i dhomës: F10505", "Room code: F10505")],
+    notes: [
+      piece(
+        "Në etiketë kodi F10505-S2 shfaqet te shtrati 180x200 dhe 160x200; ormani 250x230 ka kodin F10504-O2 (siç është shtypur).",
+        "On the tag the code F10505-S2 appears for both the 180x200 and 160x200 bed; the 250x230 wardrobe is coded F10504-O2 (as printed).",
+      ),
+    ],
+    source: "Showroom price tag (Showroom/Dhoma Gjumi/Berto/price.JPG), 2026-10-26",
+  },
   "Bedroom/Stina": {
     variants: [
       { label: piece("Shtrati", "Bed"), code: null, dimensionsText: "160x200", priceEur: 870 },
@@ -299,7 +379,12 @@ export const FACTS: Record<string, ProductFacts> = {
         dimensionsText: "240x300",
         priceEur: 2290,
       },
-      { label: piece("Komoda", "Dresser"), code: null, dimensionsText: "180x100", priceEur: 1115 },
+      {
+        label: piece("Komoda", "Chest of drawers"),
+        code: null,
+        dimensionsText: "180x100",
+        priceEur: 1115,
+      },
       {
         label: piece("Komodinat", "Night stands"),
         code: null,

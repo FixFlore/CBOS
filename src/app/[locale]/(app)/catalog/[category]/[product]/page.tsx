@@ -231,7 +231,7 @@ function prototypeView(
     variants: (factVariants.length
       ? factVariants
       : [{ label: { sq: "", en: "" }, code: null }]
-    ).map((v) => {
+    ).map((v, i) => {
       const sketch: Sketch | null = !sketchable
         ? null
         : v.widthCm !== undefined && v.heightCm !== undefined
@@ -254,6 +254,7 @@ function prototypeView(
             : (v.dimensionsText ?? null),
         sketch,
         sketchLabel: sketchLabel(dict, sketch, v.widthCm, v.heightCm, v.depthCm),
+        photoId: p.variantPhotoIds[i] ?? null,
       };
     }),
     upholstery: p.upholstery.map((x) => ({
@@ -277,11 +278,13 @@ function prototypeView(
             priceLeather: null,
             note: t(dict, "catalog.vat_included_tag"),
             awaiting: t(dict, "catalog.awaiting_short"),
-            pieces: factVariants.map((v) => ({
-              label: v.label[locale],
-              price: v.priceEur !== undefined ? eur(v.priceEur) : null,
-              priceLeather: null,
-            })),
+            pieces: factVariants
+              .filter((v) => !v.alternative)
+              .map((v) => ({
+                label: v.label[locale],
+                price: v.priceEur !== undefined ? eur(v.priceEur) : null,
+                priceLeather: null,
+              })),
           }
         : null,
     pieceAwaitingKey:
