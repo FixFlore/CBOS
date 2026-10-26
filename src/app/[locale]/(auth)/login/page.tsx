@@ -21,7 +21,7 @@ export default async function LoginPage({
   return (
     <main className="grid min-h-dvh md:grid-cols-[1.1fr_1fr]">
       <section className="hidden flex-col justify-between bg-ink p-12 text-ivory md:flex">
-        <Wordmark className="text-3xl" />
+        <Wordmark light className="text-3xl" />
         <div>
           <p className="eyebrow !text-sand">{t(dict, "app.tagline")}</p>
           <p className="display mt-4 max-w-md text-3xl leading-snug text-sand">

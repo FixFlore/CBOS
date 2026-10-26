@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { formatDay } from "@/lib/shared/dates";
+import { WORDMARK_PATHS, WORDMARK_VIEWBOX } from "./wordmark-paths";
 
 // Shared UI primitives (Tailwind only). Touch targets ≥ 44px for showroom tablets.
 
@@ -7,12 +8,28 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
-export function Wordmark({ className }: { className?: string }) {
+/**
+ * The Ciao Berto logo (brand restyling); its height follows the font size of `className`.
+ * `light`: the restyling's version for dark backgrounds.
+ */
+export function Wordmark({ className, light = false }: { className?: string; light?: boolean }) {
   return (
-    <span className={cx("font-[family-name:var(--font-sans)] tracking-wide", className)}>
-      <span className="text-bronze">ciao</span>
-      <span className="font-semibold">berto</span>
-      <span className="ml-2 text-[0.6em] tracking-[0.3em] text-stone uppercase">OS</span>
+    <span className={cx("inline-block leading-none", className)}>
+      <svg
+        viewBox={WORDMARK_VIEWBOX}
+        role="img"
+        aria-label="Ciao Berto"
+        className="block h-[1.25em] w-auto"
+      >
+        {WORDMARK_PATHS.map((p, i) => (
+          <path
+            key={i}
+            d={p.d}
+            fill={p.gold ? (light ? "#BDA47F" : "#A88D66") : light ? "#E6E7E8" : "#5C5C5C"}
+            fillRule={p.evenOdd ? "evenodd" : "nonzero"}
+          />
+        ))}
+      </svg>
     </span>
   );
 }
