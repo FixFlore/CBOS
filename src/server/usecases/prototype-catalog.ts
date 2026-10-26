@@ -239,12 +239,15 @@ function piecePhotos(
       id,
     }));
   return variants.map((v) => {
-    const labels = [v.label.sq, v.label.en].map((l) => l.toLowerCase());
+    // Spaces ignored: "nightstand" = "Night stands".
+    const labels = [v.label.sq, v.label.en].map((l) => l.toLowerCase().replace(/\s+/g, ""));
     // "Drawer and Wardrobe.jpeg" shows two pieces: each name in it counts.
     const names = (stem: string) => stem.split(/\s+(?:and|dhe)\s+|\s*[,&+]\s*/);
     return (
       files.find((f) =>
-        names(f.stem).some((n) => n.length >= 3 && labels.some((l) => l.includes(n))),
+        names(f.stem)
+          .map((n) => n.replace(/\s+/g, ""))
+          .some((n) => n.length >= 3 && labels.some((l) => l.includes(n))),
       )?.id ?? null
     );
   });

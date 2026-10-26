@@ -370,6 +370,82 @@ export const FACTS: Record<string, ProductFacts> = {
     ],
     source: "Showroom price tag (Showroom/Dhoma Gjumi/Berto/price.JPG), 2026-10-26",
   },
+  "Bedroom/Luna": {
+    variants: [
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10531-S2",
+        dimensionsText: "160x200",
+        priceEur: 552,
+      },
+      {
+        label: piece("Ormani", "Wardrobe"),
+        code: "F10531-O3",
+        dimensionsText: "270x210",
+        priceEur: 1207,
+      },
+      {
+        label: piece("Komoda", "Chest of drawers"),
+        code: "F10531-K",
+        dimensionsText: "47x140",
+        priceEur: 576,
+      },
+      {
+        label: piece("Komodinat", "Night stands"),
+        code: "F10531-KN",
+        dimensionsText: "47x47",
+        priceEur: 468,
+      },
+      {
+        label: piece(
+          "Dyshek N.Nature Comfort (Magniflex)",
+          "N.Nature Comfort mattress (Magniflex)",
+        ),
+        code: null,
+        dimensionsText: "160x200",
+        priceEur: 1069,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10531-S1",
+        dimensionsText: "120x200",
+        priceEur: 504,
+        alternative: true,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10531-S3",
+        dimensionsText: "180x200",
+        priceEur: 756,
+        alternative: true,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10531-S4",
+        dimensionsText: "200x200",
+        priceEur: 840,
+        alternative: true,
+      },
+      {
+        label: piece("Ormani", "Wardrobe"),
+        code: "F10531-O1",
+        dimensionsText: "200x230",
+        priceEur: 966,
+        alternative: true,
+      },
+      {
+        label: piece("Ormani", "Wardrobe"),
+        code: "F10531-O2",
+        dimensionsText: "250x230",
+        priceEur: 1386,
+        alternative: true,
+      },
+    ],
+    set: "i plotë",
+    setPriceEur: 3872,
+    details: [piece("Kodi i dhomës: F10531", "Room code: F10531")],
+    source: "Showroom price tag (Showroom/Dhoma Gjumi/Luna/price.JPG), 2026-10-26",
+  },
   "Bedroom/Stina": {
     variants: [
       { label: piece("Shtrati", "Bed"), code: null, dimensionsText: "160x200", priceEur: 870 },
@@ -407,7 +483,7 @@ export const FACTS: Record<string, ProductFacts> = {
     variants: [
       { label: piece("Komodinë", "Night stand"), code: null, dimensionsText: "50x60" },
       { label: piece("Shtrat", "Bed"), code: null, dimensionsText: "160x200" },
-      { label: piece("Komodë", "Dresser"), code: null, dimensionsText: "50x110" },
+      { label: piece("Komodë", "Chest of drawers"), code: null, dimensionsText: "50x110" },
       { label: piece("Dollap", "Wardrobe"), code: null, dimensionsText: "235x280" },
     ],
     notes: [

@@ -50,6 +50,9 @@ describe("showroom folder of a category", () => {
       seed: 56,
     });
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Berto", "Night Stand.jpeg"), { seed: 57 });
+    await makeJpeg(path.join(show, "Dhoma Gjumi", "Luna", "Bed and nightstand.jpeg"), {
+      seed: 58,
+    });
     await ingestFolder(owner(), { rootPath: show });
     const idOf = (file: string) =>
       env.db
@@ -85,6 +88,13 @@ describe("showroom folder of a category", () => {
       idOf("Drawer and Wardrobe.jpeg"),
       idOf("Night Stand.jpeg"),
       null,
+    ]);
+    // "nightstand" written together still finds "Night stands".
+    const luna = cards.find((c) => c.name === "Luna")!;
+    const lunaPics = getCatalogProduct(sales(), "bedroom", luna.slug).variantPhotoIds;
+    expect([lunaPics[0], lunaPics[3]]).toEqual([
+      idOf("Bed and nightstand.jpeg"),
+      idOf("Bed and nightstand.jpeg"),
     ]);
   });
 });
