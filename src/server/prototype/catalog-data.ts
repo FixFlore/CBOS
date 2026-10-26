@@ -446,6 +446,66 @@ export const FACTS: Record<string, ProductFacts> = {
     details: [piece("Kodi i dhomës: F10531", "Room code: F10531")],
     source: "Showroom price tag (Showroom/Dhoma Gjumi/Luna/price.JPG), 2026-10-26",
   },
+  "Bedroom/Bella": {
+    variants: [
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10504-S2",
+        dimensionsText: "160x200",
+        priceEur: 1176,
+      },
+      {
+        label: piece("Ormani", "Wardrobe"),
+        code: "F10504-O2",
+        dimensionsText: "250x230",
+        priceEur: 1279,
+      },
+      {
+        label: piece("Komoda", "Chest of drawers"),
+        code: "F10504-K",
+        dimensionsText: "47x123",
+        priceEur: 552,
+      },
+      {
+        label: piece("Komodina", "Night stand"),
+        code: "F10504-KN",
+        dimensionsText: "47x60",
+        priceEur: 432,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10504-S1",
+        dimensionsText: "120x200",
+        priceEur: 882,
+        alternative: true,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10504-S3",
+        dimensionsText: "180x200",
+        priceEur: 1318,
+        alternative: true,
+      },
+      {
+        label: piece("Shtrati", "Bed"),
+        code: "F10504-S4",
+        dimensionsText: "200x200",
+        priceEur: 1463,
+        alternative: true,
+      },
+      {
+        label: piece("Ormani", "Wardrobe"),
+        code: "F10504-O1",
+        dimensionsText: "200x230",
+        priceEur: 1024,
+        alternative: true,
+      },
+    ],
+    set: "i plotë",
+    setPriceEur: 3439,
+    details: [piece("Kodi i dhomës: F10504", "Room code: F10504")],
+    source: "Showroom price tag (Showroom/Dhoma Gjumi/Bella/price.JPG), 2026-10-26",
+  },
   "Bedroom/Stina": {
     variants: [
       { label: piece("Shtrati", "Bed"), code: null, dimensionsText: "160x200", priceEur: 870 },
@@ -481,18 +541,31 @@ export const FACTS: Record<string, ProductFacts> = {
   },
   "Bedroom/Umbra": {
     variants: [
-      { label: piece("Komodinë", "Night stand"), code: null, dimensionsText: "50x60" },
-      { label: piece("Shtrat", "Bed"), code: null, dimensionsText: "160x200" },
-      { label: piece("Komodë", "Chest of drawers"), code: null, dimensionsText: "50x110" },
-      { label: piece("Dollap", "Wardrobe"), code: null, dimensionsText: "235x280" },
+      { label: piece("Shtrati", "Bed"), code: null, dimensionsText: "160x200", priceEur: 868 },
+      { label: piece("Ormani", "Wardrobe"), code: null, dimensionsText: "235x280", priceEur: 1344 },
+      {
+        label: piece("Komoda", "Chest of drawers"),
+        code: null,
+        dimensionsText: "50x110",
+        priceEur: 504,
+      },
+      {
+        label: piece("Komodinat", "Night stands"),
+        code: null,
+        dimensionsText: "50x60",
+        priceEur: 408,
+      },
     ],
+    set: "i plotë",
+    setPriceEur: 3124,
     notes: [
       piece(
-        "Në katalog shfaqet “2611€”, por nuk dihet çfarë përfshin (pyetja 2B.1).",
-        "The catalog shows “2611€”, but what it covers is unknown (question 2B.1).",
+        "Katalogu i vjetër (Bed.pdf) shkruante “2611€”; etiketa në sallon (2026-10-26) jep 3124 €. Kodi i dhomës nuk lexohet në foton e etiketës.",
+        "The old catalog (Bed.pdf) showed “2611€”; the showroom tag (2026-10-26) gives €3124. The room code is not readable on the tag photo.",
       ),
     ],
-    source: "Bed.pdf, p. 1",
+    source:
+      "Showroom price tag (Showroom/Dhoma Gjumi/Umbra/Price.jpeg), 2026-10-26; dimensions also in Bed.pdf, p. 1",
   },
   "Dinning Tabble/Asos": {
     variants: [{ label: piece("Tavolinë", "Table"), code: null, dimensionsText: "76x90x175" }],
