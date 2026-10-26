@@ -38,7 +38,8 @@ export type ProductCard = {
   variantCount: number;
 };
 
-type Group = { folder: string; photos: number; coverId: number };
+// `folder` names the product ("Bedroom/Stina"); `photoFolder` is where its photos are.
+type Group = { folder: string; photos: number; coverId: number; photoFolder?: string };
 
 export type ResolvedUpholstery = Omit<Upholstery, "swatch"> & {
   swatch: { color: string; texture: Texture } | { assetId: number };
@@ -49,7 +50,8 @@ export type ResolvedUpholstery = Omit<Upholstery, "swatch"> & {
  * become products of their own and do not count as gallery photos — unless the product has no
  * photo folder of its own yet.
  */
-function productGroups(ctx: Context, topFolder: string): Group[] {
+function productGroups(ctx: Context, cat: { folder: string; showroom?: string }): Group[] {
+  const topFolder = cat.folder;
   const own = new Map<string, Group>();
   const aliasOnly = new Map<string, Group>();
   for (const g of listFolderGroups(ctx.db, topFolder, hiddenFor(ctx))) {
@@ -58,7 +60,27 @@ function productGroups(ctx: Context, topFolder: string): Group[] {
     else if (!aliasOnly.has(product)) aliasOnly.set(product, { ...g, folder: product });
   }
   for (const [product, g] of aliasOnly) if (!own.has(product)) own.set(product, g);
+  // The owner's showroom folder replaces the library photos of the same model.
+  if (cat.showroom)
+    for (const g of listFolderGroups(ctx.db, cat.showroom, hiddenFor(ctx))) {
+      const ids = galleryIds(ctx, g.folder);
+      if (!ids.length) continue;
+      const folder = `${topFolder}/${nameOf(g.folder)}`;
+      own.set(folder, { folder, photos: ids.length, coverId: ids[0]!, photoFolder: g.folder });
+    }
   return [...own.values()].sort((a, b) => a.folder.localeCompare(b.folder));
+}
+
+/** A showroom folder's photos: "Cover…" first, the price-tag photo ("price.JPG") left out. */
+function galleryIds(ctx: Context, folder: string): number[] {
+  const names = new Map(
+    [...folderAssetsByFileName(ctx.db, folder, hiddenFor(ctx))].map(([f, id]) => [id, f]),
+  );
+  const ids = listFolderAssetIds(ctx.db, folder, hiddenFor(ctx)).filter(
+    (id) => !/price/i.test(names.get(id) ?? ""),
+  );
+  const cover = ids.find((id) => /cover|main/i.test(names.get(id) ?? ""));
+  return cover === undefined ? ids : [cover, ...ids.filter((id) => id !== cover)];
 }
 
 export function hiddenFor(ctx: Context): UsageStatus[] {
@@ -135,7 +157,7 @@ export function listCatalogCategories(ctx: Context) {
   // Sofas and doors come from the database (ADR-028, ADR-030), no longer from the prototype.
   return CATEGORIES.filter((c) => c.key !== "sofa" && c.key !== "door")
     .map((c) => {
-      const groups = productGroups(ctx, c.folder);
+      const groups = productGroups(ctx, c);
       return {
         key: c.key,
         label: c.label,
@@ -165,21 +187,23 @@ function card(g: Group): ProductCard {
 export function listCatalogCategory(ctx: Context, categoryKey: string) {
   authorize(ctx, "products.view");
   const cat = categoryOf(categoryKey);
-  const products = productGroups(ctx, cat.folder).map(card);
+  const products = productGroups(ctx, cat).map(card);
   return { key: cat.key, label: cat.label, products };
 }
 
 export function getCatalogProduct(ctx: Context, categoryKey: string, slug: string) {
   authorize(ctx, "products.view");
   const cat = categoryOf(categoryKey);
-  const groups = productGroups(ctx, cat.folder);
+  const groups = productGroups(ctx, cat);
   const group = groups.find((g) => slugOf(g.folder) === slug);
   if (!group) throw new NotFoundError();
   const facts = FACTS[group.folder] ?? null;
   return {
     category: { key: cat.key, label: cat.label },
     name: nameOf(group.folder),
-    photoIds: listFolderAssetIds(ctx.db, group.folder, hiddenFor(ctx)),
+    photoIds: group.photoFolder
+      ? galleryIds(ctx, group.photoFolder)
+      : listFolderAssetIds(ctx.db, group.folder, hiddenFor(ctx)),
     spins: resolveSpins(ctx, facts?.spins ?? []),
     upholstery: UPHOLSTERY_CATEGORIES.includes(cat.key) ? resolveUpholstery(ctx) : [],
     facts,

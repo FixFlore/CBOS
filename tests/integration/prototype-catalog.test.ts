@@ -1,6 +1,6 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mediaAssets } from "@/server/db/schema";
+import { mediaAssets, mediaSources } from "@/server/db/schema";
 import { nameOf, slugOf } from "@/server/prototype/catalog-data";
 import { ingestFolder } from "@/server/usecases/media/ingest";
 import { setUsageStatus } from "@/server/usecases/media/review";
@@ -34,6 +34,36 @@ beforeEach(async () => {
   await makeJpeg(path.join(lib, "Door", "Zeta", "z1.jpg"), { seed: 33 });
   await makeJpeg(path.join(lib, "Kitchen", "Adore", "k1.jpg"), { seed: 34 });
   await ingestFolder(owner(), { rootPath: lib });
+});
+
+describe("showroom folder of a category", () => {
+  it("bedrooms: Showroom/Dhoma Gjumi/<model> replaces the library photos, price tag left out", async () => {
+    const lib = path.join(env.dir, "Produkts");
+    await makeJpeg(path.join(lib, "Bedroom", "Stina", "old.jpg"), { seed: 51 });
+    await ingestFolder(owner(), { rootPath: lib });
+    const show = path.join(env.dir, "Showroom");
+    await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "Bed.jpeg"), { seed: 52 });
+    await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "Cover.jpeg"), { seed: 53 });
+    await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "price.JPG"), { seed: 54 });
+    await makeJpeg(path.join(show, "Dhoma Gjumi", "Nova", "n.jpg"), { seed: 55 });
+    await ingestFolder(owner(), { rootPath: show });
+    const idOf = (file: string) =>
+      env.db
+        .select()
+        .from(mediaSources)
+        .all()
+        .find((x) => x.fileName === file)!.assetId;
+
+    const cards = listCatalogCategory(sales(), "bedroom").products;
+    const stina = cards.find((c) => c.name === "Stina")!;
+    expect(stina).toMatchObject({ photos: 2, coverAssetId: idOf("Cover.jpeg") });
+    expect(stina.setPriceEur).toBe(6025);
+    expect(cards.some((c) => c.name === "Nova")).toBe(true);
+    expect(getCatalogProduct(sales(), "bedroom", stina.slug).photoIds).toEqual([
+      idOf("Cover.jpeg"),
+      idOf("Bed.jpeg"),
+    ]);
+  });
 });
 
 describe("real fabrics", () => {

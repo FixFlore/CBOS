@@ -165,8 +165,17 @@ export function productPhotoIds(ctx: Context, p: ProductRow): number[] {
   const ids = [
     ...new Set(folders.flatMap((f) => listFolderAssetIds(ctx.db, f, hiddenFor(ctx)))),
   ].filter((id) => !skip.has(id));
-  const cover = p.coverAssetId;
+  const cover = p.coverAssetId ?? namedCover(ctx, p);
   return cover !== null && ids.includes(cover) ? [cover, ...ids.filter((i) => i !== cover)] : ids;
+}
+
+/** The owner's "Cover.jpg" / "Main Image.jpg" in a sofa's folders: first until a cover is chosen. */
+function namedCover(ctx: Context, p: ProductRow): number | null {
+  if (p.category !== "sofa") return null;
+  for (const f of photoFolders(p))
+    for (const [file, id] of folderAssetsByFileName(ctx.db, f, hiddenFor(ctx)))
+      if (/cover|main/i.test(file) && !/\.png$/i.test(file)) return id;
+  return null;
 }
 
 /** The owner's chosen cover when it is still visible to this user, else the automatic one. */
@@ -229,7 +238,7 @@ function cards(ctx: Context, products: ReturnType<typeof listActiveProducts>): S
       slug: productSlug(p),
       name: p.name,
       kind: p.kind,
-      coverAssetId: coverOf(ctx, p, groups[0]?.coverId ?? null),
+      coverAssetId: coverOf(ctx, p, namedCover(ctx, p) ?? groups[0]?.coverId ?? null),
       photos: groups.reduce((n, g) => n + g.photos, 0),
       pieces: pieces.length,
       code: pieces.length === 1 ? (pieces[0]!.sourceCode ?? null) : null,

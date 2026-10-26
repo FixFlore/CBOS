@@ -44,11 +44,20 @@ export type Spin = {
   cutout?: boolean; // transparent background → the swatch colour can be previewed on it
 };
 
-export const CATEGORIES: { key: string; folder: string; label: Bilingual }[] = [
+/**
+ * `showroom`: the owner's newer folder for the category (Showroom/<showroom>/<model>). A model
+ * found there shows only those photos (the price-tag photo excluded); others keep the library.
+ */
+export const CATEGORIES: { key: string; folder: string; showroom?: string; label: Bilingual }[] = [
   { key: "sofa", folder: "Sofa", label: { sq: "Divanë dhe kënde", en: "Sofas & corners" } },
   { key: "door", folder: "Door", label: { sq: "Dyer", en: "Doors" } },
   { key: "kitchen", folder: "Kitchen", label: { sq: "Kuzhina", en: "Kitchens" } },
-  { key: "bedroom", folder: "Bedroom", label: { sq: "Dhoma gjumi", en: "Bedrooms" } },
+  {
+    key: "bedroom",
+    folder: "Bedroom",
+    showroom: "Dhoma Gjumi",
+    label: { sq: "Dhoma gjumi", en: "Bedrooms" },
+  },
   { key: "kids", folder: "Kids Bedroom", label: { sq: "Dhoma fëmijësh", en: "Kids bedrooms" } },
   {
     key: "dining",
@@ -280,6 +289,34 @@ export const FACTS: Record<string, ProductFacts> = {
       { group: piece("Pajisjet", "Appliances"), values: [piece("Franke", "Franke")] },
     ],
     source: "KItchen.pdf, p. 4",
+  },
+  "Bedroom/Stina": {
+    variants: [
+      { label: piece("Shtrati", "Bed"), code: null, dimensionsText: "160x200", priceEur: 870 },
+      {
+        label: piece("Dollapi", "Wardrobe"),
+        code: null,
+        dimensionsText: "240x300",
+        priceEur: 2290,
+      },
+      { label: piece("Komoda", "Dresser"), code: null, dimensionsText: "180x100", priceEur: 1115 },
+      {
+        label: piece("Komodinat", "Night stands"),
+        code: null,
+        dimensionsText: "45x60",
+        priceEur: 260,
+      },
+      {
+        label: piece("Mveshje muri", "Wall panelling"),
+        code: null,
+        dimensionsText: "240x330",
+        priceEur: 1490,
+      },
+    ],
+    set: "i plotë",
+    setPriceEur: 6025,
+    details: [piece("Kodi i dhomës: 4875", "Room code: 4875")],
+    source: "Showroom price tag (Showroom/Dhoma Gjumi/Stina/price.JPG), 2026-10-26",
   },
   "Bedroom/Umbra": {
     variants: [

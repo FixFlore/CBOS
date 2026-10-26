@@ -205,6 +205,22 @@ describe("sofa catalog (ADR-028)", () => {
     expect(noah.pieces.map((x) => x.label.en)).toEqual(["4-seat sofa", "3-seat sofa", "Armchair"]);
   });
 
+  it("a photo named Cover / Main leads until the owner chooses a cover", async () => {
+    const lib = path.join(env.dir, "Showroom");
+    await makeJpeg(path.join(lib, "Sofa", "Noah", "a front.jpg"), { seed: 80 });
+    await makeJpeg(path.join(lib, "Sofa", "Noah", "Main Cover.jpg"), { seed: 81 });
+    await ingestFolder(owner(), { rootPath: lib });
+    importCatalog(owner(), seed);
+    const card = listSofaCatalog(sales()).find((c) => c.name === "Noah")!;
+    const named = env.db
+      .select()
+      .from(mediaSources)
+      .all()
+      .find((s) => s.fileName === "Main Cover.jpg")!.assetId;
+    expect(card.coverAssetId).toBe(named);
+    expect(getSofaProduct(sales(), card.slug).photoIds[0]).toBe(named);
+  });
+
   it("owner chooses the cover among the product's photos; it leads the gallery and the tile", async () => {
     const lib = path.join(env.dir, "Showroom");
     for (const [i, f] of ["a.jpg", "b.jpg", "c.jpg"].entries())
