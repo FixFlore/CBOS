@@ -380,6 +380,32 @@ describe("sofa catalog (ADR-028)", () => {
     ).toBe("Sofa/Noah");
   });
 
+  it("syncs a corner from its price tag: code, printed dimensions and a first price", () => {
+    importCatalog(owner(), seed);
+    const petra = seed.products[1]!;
+    const report = syncSofaCatalog(owner(), {
+      sourceRef: "tag",
+      archiveMissingSofas: true, // corners are never archived by the sofa list
+      models: [
+        {
+          ...petra,
+          kind: "corner",
+          pieces: [
+            { ...petra.pieces[0]!, code: "F11072", dimensionsText: "290x295", priceEur: 1534 },
+          ],
+        },
+      ],
+    });
+    expect(report.archived).toEqual(["Noah"]); // the sofa missing from the list
+    const card = listSofaCatalog(sales()).find((c) => c.name === "Petra")!;
+    const piece = getSofaProduct(sales(), card.slug).pieces[0]!;
+    expect([piece.code, piece.dimensionsText, piece.priceMinor]).toEqual([
+      "F11072",
+      "290x295",
+      153400,
+    ]);
+  });
+
   it("owner changes a price by adding a row; history is kept and cannot be edited", async () => {
     importCatalog(owner(), seed);
     const slug = listSofaCatalog(owner()).find((c) => c.name === "Noah")!.slug;

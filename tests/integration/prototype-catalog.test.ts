@@ -45,6 +45,7 @@ describe("showroom folder of a category", () => {
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "Bed.jpeg"), { seed: 52 });
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "Cover.jpeg"), { seed: 53 });
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "price.JPG"), { seed: 54 });
+    await makeJpeg(path.join(show, "Dhoma Gjumi", "Stina", "1.jpg"), { seed: 59 }); // not a gallery photo
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Nova", "n.jpg"), { seed: 55 });
     await makeJpeg(path.join(show, "Dhoma Gjumi", "Berto", "Drawer and Wardrobe.jpeg"), {
       seed: 56,

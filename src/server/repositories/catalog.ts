@@ -149,7 +149,14 @@ export function updateSellable(
   v: Partial<
     Pick<
       typeof sellables.$inferInsert,
-      "sourceCode" | "sourceCodeSearch" | "widthMm" | "depthMm" | "heightMm" | "labelSq" | "labelEn"
+      | "sourceCode"
+      | "sourceCodeSearch"
+      | "widthMm"
+      | "depthMm"
+      | "heightMm"
+      | "dimensionsText"
+      | "labelSq"
+      | "labelEn"
     >
   > & { updatedAt: string },
 ) {

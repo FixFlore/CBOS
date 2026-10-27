@@ -589,7 +589,8 @@ const syncSchema = z.object({
   archiveMissingSofas: z.boolean(),
   // Models to archive by name (e.g. a duplicate merged into another model).
   archive: z.array(z.string().trim().min(1)).default([]),
-  models: z.array(productSeed.extend({ kind: z.literal("sofa"), notes: bilingualList.optional() })),
+  // Sofas and corners (corners: owner's price tags 2026-10-27); archiving stays sofas-only.
+  models: z.array(productSeed.extend({ notes: bilingualList.optional() })),
 });
 export type SofaSync = z.input<typeof syncSchema>;
 
@@ -623,7 +624,7 @@ export function syncSofaCatalog(ctx: Context, input: SofaSync) {
       report,
     };
     for (const m of data.models) {
-      const product = findProductByName(tx, m.name, "sofa");
+      const product = findProductByName(tx, m.name, m.kind);
       if (!product) {
         createModel(w, { ...m, notes: m.notes ?? [] });
         report.created.push(m.name);
@@ -662,12 +663,14 @@ export function syncSofaCatalog(ctx: Context, input: SofaSync) {
           widthMm: mm(x.widthCm),
           depthMm: mm(x.depthCm),
           heightMm: mm(x.heightCm),
+          dimensionsText: x.dimensionsText ?? s.dimensionsText,
         };
         if (
           next.sourceCode !== s.sourceCode ||
           next.widthMm !== s.widthMm ||
           next.depthMm !== s.depthMm ||
-          next.heightMm !== s.heightMm
+          next.heightMm !== s.heightMm ||
+          next.dimensionsText !== s.dimensionsText
         ) {
           updateSellable(tx, s.id, {
             ...next,

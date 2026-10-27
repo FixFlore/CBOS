@@ -72,13 +72,14 @@ function productGroups(ctx: Context, cat: { folder: string; showroom?: string })
   return [...own.values()].sort((a, b) => a.folder.localeCompare(b.folder));
 }
 
-/** A showroom folder's photos: "Cover…" first, the price-tag photo ("price.JPG") left out. */
+/** A showroom folder's photos: "Cover…" first; "price.JPG" and numbered files ("1.jpg") left out. */
 function galleryIds(ctx: Context, folder: string): number[] {
   const names = new Map(
     [...folderAssetsByFileName(ctx.db, folder, hiddenFor(ctx))].map(([f, id]) => [id, f]),
   );
+  // Left out: the price-tag photo and the owner's numbered working files ("1.jpg", used elsewhere).
   const ids = listFolderAssetIds(ctx.db, folder, hiddenFor(ctx)).filter(
-    (id) => !/price/i.test(names.get(id) ?? ""),
+    (id) => !/price|^\d+\.[a-z]+$/i.test(names.get(id) ?? ""),
   );
   const cover = ids.find((id) => /cover|main/i.test(names.get(id) ?? ""));
   return cover === undefined ? ids : [cover, ...ids.filter((id) => id !== cover)];

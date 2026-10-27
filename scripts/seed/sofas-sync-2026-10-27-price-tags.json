@@ -1,0 +1,183 @@
+{
+  "sourceRef": "Showroom price tags photographed by the owner, 2026-10-27 (Marta set, Ola set, Calvaro New set; corners Marta, Petra, Calvaro, Nila)",
+  "archiveMissingSofas": false,
+  "archive": [],
+  "models": [
+    {
+      "name": "New Calvaro",
+      "kind": "sofa",
+      "photoFolder": "Sofa/New Calvaro",
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Divan 3-vendësh",
+          "labelEn": "3-seat sofa",
+          "code": "11144",
+          "widthCm": 245,
+          "depthCm": 100,
+          "heightCm": null,
+          "priceEur": 979
+        },
+        {
+          "labelSq": "Kolltuk",
+          "labelEn": "Armchair",
+          "code": "11145",
+          "widthCm": 110,
+          "depthCm": 100,
+          "heightCm": null,
+          "priceEur": 580
+        }
+      ],
+      "sets": [
+        {
+          "labelSq": "Seti 3+3+1",
+          "labelEn": "Set 3+3+1",
+          "components": [
+            [0, 2],
+            [1, 1]
+          ],
+          "priceEur": 2538
+        }
+      ]
+    },
+    {
+      "name": "Marta",
+      "kind": "corner",
+      "photoFolder": null,
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Kënd",
+          "labelEn": "Corner",
+          "code": "4661",
+          "dimensionsText": "325x295x90",
+          "widthCm": null,
+          "depthCm": null,
+          "heightCm": null,
+          "priceEur": 1820
+        }
+      ],
+      "sets": []
+    },
+    {
+      "name": "Petra",
+      "kind": "corner",
+      "photoFolder": "Sofa/Petra Corner",
+      "leatherOnly": false,
+      "details": [
+        {
+          "sq": "Struktura: dru ahu, i ngjyrosur",
+          "en": "Structure: beech wood, stained"
+        },
+        {
+          "sq": "Ulësja: sungjer ekologjik me pambuk Lijo",
+          "en": "Seat: ecological foam wrapped in Lijo cotton"
+        },
+        {
+          "sq": "Mbështetësja: sungjer i fortë me memoform",
+          "en": "Back: firm foam with memory foam"
+        },
+        {
+          "sq": "Mekanizëm: mbështetësja lëviz 20 cm mbrapa",
+          "en": "Mechanism: back moves 20 cm backwards"
+        },
+        {
+          "sq": "Këmbë standarde: 17 cm, dru ahu (arrë ose bung)",
+          "en": "Standard legs: 17 cm beech (walnut or oak colour)"
+        },
+        {
+          "sq": "Module standarde: 115, 80, 25 (anësore) dhe 175 cm",
+          "en": "Standard modules: 115, 80, 25 (arm) and 175 cm"
+        },
+        {
+          "sq": "Materiali: shtof, plish ose mikrofibër",
+          "en": "Material: fabric, plush or microfiber"
+        },
+        {
+          "sq": "Fortësia e ulëses: e butë, mesatare ose e fortë",
+          "en": "Seat firmness: soft, medium or firm"
+        }
+      ],
+      "pieces": [
+        {
+          "labelSq": "Kënd",
+          "labelEn": "Corner",
+          "code": "F11072",
+          "dimensionsText": "290x290",
+          "widthCm": null,
+          "depthCm": null,
+          "heightCm": null,
+          "priceEur": 1534
+        }
+      ],
+      "sets": []
+    },
+    {
+      "name": "Calvaro",
+      "kind": "corner",
+      "photoFolder": "Sofa/Calvaro Corner",
+      "leatherOnly": false,
+      "details": [],
+      "pieces": [
+        {
+          "labelSq": "Kënd",
+          "labelEn": "Corner",
+          "code": "F21149",
+          "dimensionsText": "345x290",
+          "widthCm": null,
+          "depthCm": null,
+          "heightCm": null,
+          "priceEur": 1555
+        }
+      ],
+      "sets": []
+    },
+    {
+      "name": "Nila",
+      "kind": "corner",
+      "photoFolder": "Sofa/Nila Corner",
+      "leatherOnly": false,
+      "details": [
+        {
+          "sq": "Struktura: dru ahu, i ngjyrosur, i mbuluar me eko-lëkurë",
+          "en": "Structure: beech wood, stained, covered with eco-leather"
+        },
+        {
+          "sq": "Ulësja: sungjer ekologjik me pambuk Lijo",
+          "en": "Seat: ecological foam wrapped in Lijo cotton"
+        },
+        {
+          "sq": "Mbështetësja: sungjer i fortë me memoform",
+          "en": "Back: firm foam with memory foam"
+        },
+        {
+          "sq": "Mekanizëm: mbështetësja lëviz 20 cm mbrapa",
+          "en": "Mechanism: back moves 20 cm backwards"
+        },
+        {
+          "sq": "Këmbë standarde: 16 cm metal (e zezë ose krom); edhe dru (arrë ose bung)",
+          "en": "Standard legs: 16 cm metal (black or chrome); also wood (walnut or oak colour)"
+        },
+        {
+          "sq": "Module standarde: 115, 80, 25 (anësore) dhe 175 cm",
+          "en": "Standard modules: 115, 80, 25 (arm) and 175 cm"
+        }
+      ],
+      "pieces": [
+        {
+          "labelSq": "Kënd",
+          "labelEn": "Corner",
+          "code": "F21109",
+          "dimensionsText": "330x380x175",
+          "widthCm": null,
+          "depthCm": null,
+          "heightCm": null,
+          "priceEur": 2519
+        }
+      ],
+      "sets": []
+    }
+  ]
+}
