@@ -8,6 +8,7 @@ import { ColorPreview } from "./color-preview";
 import { DimensionSketch } from "./dimension-sketch";
 import { SketchDims } from "./sketch-dims";
 import { useSelection } from "./selection-context";
+import { ChairCarousel } from "./chair-carousel";
 import { SpinViewer, type SpinData } from "./spin-viewer";
 import { useSwatchColor } from "./swatch";
 import type { PanelUpholstery, PanelVariant } from "./types";
@@ -29,6 +30,7 @@ export function Gallery({
   spins,
   variants,
   upholstery,
+  chairs = [],
   cover,
   labels,
 }: {
@@ -39,6 +41,14 @@ export function Gallery({
   spins: SpinData[];
   variants: PanelVariant[];
   upholstery: PanelUpholstery[];
+  /** Dining: chair names and the photo of the table with each (null = no photo). */
+  chairs?: {
+    name: string;
+    code: string | null;
+    price: string;
+    photoId: number | null; // the table with this chair
+    modelId: number | null; // cut-out of the chair model
+  }[];
   /** Owner only: choose the product's cover from its photos. */
   cover?: {
     locale: string;
@@ -60,9 +70,12 @@ export function Gallery({
     spinLeft: string;
     spinRight: string;
     colorPreview: string;
+    chairPrev?: string;
+    chairNext?: string;
   };
 }) {
-  const { variant, upholstery: u } = useSelection();
+  const { variant, upholstery: u, chair, setChair } = useSelection();
+  const dining = chairs.length > 0;
   const v = variants[variant];
   const chosen = upholstery[u];
   const tint = useSwatchColor(chosen?.swatch);
@@ -89,9 +102,31 @@ export function Gallery({
     setSeenV(variant);
     if (v?.photoId) setActive(`p${v.photoId}`);
   }
-  const item = items.find((it) => keyOf(it) === active) ?? items[0];
+  // Choosing a chair shows the table with that chair; "table only" goes back to the first photo.
+  const [seenC, setSeenC] = useState(chair);
+  if (chair !== seenC) {
+    setSeenC(chair);
+    const id = chair === null ? photoIds[0] : chairs[chair]?.photoId;
+    if (id) setActive(`p${id}`);
+  }
+  // A chair's room photo is not in the rail; it is shown on the stage while that chair is chosen.
+  const chairPhoto = chair !== null ? chairs[chair]?.photoId : null;
+  const item =
+    items.find((it) => keyOf(it) === active) ??
+    (chairPhoto && active === `p${chairPhoto}`
+      ? ({ kind: "photo", id: chairPhoto } as const)
+      : null) ??
+    items[0];
 
-  const caption = [name, v?.label, chosen?.name, v?.dimsShort].filter(Boolean).join(" / ");
+  const caption = [
+    name,
+    v?.label,
+    chosen?.name,
+    chair !== null ? chairs[chair]?.name : null,
+    v?.dimsShort,
+  ]
+    .filter(Boolean)
+    .join(" / ");
 
   return (
     <section
@@ -145,8 +180,23 @@ export function Gallery({
       )}
 
       <figure className="min-w-0 flex-1">
-        <div className="relative aspect-[4/3] overflow-hidden bg-sand">
-          {item?.kind === "photo" && (
+        {/* Dining: photos at their own shape and full width (room scenes must read clearly). */}
+        <div
+          className={cx(
+            "relative overflow-hidden",
+            dining && item?.kind === "photo" ? "bg-paper" : "aspect-[4/3] bg-sand",
+          )}
+        >
+          {item?.kind === "photo" && dining && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={item.id}
+              src={`/api/media/${item.id}/preview`}
+              alt={name}
+              className="photo-in block h-auto max-h-[85vh] w-full object-contain"
+            />
+          )}
+          {item?.kind === "photo" && !dining && (
             <AssetThumb
               key={item.id}
               assetId={item.id}
@@ -239,6 +289,20 @@ export function Gallery({
           {caption}
           {item?.kind === "spin" && <span className="block mt-1">{labels.spinHint}</span>}
         </figcaption>
+
+        {/* Dining: chair carousel under the photo (active chair large in the middle, neighbours
+            smaller and faded); choosing one shows the table with it. */}
+        {dining && (
+          <ChairCarousel
+            chairs={chairs}
+            chair={chair}
+            setChair={setChair}
+            labels={{
+              prev: labels.chairPrev ?? "",
+              next: labels.chairNext ?? "",
+            }}
+          />
+        )}
       </figure>
     </section>
   );

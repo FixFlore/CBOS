@@ -9,6 +9,8 @@ type Selection = {
   setVariant: (i: number) => void;
   upholstery: number;
   setUpholstery: (i: number) => void;
+  chair: number | null; // dining: index in the chair list, null = table alone
+  setChair: (i: number | null) => void;
 };
 
 const SelectionContext = createContext<Selection>({
@@ -16,13 +18,18 @@ const SelectionContext = createContext<Selection>({
   setVariant: () => {},
   upholstery: 0,
   setUpholstery: () => {},
+  chair: null,
+  setChair: () => {},
 });
 
 export function SelectionProvider({ children }: { children: ReactNode }) {
   const [variant, setVariant] = useState(0);
   const [upholstery, setUpholstery] = useState(0);
+  const [chair, setChair] = useState<number | null>(null);
   return (
-    <SelectionContext.Provider value={{ variant, setVariant, upholstery, setUpholstery }}>
+    <SelectionContext.Provider
+      value={{ variant, setVariant, upholstery, setUpholstery, chair, setChair }}
+    >
       {children}
     </SelectionContext.Provider>
   );

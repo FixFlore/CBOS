@@ -7,6 +7,7 @@ export type PanelVariant = {
   label: string;
   code: string | null;
   price: string | null; // with fabric
+  priceEur?: number | null; // dining: whole euros, for the table + chairs total
   priceLeather: string | null; // null = no separate leather price (prototype categories)
   dimsShort: string | null; // e.g. "330 × 100 × 80 cm"
   sketch: Sketch | null; // sofas/armchairs with printed sizes

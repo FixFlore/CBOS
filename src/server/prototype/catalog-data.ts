@@ -26,6 +26,10 @@ export type ProductFacts = {
   options?: { group: Bilingual; values: Bilingual[] }[]; // choices shown in the catalog (prices unknown)
   notes?: Bilingual[]; // known data issues, shown to staff
   spins?: Spin[]; // 360° views from showroom photos
+  // Dining: local price per m² for a custom size (owner's sheet "Cmimore per Tryezari.xlsx",
+  // 2026-11-13). Never displayed — only the price of the size the client asks for.
+  m2PriceEur?: number;
+  chairPhotos?: Record<string, string>; // dining: DINING_CHAIRS name → room photo with that chair
   drawing?: DrawingStyle; // outline of the dimension drawing, chosen from the model's photos
   source: string;
 };
@@ -49,7 +53,13 @@ export type Spin = {
  * `showroom`: the owner's newer folder for the category (Showroom/<showroom>/<model>). A model
  * found there shows only those photos (the price-tag photo excluded); others keep the library.
  */
-export const CATEGORIES: { key: string; folder: string; showroom?: string; label: Bilingual }[] = [
+export const CATEGORIES: {
+  key: string;
+  folder: string;
+  showroom?: string;
+  showroomOnly?: boolean; // only models in the showroom folder; library-only models hidden
+  label: Bilingual;
+}[] = [
   { key: "sofa", folder: "Sofa", label: { sq: "Divanë dhe kënde", en: "Sofas & corners" } },
   { key: "door", folder: "Door", label: { sq: "Dyer", en: "Doors" } },
   { key: "kitchen", folder: "Kitchen", label: { sq: "Kuzhina", en: "Kitchens" } },
@@ -63,6 +73,8 @@ export const CATEGORIES: { key: string; folder: string; showroom?: string; label
   {
     key: "dining",
     folder: "Dinning Tabble",
+    showroom: "Tryezari",
+    showroomOnly: true,
     label: { sq: "Tavolina ngrënieje", en: "Dining tables" },
   },
   { key: "coffee", folder: "Coffee Table", label: { sq: "Tavolina salloni", en: "Coffee tables" } },
@@ -134,6 +146,8 @@ export const UPHOLSTERY: Upholstery[] = [
  */
 export const FOLDER_ALIASES: Record<string, string> = {
   "Sofa/Astana": "Sofa/Astana Sofa",
+  // Old library spelling; the price tag says "VALERIE - K" (Showroom/Tryezari/Valerie K).
+  "Dinning Tabble/Valeria K": "Dinning Tabble/Valerie K",
 };
 
 /**
@@ -194,6 +208,33 @@ export const SOFA_PRESENTATION: Record<string, Pick<ProductFacts, "drawing" | "s
   "Sofa/Nila Sofa": { drawing: { arm: "shelf", back: "headrest", base: "metal" } },
   "Sofa/Orange": { drawing: { arm: "slim", back: "low", base: "wood" } },
 };
+
+/**
+ * Chairs offered with every dining table: the chair pricelist (Desktop/CHAIRS, "Karrige Qmime
+ * Vendore.pdf", 2026-11-12), names, codes and local prices exactly as printed.
+ */
+export const DINING_CHAIRS: { name: string; code: string | null; priceEur: number }[] = [
+  { name: "Almira", code: "49305", priceEur: 185 },
+  { name: "Bruno", code: "293056", priceEur: 198 },
+  { name: "Hilton", code: "49357", priceEur: 185 },
+  { name: "Madam", code: "1676", priceEur: 196 },
+  { name: "Mara", code: "29330", priceEur: 198 },
+  { name: "Mona", code: "29333", priceEur: 198 },
+  { name: "Nirvana B", code: "7311", priceEur: 139 },
+  { name: "Ola", code: "89820", priceEur: 198 },
+  { name: "Olea", code: "20312", priceEur: 165 },
+  { name: "Pandora", code: "KP03", priceEur: 198 },
+  { name: "Plyde", code: "F21287", priceEur: 148 },
+  { name: "Polli", code: "F21348", priceEur: 127 },
+  { name: "Riga", code: "236222", priceEur: 191 },
+  { name: "Santa", code: "49304", priceEur: 185 },
+  { name: "Style", code: null, priceEur: 145 },
+  { name: "Valerie", code: "F21357", priceEur: 148 },
+];
+
+/** Room photos in order from "Room <first>" on: chair name → file (matched by eye, 2026-11-13). */
+const rooms = (first: number, chairs: string[]) =>
+  Object.fromEntries(chairs.map((c, i) => [c, `Room ${String(first + i).padStart(2, "0")}.jpeg`]));
 
 export const FACTS: Record<string, ProductFacts> = {
   "Door/Aspen": {
@@ -578,14 +619,150 @@ export const FACTS: Record<string, ProductFacts> = {
     source: "Dining Table Finale.pdf, p. 4",
   },
   "Dinning Tabble/Ada": {
-    variants: [{ label: piece("Tavolinë", "Table"), code: null, dimensionsText: "90x160" }],
+    m2PriceEur: 440,
+    chairPhotos: rooms(2, [
+      "Almira",
+      "Bruno",
+      "Hilton",
+      "Olea",
+      "Madam",
+      "Mara",
+      "Mona",
+      "Nirvana B",
+      "Ola",
+      "Pandora",
+      "Plyde",
+      "Riga",
+      "Santa",
+      "Valerie",
+    ]),
+    variants: [
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F11791",
+        dimensionsText: "90x160",
+        priceEur: 633,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F11791",
+        dimensionsText: "90x140",
+        priceEur: 553,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F11791",
+        dimensionsText: "90x180",
+        priceEur: 712,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F11791",
+        dimensionsText: "100x200",
+        priceEur: 879,
+      },
+    ],
     options: [
       {
         group: piece("Pllaka", "Top"),
         values: [piece("MDF", "MDF"), piece("QUARTZ", "QUARTZ"), piece("LAMINAM", "LAMINAM")],
       },
     ],
-    source: "Dining Table Finale.pdf, p. 4",
+    source:
+      "Showroom price tag (Showroom/Tryezari/Ada/price.JPG), 2026-11-13; top options from Dining Table Finale.pdf, p. 4",
+  },
+  "Dinning Tabble/Era": {
+    m2PriceEur: 457, // owner, 2026-11-13: the sheet's 502 is wrong
+    chairPhotos: rooms(1, [
+      "Almira",
+      "Bruno",
+      "Hilton",
+      "Madam",
+      "Mara",
+      "Mona",
+      "Nirvana B",
+      "Ola",
+      "Olea",
+      "Pandora",
+      "Plyde",
+      "Riga",
+      "Santa",
+      "Style",
+      "Valerie",
+    ]),
+    variants: [
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F21134",
+        dimensionsText: "110x200",
+        priceEur: 1005,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F21134",
+        dimensionsText: "110x180",
+        priceEur: 904,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F21134",
+        dimensionsText: "90x160",
+        priceEur: 756,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F21134",
+        dimensionsText: "90x140",
+        priceEur: 661,
+      },
+    ],
+    source: "Showroom price tag (Showroom/Tryezari/Era/price.JPG), 2026-11-13",
+  },
+  "Dinning Tabble/Mea La Te": {
+    m2PriceEur: 827,
+    chairPhotos: rooms(1, [
+      "Almira",
+      "Bruno",
+      "Hilton",
+      "Madam",
+      "Mara",
+      "Mona",
+      "Nirvana B",
+      "Ola",
+      "Olea",
+      "Pandora",
+      "Plyde",
+    ]),
+    variants: [
+      { label: piece("Tavolinë", "Table"), code: "4504", dimensionsText: "90x180", priceEur: 1340 },
+    ],
+    source: "Showroom price tag (Showroom/Tryezari/Mea La Te/price.JPG), 2026-11-13",
+  },
+  "Dinning Tabble/Valerie K": {
+    m2PriceEur: 642,
+    chairPhotos: rooms(2, [
+      "Style",
+      "Madam",
+      "Almira",
+      "Bruno",
+      "Plyde",
+      "Ola",
+      "Hilton",
+      "Nirvana B",
+      "Polli",
+      "Riga",
+      "Mona",
+      "Mara",
+      "Santa",
+      "Olea",
+      "Valerie",
+      "Pandora",
+    ]),
+    variants: [
+      { label: piece("Tavolinë", "Table"), code: null, dimensionsText: "90x160", priceEur: 925 },
+    ],
+    source:
+      "Showroom price tag (Showroom/Tryezari/Valerie K/price.JPG), 2026-11-13; no code printed",
   },
 };
 

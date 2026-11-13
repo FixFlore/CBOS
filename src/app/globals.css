@@ -89,3 +89,44 @@
     animation: flash-out 0.4s ease-in 4s forwards;
   }
 }
+
+/* Dining chair carousel and table photo (catalog). Off when the user asks for reduced motion. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+}
+@keyframes chair-float {
+  50% {
+    transform: translateY(-0.4rem);
+  }
+}
+@keyframes shadow-breathe {
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.55;
+  }
+}
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise-in {
+      animation: rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .photo-in {
+      animation: photo-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .chair-float {
+      animation: chair-float 4s ease-in-out infinite;
+    }
+    .shadow-breathe {
+      animation: shadow-breathe 4s ease-in-out infinite;
+    }
+  }
+}

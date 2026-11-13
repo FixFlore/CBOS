@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { cx } from "@/components/ui/primitives";
+import { areaPriceEur, formatMoney, money } from "@/lib/shared/money";
 import { useSelection } from "./selection-context";
 import { Swatch } from "./swatch";
 import { addToCart, noSubscribe, readTargetOffer } from "@/components/offers/cart";
@@ -15,6 +16,17 @@ type Labels = {
   stepSize: string;
   stepMaterial: string;
   stepOther: string;
+  chairs: string;
+  tableOnly: string;
+  noChairPhoto: string;
+  chooseChair: string; // link to the carousel
+  oneChair: string; // "1 karrige"
+  setChairs: string; // "{n} karrige"
+  tableWithChairs: string; // "Tavolinë + {n} karrige"
+  customSize: string; // "Madhësi sipas porosisë"
+  length: string;
+  width: string;
+  customHint: string; // allowed range
   otherPricesUnknown: string;
   options: string; // "{n} opsione"
   fabric: string;
@@ -80,11 +92,20 @@ function Step({
  * CB2-style configurator for the showroom: price, 1. size, 2. material (fabric/leather swatches),
  * further options, selection summary and a sticky "quantity · price · add to offer" bar.
  */
+// Custom dining table size, cm per side.
+const CM_MIN = 40;
+const CM_MAX = 400;
+// Dining: how many chairs go with the table (6 by default).
+const CHAIR_COUNTS = [4, 6, 8] as const;
+
 export function ProductPanel({
   variants,
   upholstery,
   otherOptions,
   setPrice,
+  chairs = [],
+  locale = "sq",
+  customSize = null,
   offerTarget = null,
   labels,
 }: {
@@ -92,10 +113,23 @@ export function ProductPanel({
   upholstery: PanelUpholstery[];
   otherOptions: { group: string; values: string[] }[];
   setPrice: PanelSetPrice | null;
+  /** Dining: chairs of the pricelist (picked in the carousel under the photo), sold separately. */
+  chairs?: {
+    name: string;
+    code: string | null;
+    price: string;
+    priceEur: number;
+    photoId: number | null;
+    modelId: number | null;
+  }[];
+  locale?: "sq" | "en";
+  /** Dining: any size the client asks for, priced per m² (the rate itself is never shown). */
+  customSize?: { eurPerM2: number; locale: "sq" | "en" } | null;
   offerTarget?: PanelOfferTarget | null;
   labels: Labels;
 }) {
-  const { variant: i, setVariant, upholstery: u, setUpholstery } = useSelection();
+  const { variant: i, setVariant, upholstery: u, setUpholstery, chair, setChair } = useSelection();
+  const chosenChair = chair === null ? null : chairs[chair];
   const [kind, setKind] = useState<"fabric" | "leather">(upholstery[0]?.kind ?? "fabric");
   const [showAll, setShowAll] = useState(false);
   const [qty, setQty] = useState(1);
@@ -117,8 +151,28 @@ export function ProductPanel({
   };
   const pick = (x: { price: string | null; priceLeather: string | null }) =>
     leather && x.priceLeather !== null ? x.priceLeather : x.price;
+  const [custom, setCustom] = useState<{ l: string; w: string } | null>(null);
+  const cm = (x: string) => (/^\d{2,3}$/.test(x) && +x >= CM_MIN && +x <= CM_MAX ? +x : null);
+  const customL = custom && cm(custom.l);
+  const customW = custom && cm(custom.w);
+  const eur = (n: number) => formatMoney(money(n * 100, "EUR"), 2, locale);
+  const customEur =
+    customSize && customL && customW ? areaPriceEur(customL, customW, customSize.eurPerM2) : null;
+  const customPrice = customEur === null ? null : eur(customEur);
   const cur = variants[i];
-  const v = cur && { ...cur, price: pick(cur) };
+  const tableEur = custom ? customEur : (cur?.priceEur ?? null);
+  const [nChairs, setNChairs] = useState<number>(6);
+  const setTotal =
+    chosenChair && tableEur !== null ? tableEur + chosenChair.priceEur * nChairs : null;
+  const v =
+    cur &&
+    (custom
+      ? {
+          ...cur,
+          price: customPrice,
+          dimsShort: customL && customW ? `${customW}x${customL}` : null,
+        }
+      : { ...cur, price: pick(cur) });
   const set = setPrice && {
     ...setPrice,
     price: pick(setPrice),
@@ -175,31 +229,69 @@ export function ProductPanel({
         </p>
       </div>
 
-      {variants.length > 1 && (
+      {(variants.length > 1 || customSize) && (
         <Step
           id="step-size"
           n={++step}
           title={labels.stepSize}
-          summary={v?.label ?? ""}
-          count={count(variants.length)}
+          summary={custom ? labels.customSize : (v?.label ?? "")}
+          count={count(variants.length + (customSize ? 1 : 0))}
         >
           <div className="grid grid-cols-2 gap-2">
             {variants.map((x, n) => (
               <button
                 key={n}
                 type="button"
-                onClick={() => setVariant(n)}
-                aria-pressed={n === i}
+                onClick={() => {
+                  setVariant(n);
+                  setCustom(null);
+                }}
+                aria-pressed={!custom && n === i}
                 className={cx(
                   "flex min-h-14 flex-col items-center justify-center bg-paper px-3 py-2 text-sm transition-colors",
-                  n === i ? "border-2 border-ink" : "border border-line hover:border-ink",
+                  !custom && n === i
+                    ? "border-2 border-ink"
+                    : "border border-line hover:border-ink",
                 )}
               >
                 <span>{x.label}</span>
                 {x.dimsShort && <span className="text-xs text-stone">{x.dimsShort}</span>}
               </button>
             ))}
+            {customSize && (
+              <button
+                type="button"
+                onClick={() => setCustom(custom ?? { l: "", w: "" })}
+                aria-pressed={custom !== null}
+                className={cx(
+                  "col-span-2 min-h-11 bg-paper px-3 py-2 text-sm transition-colors",
+                  custom ? "border-2 border-ink" : "border border-line hover:border-ink",
+                )}
+              >
+                {labels.customSize}
+              </button>
+            )}
           </div>
+          {custom && (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {(["l", "w"] as const).map((k) => (
+                <label key={k} className="flex flex-col gap-1 text-xs text-stone">
+                  {k === "l" ? labels.length : labels.width}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={CM_MIN}
+                    max={CM_MAX}
+                    step={1}
+                    value={custom[k]}
+                    onChange={(e) => setCustom({ ...custom, [k]: e.target.value })}
+                    className="min-h-11 border border-line bg-paper px-3 text-base text-ink"
+                  />
+                </label>
+              ))}
+              <p className="col-span-2 text-xs text-stone">{labels.customHint}</p>
+            </div>
+          )}
         </Step>
       )}
 
@@ -354,6 +446,90 @@ export function ProductPanel({
         </Step>
       )}
 
+      {/* Dining: the chair chosen in the carousel — name, code, price (sold per piece). */}
+      {chairs.length > 0 && (
+        <div className="border-t border-line py-4">
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <p className="font-medium">{labels.chairs}</p>
+            <a href="#chairs" className="text-xs underline">
+              {labels.chooseChair}
+            </a>
+          </div>
+          {chosenChair ? (
+            <div
+              key={chosenChair.name}
+              className="rise-in flex items-center gap-3 border border-line bg-paper p-2"
+            >
+              {chosenChair.modelId !== null && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/media/${chosenChair.modelId}/thumb`}
+                  alt=""
+                  className="size-16 shrink-0 object-contain"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="tracking-[0.12em] uppercase">{chosenChair.name}</p>
+                <p className="text-xs text-stone">
+                  {labels.code}: {chosenChair.code ?? "—"}
+                </p>
+                {chosenChair.photoId === null && (
+                  <p className="text-xs text-stone">{labels.noChairPhoto}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setChair(null)}
+                className="min-h-9 self-start text-xs text-stone underline-offset-4 hover:text-ink hover:underline"
+              >
+                {labels.tableOnly}
+              </button>
+            </div>
+          ) : null}
+          {chosenChair && (
+            // Breakdown: 1 chair, the chosen set (4 / 6 / 8) and the table (chosen or custom size); the
+            // table + chairs total is the price in the bottom bar.
+            <>
+              <div className="mt-2 flex gap-2" role="group" aria-label={labels.chairs}>
+                {CHAIR_COUNTS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setNChairs(n)}
+                    aria-pressed={n === nChairs}
+                    className={cx(
+                      "min-h-10 flex-1 bg-paper px-2 text-sm transition-colors",
+                      n === nChairs ? "border-2 border-ink" : "border border-line hover:border-ink",
+                    )}
+                  >
+                    {labels.setChairs.replace("{n}", String(n))}
+                  </button>
+                ))}
+              </div>
+              <dl
+                key={`p${chosenChair.name}`}
+                className="rise-in mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm"
+              >
+                <dt className="text-stone">{labels.oneChair}</dt>
+                <dd className="text-right">{eur(chosenChair.priceEur)}</dd>
+                <dt className="text-stone">{labels.setChairs.replace("{n}", String(nChairs))}</dt>
+                <dd className="text-right">{eur(chosenChair.priceEur * nChairs)}</dd>
+                {tableEur !== null && (
+                  <>
+                    <dt className="text-stone">
+                      {v?.label}
+                      {v?.dimsShort && <span className="text-xs"> · {v.dimsShort}</span>}
+                    </dt>
+                    <dd className="text-right">{eur(tableEur)}</dd>
+                  </>
+                )}
+              </dl>
+            </>
+          )}
+          {!chosenChair && <p className="text-sm text-stone">{labels.tableOnly}</p>}
+        </div>
+      )}
+
       {/* CB2 "Selection Summary" with Edit links. */}
       <div className="border-t border-line py-4">
         <p className="mb-2 font-medium">{labels.summary}</p>
@@ -363,6 +539,17 @@ export function ProductPanel({
               <dt className="text-stone">{labels.stepSize}:</dt>
               <dd className="flex-1">{v?.label}</dd>
               <a href="#step-size" className="text-xs underline">
+                {labels.change}
+              </a>
+            </div>
+          )}
+          {chosenChair && (
+            <div className="flex gap-2">
+              <dt className="text-stone">{labels.chairs}:</dt>
+              <dd className="flex-1">
+                {nChairs} × {chosenChair.name}
+              </dd>
+              <a href="#chairs" className="text-xs underline">
                 {labels.change}
               </a>
             </div>
@@ -406,7 +593,17 @@ export function ProductPanel({
             </button>
           </div>
           <p className="text-right text-sm">
-            {v?.price ? (
+            {setTotal !== null ? (
+              // Dining with a chair chosen: the table + 6 chairs together.
+              <span key={setTotal} className="rise-in flex flex-col items-end">
+                <span className="text-xs text-stone">
+                  {labels.tableWithChairs.replace("{n}", String(nChairs))}
+                </span>
+                <span className="text-lg text-bronze-dark">
+                  {qty > 1 ? `${qty} × ${eur(setTotal)}` : eur(setTotal)}
+                </span>
+              </span>
+            ) : v?.price ? (
               qty > 1 ? (
                 `${qty} × ${v.price}`
               ) : (

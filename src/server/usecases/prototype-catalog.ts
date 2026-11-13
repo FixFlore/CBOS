@@ -4,6 +4,7 @@ import type { UsageStatus } from "../db/schema";
 import { NotFoundError } from "../errors";
 import {
   CATEGORIES,
+  DINING_CHAIRS,
   FACTS,
   FOLDER_ALIASES,
   FABRIC_COLLECTIONS,
@@ -51,11 +52,15 @@ export type ResolvedUpholstery = Omit<Upholstery, "swatch"> & {
  * become products of their own and do not count as gallery photos — unless the product has no
  * photo folder of its own yet.
  */
-function productGroups(ctx: Context, cat: { folder: string; showroom?: string }): Group[] {
+function productGroups(
+  ctx: Context,
+  cat: { folder: string; showroom?: string; showroomOnly?: boolean },
+): Group[] {
   const topFolder = cat.folder;
   const own = new Map<string, Group>();
   const aliasOnly = new Map<string, Group>();
-  for (const g of listFolderGroups(ctx.db, topFolder, hiddenFor(ctx))) {
+  const library = cat.showroomOnly ? [] : listFolderGroups(ctx.db, topFolder, hiddenFor(ctx));
+  for (const g of library) {
     const product = FOLDER_ALIASES[g.folder];
     if (product === undefined) own.set(g.folder, g);
     else if (!aliasOnly.has(product)) aliasOnly.set(product, { ...g, folder: product });
@@ -73,7 +78,7 @@ function productGroups(ctx: Context, cat: { folder: string; showroom?: string })
 }
 
 /** A showroom folder's photos: "Cover…" first; "price.JPG" and numbered files ("1.jpg") left out. */
-function galleryIds(ctx: Context, folder: string): number[] {
+function galleryIds(ctx: Context, folder: string, page = false): number[] {
   const names = new Map(
     [...folderAssetsByFileName(ctx.db, folder, hiddenFor(ctx))].map(([f, id]) => [id, f]),
   );
@@ -81,8 +86,28 @@ function galleryIds(ctx: Context, folder: string): number[] {
   const ids = listFolderAssetIds(ctx.db, folder, hiddenFor(ctx)).filter(
     (id) => !/price|^\d+\.[a-z]+$/i.test(names.get(id) ?? ""),
   );
-  const cover = ids.find((id) => /cover|main/i.test(names.get(id) ?? ""));
-  return cover === undefined ? ids : [cover, ...ids.filter((id) => id !== cover)];
+  // Dining: "Room 00/01" is the table alone, later rooms show it with chairs. The card leads with
+  // a random chair room; the product page with the table alone (chairs are chosen there).
+  const rooms = ids
+    .filter((id) => /^room \d+/i.test(names.get(id) ?? ""))
+    .sort((a, b) => names.get(a)!.localeCompare(names.get(b)!, undefined, { numeric: true }));
+  const withChairs = rooms.slice(1);
+  const main = ids.find((id) => /cover|main/i.test(names.get(id) ?? ""));
+  const lead = (cover: number | undefined, list: number[]) =>
+    cover === undefined ? list : [cover, ...list.filter((id) => id !== cover)];
+  // Page: the table alone, then the white-background shots; chair rooms show only when chosen.
+  if (page && rooms.length)
+    return [
+      rooms[0]!,
+      ...lead(
+        main,
+        ids.filter((id) => !rooms.includes(id)),
+      ),
+    ];
+  return lead(
+    withChairs.length ? withChairs[Math.floor(Math.random() * withChairs.length)] : main,
+    ids,
+  );
 }
 
 export function hiddenFor(ctx: Context): UsageStatus[] {
@@ -201,8 +226,11 @@ export function getCatalogProduct(ctx: Context, categoryKey: string, slug: strin
   if (!group) throw new NotFoundError();
   const facts = FACTS[group.folder] ?? null;
   const photoIds = group.photoFolder
-    ? galleryIds(ctx, group.photoFolder)
+    ? galleryIds(ctx, group.photoFolder, true)
     : listFolderAssetIds(ctx.db, group.folder, hiddenFor(ctx));
+  const byName = folderAssetsByFileName(ctx.db, group.photoFolder ?? group.folder, hiddenFor(ctx));
+  const chairPhotos = facts?.chairPhotos;
+  const chairModels = folderAssetsByFileName(ctx.db, "Karriget", hiddenFor(ctx));
   return {
     category: { key: cat.key, label: cat.label },
     name: nameOf(group.folder),
@@ -215,6 +243,15 @@ export function getCatalogProduct(ctx: Context, categoryKey: string, slug: strin
       facts?.variants ?? [],
     ),
     spins: resolveSpins(ctx, facts?.spins ?? []),
+    // Dining: every chair of the pricelist; its photo with this table when one exists.
+    chairs: chairPhotos
+      ? DINING_CHAIRS.map((c) => ({
+          ...c,
+          photoId: byName.get(chairPhotos[c.name] ?? "") ?? null,
+          // Cut-out of the chair model (Showroom/Karriget/<name>.png, from Desktop/CHAIRS).
+          modelId: chairModels.get(`${c.name}.png`) ?? null,
+        }))
+      : [],
     upholstery: UPHOLSTERY_CATEGORIES.includes(cat.key) ? resolveUpholstery(ctx) : [],
     facts,
     related: groups

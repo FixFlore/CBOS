@@ -100,3 +100,8 @@ export function parseAmountToMinor(raw: string): number {
   if (!m) return Number.NaN;
   return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 }
+
+/** Dining table of a custom size: whole euros = length × width (cm) × €/m², rounded half-up. */
+export function areaPriceEur(lengthCm: number, widthCm: number, eurPerM2: number): number {
+  return Number(divRoundHalfUp(BigInt(lengthCm * widthCm * eurPerM2), 10_000n));
+}

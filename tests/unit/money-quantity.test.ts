@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   add,
+  areaPriceEur,
   CurrencyMismatchError,
   formatMoney,
   money,
@@ -88,5 +89,19 @@ describe("formatMoney (EUR without Intl, equal to Node's sq-AL / en-GB)", () => 
             maximumFractionDigits: 2,
           }).format(minor / 100),
         );
+  });
+});
+
+describe("areaPriceEur (custom dining table size)", () => {
+  it("matches the showroom tags", () => {
+    expect(areaPriceEur(200, 110, 457)).toBe(1005); // Era 110x200
+    expect(areaPriceEur(180, 110, 457)).toBe(905); // tag 904
+    expect(areaPriceEur(160, 90, 440)).toBe(634); // Ada tag 633
+    expect(areaPriceEur(180, 90, 827)).toBe(1340); // Mea La Te
+    expect(areaPriceEur(160, 90, 642)).toBe(924); // Valerie K tag 925
+  });
+  it("rounds half up to whole euros", () => {
+    expect(areaPriceEur(100, 50, 1)).toBe(1); // 0.5 → 1
+    expect(areaPriceEur(100, 49, 1)).toBe(0); // 0.49 → 0
   });
 });

@@ -52,6 +52,15 @@ type ViewModel = {
   related: { href: string; assetId: number | null; name: string }[];
   pricesHref: string | null; // owner: change prices
   leatherOnly: boolean; // sold only in leather: shown prices are leather prices
+  m2PriceEur?: number; // dining custom size; never displayed
+  chairs?: {
+    name: string;
+    code: string | null;
+    price: string;
+    priceEur: number;
+    photoId: number | null;
+    modelId: number | null;
+  }[];
   chosenCoverId: number | null; // database products: the owner's cover (null = automatic)
 };
 
@@ -247,6 +256,7 @@ function prototypeView(
         label: v.label[locale],
         code: v.code,
         price: v.priceEur !== undefined ? eur(v.priceEur) : null,
+        priceEur: v.priceEur ?? null,
         priceLeather: null,
         dimsShort:
           v.widthCm !== undefined && v.heightCm !== undefined
@@ -318,6 +328,8 @@ function prototypeView(
     })),
     pricesHref: null,
     leatherOnly: false,
+    m2PriceEur: facts?.m2PriceEur,
+    chairs: p.chairs.map((c) => ({ ...c, price: eur(c.priceEur) })),
     chosenCoverId: null,
   };
 }
@@ -411,7 +423,13 @@ export default async function ProductPage({
       {flash}
 
       <SelectionProvider>
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(20rem,1fr)] lg:gap-12">
+        <div
+          className={
+            vm.chairs?.length
+              ? "grid gap-8 lg:grid-cols-[minmax(0,2.6fr)_minmax(19rem,1fr)] lg:gap-10"
+              : "grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(20rem,1fr)] lg:gap-12"
+          }
+        >
           <Gallery
             name={vm.name}
             photoIds={vm.photoIds}
@@ -419,6 +437,7 @@ export default async function ProductPage({
             spins={vm.spins}
             variants={vm.variants}
             upholstery={vm.upholstery}
+            chairs={vm.chairs}
             cover={category === "sofa" ? coverFor(vm.chosenCoverId) : null}
             labels={{
               gallery: t(dict, "catalog.gallery"),
@@ -431,6 +450,8 @@ export default async function ProductPage({
               spinLeft: t(dict, "catalog.spin_left"),
               spinRight: t(dict, "catalog.spin_right"),
               colorPreview: t(dict, "catalog.color_preview"),
+              chairPrev: t(dict, "catalog.chair_prev"),
+              chairNext: t(dict, "catalog.chair_next"),
             }}
           />
 
@@ -449,12 +470,26 @@ export default async function ProductPage({
               upholstery={vm.upholstery}
               otherOptions={vm.otherOptions}
               setPrice={vm.setPrice}
+              chairs={vm.chairs}
+              locale={locale}
+              customSize={vm.m2PriceEur ? { eurPerM2: vm.m2PriceEur, locale } : null}
               offerTarget={offerTarget}
               labels={{
                 code: t(dict, "catalog.code"),
                 stepSize: t(dict, "catalog.step_size"),
                 stepMaterial: t(dict, "catalog.step_material"),
                 stepOther: t(dict, "catalog.step_options"),
+                chairs: t(dict, "catalog.step_chairs"),
+                tableOnly: t(dict, "catalog.table_only"),
+                noChairPhoto: t(dict, "catalog.no_chair_photo"),
+                chooseChair: t(dict, "catalog.choose_chair"),
+                oneChair: t(dict, "catalog.one_chair"),
+                setChairs: t(dict, "catalog.set_chairs"),
+                tableWithChairs: t(dict, "catalog.table_with_chairs"),
+                customSize: t(dict, "catalog.custom_size"),
+                length: t(dict, "catalog.custom_length"),
+                width: t(dict, "catalog.custom_width"),
+                customHint: t(dict, "catalog.custom_hint"),
                 otherPricesUnknown: t(dict, "catalog.options_prices_unknown"),
                 options: t(dict, "catalog.options_count"),
                 fabric: t(dict, "catalog.fabric"),
