@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { cx } from "@/components/ui/primitives";
 
 type Chair = {
@@ -13,8 +13,12 @@ type Chair = {
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
-/** Where a chair sits relative to the current one (d = its offset): a soft 3D cover-flow. */
-function placement(d: number, chosen: boolean) {
+/**
+ * Where a chair sits relative to the current one (d = its offset): a soft 3D cover-flow.
+ * Applied from JavaScript (element.style): the production CSP blocks style="" attributes in the
+ * HTML, which would leave every chair stacked in the middle.
+ */
+function placement(d: number, chosen: boolean): Partial<CSSStyleDeclaration> {
   const a = Math.abs(d);
   const far = a > 3;
   return {
@@ -23,9 +27,9 @@ function placement(d: number, chosen: boolean) {
       `rotateY(${Math.max(-40, Math.min(40, -d * 26))}deg)`,
       `scale(${a === 0 ? 1 : a === 1 ? 0.64 : a === 2 ? 0.5 : 0.4})`,
     ].join(" "),
-    opacity: far ? 0 : a === 0 ? (chosen ? 1 : 0.8) : a === 1 ? 0.6 : a === 2 ? 0.3 : 0.12,
+    opacity: String(far ? 0 : a === 0 ? (chosen ? 1 : 0.8) : a === 1 ? 0.6 : a === 2 ? 0.3 : 0.12),
     filter: a >= 2 ? `blur(${a - 1}px)` : "none",
-    zIndex: 10 - a,
+    zIndex: String(10 - a),
     transition: `transform 0.75s ${EASE}, opacity 0.6s ${EASE}, filter 0.6s ${EASE}`,
   };
 }
@@ -54,6 +58,18 @@ export function ChairCarousel({
   const go = (n: number) => setChair((n + chairs.length) % chairs.length);
   const touchX = useRef<number | null>(null);
   const pad = (n: number) => String(n).padStart(2, "0");
+  const items = useRef<(HTMLButtonElement | null)[]>([]);
+  const bar = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    items.current.forEach(
+      (el, n) => el && Object.assign(el.style, placement(n - at, chair !== null)),
+    );
+    if (bar.current)
+      Object.assign(bar.current.style, {
+        width: `${((at + 1) / chairs.length) * 100}%`,
+        transition: `width 0.75s ${EASE}`,
+      });
+  }, [at, chair, chairs.length]);
 
   return (
     <div className="relative mt-6 overflow-hidden border-t border-line bg-[radial-gradient(ellipse_at_50%_88%,var(--color-sand),transparent_62%)] pt-6">
@@ -89,17 +105,20 @@ export function ChairCarousel({
           return (
             <button
               key={ch.name}
+              ref={(el) => {
+                items.current[n] = el;
+              }}
               type="button"
               onClick={() => setChair(n)}
               tabIndex={far ? -1 : 0}
               aria-pressed={n === chair}
               aria-label={`${ch.name}, ${ch.price}`}
               className={cx(
-                "absolute top-0 left-1/2 aspect-square h-[88%] cursor-pointer",
+                // Hidden until placed (see placement): no stacked flash before the script runs.
+                "absolute top-0 left-1/2 aspect-square h-[88%] cursor-pointer opacity-0",
                 far && "pointer-events-none",
                 ch.photoId === null && d !== 0 && "grayscale",
               )}
-              style={placement(d, chair !== null)}
             >
               {ch.modelId !== null && (
                 // Cut-out on transparent background (thumb rendition keeps alpha).
@@ -144,13 +163,7 @@ export function ChairCarousel({
         <div className="absolute bottom-1 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 text-[0.7rem] tracking-[0.2em] text-stone tabular-nums">
           <span>{pad(at + 1)}</span>
           <span className="relative h-px w-28 bg-line">
-            <span
-              className="absolute inset-y-0 left-0 bg-bronze"
-              style={{
-                width: `${((at + 1) / chairs.length) * 100}%`,
-                transition: `width 0.75s ${EASE}`,
-              }}
-            />
+            <span ref={bar} className="absolute inset-y-0 left-0 w-0 bg-bronze" />
           </span>
           <span>{pad(chairs.length)}</span>
         </div>
