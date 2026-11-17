@@ -64,6 +64,9 @@ Scanned 402 JPG/PNG files in `Desktop/Produkts`, `Dera Avanti/Classic/Elitano/Lu
 - **Near duplicates** (visual fingerprint distance below a threshold: resized, re-exported, cropped):
   flagged as candidates for **human review**; decisions `same image / keep both / prefer one`.
   Never merged, hidden or deleted automatically.
+  Exception (owner, 2026-11-17): pairs involving a 3D render layer (folder `…/3D` or below, e.g.
+  `Dyer/CLASSIC/3D`) are not shown for review — the colour layers of one door look alike by design.
+  They stay in `media_duplicate_candidates` (nothing deleted or decided).
 
 ### Metadata
 - Technical: format, width, height, orientation tag, colour mode, file size, bit depth.

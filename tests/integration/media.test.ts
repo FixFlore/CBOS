@@ -118,6 +118,23 @@ describe("image ingestion", () => {
     expect(getReviewQueue(owner()).pendingDuplicates.find((d) => d.id === pair.id)).toBeUndefined();
   });
 
+  it("does not show near duplicates among 3D render layers (owner, 2026-11-17)", async () => {
+    await makeJpeg(path.join(lib, "Dyer", "RIGA", "3D", "leaf_a.jpg"), { seed: 7 });
+    await makeJpeg(path.join(lib, "Dyer", "RIGA", "3D", "leaf_b.jpg"), {
+      seed: 7,
+      width: 320,
+      height: 240,
+      quality: 60,
+    });
+    const r = await ingestFolder(owner(), { rootPath: lib });
+    expect(r.nearDuplicateCandidates).toBeGreaterThanOrEqual(2); // still recorded, nothing decided
+    const shown = getReviewQueue(owner()).pendingDuplicates.flatMap((d) => [
+      getAssetDetail(owner(), d.assetAId).fileName,
+      getAssetDetail(owner(), d.assetBId).fileName,
+    ]);
+    expect(shown.sort()).toEqual(["front-small.jpg", "front.jpg"]); // the ordinary pair only
+  });
+
   it("extracts metadata, including location (owner-only), and detects format by content", async () => {
     await ingestFolder(owner(), { rootPath: lib });
     const assets = env.db.select().from(mediaAssets).all();

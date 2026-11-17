@@ -272,6 +272,14 @@ export function decideCandidate(
     .run();
 }
 
+/**
+ * Near-duplicate pairs shown for review: not those involving a 3D render layer (a "…/3D" folder or
+ * below it). The colour layers of one rendered door look alike by design (owner, 2026-11-17).
+ */
+const notRenderLayers = sql`NOT EXISTS (SELECT 1 FROM ${mediaSources} s
+  WHERE s.asset_id IN (${mediaDuplicateCandidates.assetAId}, ${mediaDuplicateCandidates.assetBId})
+  AND (s.folder_hint LIKE '%/3D' OR s.folder_hint LIKE '%/3D/%'))`;
+
 export function listCandidates(
   db: Tx,
   opts: { assetId?: number; decision?: DuplicateDecision; limit: number },
@@ -286,6 +294,7 @@ export function listCandidates(
     );
   }
   if (opts.decision) conds.push(eq(mediaDuplicateCandidates.decision, opts.decision));
+  conds.push(notRenderLayers);
   return db
     .select()
     .from(mediaDuplicateCandidates)
@@ -373,7 +382,7 @@ export function libraryCounts(db: Tx) {
       db
         .select({ n: count() })
         .from(mediaDuplicateCandidates)
-        .where(eq(mediaDuplicateCandidates.decision, "pending"))
+        .where(and(eq(mediaDuplicateCandidates.decision, "pending"), notRenderLayers))
         .get()?.n ?? 0,
     changedOrMissingSources:
       db.select({ n: count() }).from(mediaSources).where(ne(mediaSources.status, "present")).get()
