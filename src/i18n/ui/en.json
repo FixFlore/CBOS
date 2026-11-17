@@ -1,8 +1,6 @@
 {
   "app": {
-    "name": "BertoOS",
-    "tagline": "Ciao Berto internal system",
-    "slogan": "Italian Design with Balkan Heart"
+    "tagline": "{company} internal system"
   },
   "nav": {
     "home": "Home",
@@ -113,7 +111,7 @@
     "batch_line": "{files} files · {new} new · {dups} exact duplicates · {near} similar · {rejected} rejected",
     "import_title": "Import an image folder",
     "import_path": "Folder path on the server",
-    "import_path_hint": "E.g. D:\\Ciao Berto\\Produkts. Originals are only read — never changed, moved or deleted.",
+    "import_path_hint": "E.g. D:\\Photos\\Products. Originals are only read — never changed, moved or deleted.",
     "import_mode": "Mode",
     "mode_reference": "Index in place (recommended)",
     "mode_copy": "Index and keep a read-only copy",
@@ -146,7 +144,7 @@
   },
   "users": {
     "title": "Users",
-    "subtitle": "Staff with access to BertoOS: role, status and showroom. Users are never deleted — they are disabled.",
+    "subtitle": "Staff with access to the system: role, status and showroom. Users are never deleted — they are disabled.",
     "create_title": "Add user",
     "name": "Name",
     "email": "Email",
@@ -204,7 +202,7 @@
   },
   "catalog": {
     "title": "Catalog",
-    "prototype_banner": "PROTOTYPE — design preview. Photos are real; product data comes only from Ciao Berto’s verified catalogs. The full catalog is built after the questionnaire answers.",
+    "prototype_banner": "PROTOTYPE — design preview. Photos are real; product data comes only from the company’s verified catalogs. The full catalog is built after the questionnaire answers.",
     "products_count": "{count} products",
     "photos_count": "{count} photos",
     "price_from": "from {price}",
@@ -228,7 +226,7 @@
     "leather": "Leather",
     "fabric_price": "Fabric does not change the price.",
     "leather_price": "Leather changes the price — amount awaiting data.",
-    "swatch_test_note": "Swatches marked TEST are for the design test only — not Ciao Berto materials.",
+    "swatch_test_note": "Swatches marked TEST are for the design test only — not the company’s materials.",
     "swatch_test_badge": "TEST",
     "load_more": "LOAD {n} MORE",
     "summary": "Selection summary",
@@ -256,7 +254,7 @@
     "table_with_chairs": "Table + {n} chairs",
     "step_options": "Other options",
     "options_prices_unknown": "Options as shown in the catalog — effect on price not yet known.",
-    "options_awaiting": "Options (fabric, colour, size…) will be added once Ciao Berto confirms how they work (questions 2A–2C).",
+    "options_awaiting": "Options (fabric, colour, size…) will be added once the company confirms how they work (questions 2A–2C).",
     "dimensions": "Dimensions",
     "width": "Width",
     "height": "Height",
@@ -560,7 +558,6 @@
     "terms": "{advance} % of the total is paid when the offer is contracted and {rest} % when the product is confirmed ready for delivery. Or 100 % of the contracted total.",
     "validity": "The offer is valid for {days} days from the offer date. THANK YOU!",
     "remark": "NOTE: With your signature you confirm the details of your order. Any change to these details will change the price.",
-    "seller_sig": "Berto Sh.p.k",
     "buyer_sig": "Buyer",
     "name_line": "(Name and surname)",
     "signature_line": "(Signature)",
@@ -720,7 +717,7 @@
     "tr_height": "Fanlight height (cm, 30–80)",
     "transom_hint": "The fanlight costs the door price (catalogue price + size surcharges) in proportion to its height.",
     "core_honeycomb": "Paper honeycomb core",
-    "core_honeycomb_d": "Light, stable construction — the Ciao Berto standard.",
+    "core_honeycomb_d": "Light, stable construction — our standard.",
     "core_tubular": "Tubular chipboard core",
     "core_tubular_d": "Heavier, more solid leaf with better sound insulation. +30 €.",
     "hinge_hidden": "Concealed hinges",
@@ -760,7 +757,7 @@
     "roles_hint": "What each role may do.",
     "roles_subtitle": "The owner always has every permission. Changes apply immediately.",
     "showrooms": "Showrooms",
-    "showrooms_hint": "Prishtina, Vushtrri — clients and offers belong to a showroom.",
+    "showrooms_hint": "Clients and offers belong to a showroom.",
     "audit": "Audit log",
     "audit_hint": "Who did what, and when.",
     "audit_subtitle": "The latest 200 events you may see. Personal data is recorded only as “[changed]”.",
@@ -783,7 +780,9 @@
     "create_role": "Create role",
     "showroom_name": "Name",
     "new_showroom": "New showroom",
-    "create_showroom": "Add showroom"
+    "create_showroom": "Add showroom",
+    "company": "Company",
+    "company_hint": "Name, logo, legal details and banks on documents."
   },
   "scopes": {
     "own": "Own",
@@ -798,7 +797,8 @@
     "users": "Users & roles",
     "showrooms": "Showrooms",
     "audit": "Audit",
-    "finance": "Finance"
+    "finance": "Finance",
+    "company": "Company"
   },
   "perms": {
     "products_view": "View products",
@@ -836,7 +836,8 @@
     "finance_payments_record": "Record payments",
     "finance_payments_reverse": "Reverse payments",
     "finance_invoices_record": "Record / void invoices",
-    "finance_reports_view": "View reports"
+    "finance_reports_view": "View reports",
+    "company_manage": "Edit company details, logo and banks"
   },
   "finance": {
     "title": "Finance",
@@ -921,7 +922,6 @@
     "contents": "Contents",
     "page": "Page",
     "showrooms_title": "Showrooms",
-    "showrooms": "Prishtina · Vushtrri",
     "contact": "Contact",
     "download": "Download PDF",
     "pdf_error": "The PDF could not be created. Try again or use Print → Save as PDF.",
@@ -929,5 +929,33 @@
     "pieces": "Pieces and dimensions",
     "drawing": "Dimension drawing",
     "set_label": "Set"
+  },
+  "company": {
+    "subtitle": "Shown on the login screen, in the app and on offers and catalogs. Offers already sent keep the details they were sent with.",
+    "product_name": "System name",
+    "name": "Brand name",
+    "slogan": "Slogan (login screen)",
+    "legal_name": "Legal name",
+    "signature_name": "Seller signature on offers (empty = legal name)",
+    "address": "Address",
+    "headquarters": "Headquarters",
+    "nui": "Business number (NUI)",
+    "vat_number": "VAT number",
+    "phone": "Phone",
+    "email": "E-mail",
+    "web": "Website",
+    "accent": "Accent colour",
+    "banks": "Bank accounts (domestic offers)",
+    "banks_hint": "One account per line: Bank | IBAN",
+    "export_banks": "Bank accounts (export offers)",
+    "export_banks_hint": "One account per line: Bank | IBAN | SWIFT | Bank address",
+    "image_logo": "Logo",
+    "image_logoOnDark": "Logo on dark background",
+    "image_documentLogo": "Logo on offers",
+    "image_catalogLogo": "Logo on the catalog",
+    "image_documentBackground": "Background mark on offers",
+    "no_image": "None — the brand name or the main logo is used.",
+    "remove_image": "Remove",
+    "images_hint": "PNG, JPEG, WebP or SVG, at most 500 KB. SVG keeps logos sharp in PDFs."
   }
 }

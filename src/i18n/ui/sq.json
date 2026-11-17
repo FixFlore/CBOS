@@ -1,8 +1,6 @@
 {
   "app": {
-    "name": "BertoOS",
-    "tagline": "Sistemi i brendshëm i Ciao Berto",
-    "slogan": "Italian Design with Balkan Heart"
+    "tagline": "Sistemi i brendshëm i {company}"
   },
   "nav": {
     "home": "Ballina",
@@ -113,7 +111,7 @@
     "batch_line": "{files} skedarë · {new} të rinj · {dups} dublikata të sakta · {near} të ngjashme · {rejected} të refuzuar",
     "import_title": "Importo një dosje me imazhe",
     "import_path": "Shtegu i dosjes në server",
-    "import_path_hint": "P.sh. D:\\Ciao Berto\\Produkts. Origjinalet vetëm lexohen — nuk ndryshohen, nuk zhvendosen dhe nuk fshihen kurrë.",
+    "import_path_hint": "P.sh. D:\\Foto\\Produkte. Origjinalet vetëm lexohen — nuk ndryshohen, nuk zhvendosen dhe nuk fshihen kurrë.",
     "import_mode": "Mënyra",
     "mode_reference": "Indekso në vend (rekomandohet)",
     "mode_copy": "Indekso dhe ruaj një kopje vetëm për lexim",
@@ -146,7 +144,7 @@
   },
   "users": {
     "title": "Përdoruesit",
-    "subtitle": "Stafi që ka qasje në BertoOS: roli, statusi dhe salloni. Përdoruesit nuk fshihen kurrë — çaktivizohen.",
+    "subtitle": "Stafi që ka qasje në sistem: roli, statusi dhe salloni. Përdoruesit nuk fshihen kurrë — çaktivizohen.",
     "create_title": "Shto përdorues",
     "name": "Emri",
     "email": "Email",
@@ -204,7 +202,7 @@
   },
   "catalog": {
     "title": "Katalogu",
-    "prototype_banner": "PROTOTIP — pamje e dizajnit. Fotot janë reale; të dhënat e produkteve vijnë vetëm nga katalogët e verifikuar të Ciao Berto. Katalogu i plotë ndërtohet pas përgjigjeve të pyetësorit.",
+    "prototype_banner": "PROTOTIP — pamje e dizajnit. Fotot janë reale; të dhënat e produkteve vijnë vetëm nga katalogët e verifikuar të kompanisë. Katalogu i plotë ndërtohet pas përgjigjeve të pyetësorit.",
     "products_count": "{count} produkte",
     "photos_count": "{count} foto",
     "price_from": "nga {price}",
@@ -228,7 +226,7 @@
     "leather": "Lëkurë",
     "fabric_price": "Shtofi nuk e ndryshon çmimin.",
     "leather_price": "Lëkura e ndryshon çmimin — shuma në pritje të të dhënave.",
-    "swatch_test_note": "Mostrat me shenjën TEST janë vetëm për provë të pamjes — nuk janë materiale të Ciao Berto.",
+    "swatch_test_note": "Mostrat me shenjën TEST janë vetëm për provë të pamjes — nuk janë materiale të kompanisë.",
     "swatch_test_badge": "TEST",
     "load_more": "SHFAQ EDHE {n}",
     "summary": "Përmbledhja e zgjedhjes",
@@ -256,7 +254,7 @@
     "table_with_chairs": "Tavolinë + {n} karrige",
     "step_options": "Opsione të tjera",
     "options_prices_unknown": "Opsionet siç shfaqen në katalog — ndikimi në çmim ende nuk dihet.",
-    "options_awaiting": "Opsionet (shtofi, ngjyra, madhësia…) do të shtohen pasi Ciao Berto të konfirmojë si funksionojnë (pyetjet 2A–2C).",
+    "options_awaiting": "Opsionet (shtofi, ngjyra, madhësia…) do të shtohen pasi kompania të konfirmojë si funksionojnë (pyetjet 2A–2C).",
     "dimensions": "Dimensionet",
     "width": "Gjerësia",
     "height": "Lartësia",
@@ -560,7 +558,6 @@
     "terms": "{advance} % e pagesës nga shuma totale bëhet me kontraktimin e ofertës, ndërsa {rest} % e pagesës bëhet me rastin e konfirmimit se produkti është gati për liferim. Ose 100 % e pagesës së shumës totale të ofertës së kontraktuar.",
     "validity": "Oferta vlen {days} ditë që nga data e ofertimit. JU FALEMINDERIT!",
     "remark": "VËREJTJE: Me nënshkrimin tuaj, ju konfirmoni të dhënat e porosisë suaj. Çdo ndryshim nga këto të dhëna do të ketë ndryshim të çmimit.",
-    "seller_sig": "Berto Sh.p.k",
     "buyer_sig": "Blerësi",
     "name_line": "(Emri dhe mbiemri)",
     "signature_line": "(Nënshkrimi)",
@@ -720,7 +717,7 @@
     "tr_height": "Lartësia e dritares (cm, 30–80)",
     "transom_hint": "Çmimi i dritares është pjesa e çmimit të derës (çmimi i katalogut + shtesat e përmasave) në përpjesëtim me lartësinë e saj.",
     "core_honeycomb": "Me huall letre (honeycomb)",
-    "core_honeycomb_d": "Strukturë e lehtë dhe e qëndrueshme — standardi i Ciao Berto.",
+    "core_honeycomb_d": "Strukturë e lehtë dhe e qëndrueshme — standardi ynë.",
     "core_tubular": "Pllakë e shpuar (tubolare)",
     "core_tubular_d": "Kanat më i rëndë dhe më masiv, izolim më i mirë akustik. +30 €.",
     "hinge_hidden": "Mentesha të fshehura",
@@ -760,7 +757,7 @@
     "roles_hint": "Çfarë mund të bëjë secili rol.",
     "roles_subtitle": "Pronari ka gjithmonë të gjitha lejet. Ndryshimet vlejnë menjëherë.",
     "showrooms": "Sallonet",
-    "showrooms_hint": "Prishtina, Vushtrri — klientët dhe ofertat i përkasin një salloni.",
+    "showrooms_hint": "Klientët dhe ofertat i përkasin një salloni.",
     "audit": "Regjistri i veprimeve",
     "audit_hint": "Kush bëri çfarë dhe kur.",
     "audit_subtitle": "200 veprimet e fundit që keni të drejtë t’i shihni. Të dhënat personale shënohen vetëm si “[changed]”.",
@@ -783,7 +780,9 @@
     "create_role": "Krijo rolin",
     "showroom_name": "Emri",
     "new_showroom": "Sallon i ri",
-    "create_showroom": "Shto sallonin"
+    "create_showroom": "Shto sallonin",
+    "company": "Kompania",
+    "company_hint": "Emri, logoja, të dhënat ligjore dhe bankat në dokumente."
   },
   "scopes": {
     "own": "Të vetat",
@@ -798,7 +797,8 @@
     "users": "Përdoruesit dhe rolet",
     "showrooms": "Sallonet",
     "audit": "Regjistri",
-    "finance": "Financat"
+    "finance": "Financat",
+    "company": "Kompania"
   },
   "perms": {
     "products_view": "Shiko produktet",
@@ -836,7 +836,8 @@
     "finance_payments_record": "Regjistro pagesa",
     "finance_payments_reverse": "Anulo pagesa (kthim)",
     "finance_invoices_record": "Regjistro / anulo fatura",
-    "finance_reports_view": "Shiko raportet"
+    "finance_reports_view": "Shiko raportet",
+    "company_manage": "Ndrysho të dhënat e kompanisë, logon dhe bankat"
   },
   "finance": {
     "title": "Financat",
@@ -921,7 +922,6 @@
     "contents": "Përmbajtja",
     "page": "Faqe",
     "showrooms_title": "Sallonet",
-    "showrooms": "Prishtinë · Vushtrri",
     "contact": "Kontakti",
     "download": "Shkarko PDF",
     "pdf_error": "PDF-ja nuk u krijua. Provoni përsëri ose përdorni Printo → Ruaj si PDF.",
@@ -929,5 +929,33 @@
     "pieces": "Pjesët dhe dimensionet",
     "drawing": "Skicë me përmasa",
     "set_label": "Seti"
+  },
+  "company": {
+    "subtitle": "Shfaqen në ekranin e hyrjes, në aplikacion dhe në oferta e katalogë. Ofertat e dërguara i mbajnë të dhënat me të cilat janë dërguar.",
+    "product_name": "Emri i sistemit",
+    "name": "Emri i brendit",
+    "slogan": "Slogani (ekrani i hyrjes)",
+    "legal_name": "Emri ligjor",
+    "signature_name": "Nënshkrimi i shitësit në oferta (bosh = emri ligjor)",
+    "address": "Adresa",
+    "headquarters": "Selia",
+    "nui": "Numri unik identifikues (NUI)",
+    "vat_number": "Numri i TVSH-së",
+    "phone": "Telefoni",
+    "email": "E-mail",
+    "web": "Ueb-faqja",
+    "accent": "Ngjyra kryesore",
+    "banks": "Llogaritë bankare (oferta vendore)",
+    "banks_hint": "Një llogari për rresht: Banka | IBAN",
+    "export_banks": "Llogaritë bankare (oferta eksporti)",
+    "export_banks_hint": "Një llogari për rresht: Banka | IBAN | SWIFT | Adresa e bankës",
+    "image_logo": "Logoja",
+    "image_logoOnDark": "Logoja në sfond të errët",
+    "image_documentLogo": "Logoja në oferta",
+    "image_catalogLogo": "Logoja në katalog",
+    "image_documentBackground": "Shenja në sfond të ofertave",
+    "no_image": "Asnjë — përdoret emri i brendit ose logoja kryesore.",
+    "remove_image": "Hiqe",
+    "images_hint": "PNG, JPEG, WebP ose SVG, deri në 500 KB. SVG e mban logon të qartë në PDF."
   }
 }

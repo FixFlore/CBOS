@@ -148,6 +148,13 @@
       "when": 1793370090506,
       "tag": "0020_door_handles_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1794902358313,
+      "tag": "0021_company_settings",
+      "breakpoints": true
     }
   ]
 }

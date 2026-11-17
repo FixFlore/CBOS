@@ -125,6 +125,15 @@ glass, veneer, entry, flush, top, origOnly, nat) filled for the 60 catalogue doo
 offer lines snapshot every choice in `offer_lines.options_json` (groups size, color, frame,
 side, wall, frame_ext, transom, core, hinge, handle, lock) with signed prices.
 
+## Implemented (company settings, 2026-11-17, ADR-035)
+
+Migration `0021_company_settings.sql`: `company_settings` — one row (`id = 1`, CHECK), `data_json`
+validated by `src/server/domain/company.ts` (brand, legal details, banks, accent colour, logos as
+`data:image/...` URLs, sniffed by content), `version`, `updated_at`. No row = defaults ("BOLD OS").
+Sent offers freeze the document part in their revision snapshot (ADR-013); revisions sent before
+0021 have no `signatureName` and use the current one. Ciao Berto's values:
+`scripts/seed/ciao-berto/company.json` (`npm run company:set`).
+
 ## Implemented (door handles sold separately, 2026-10-30, ADR-030 amendment)
 
 Migration `0019_door_handles.sql` rebuilds `products` so `kind` allows `handle`;

@@ -7,6 +7,7 @@ import { logoutAction } from "@/server/actions/auth";
 import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
 import type { Context } from "@/server/context";
+import { getBrand } from "@/server/usecases/company";
 import { getOwnAccount } from "@/server/usecases/users";
 
 // Application shell: sidebar on desktop, compact top bar + disclosure menu on tablet/phone.
@@ -31,9 +32,9 @@ function navItems(locale: Locale, dict: Dictionary, ctx: Context) {
     ...(can(ctx, "media.review")
       ? [{ href: `/${locale}/media`, label: t(dict, "nav.media") }]
       : []),
-    ...((["users.view", "roles.view", "showroom.view", "audit.view"] as const).some((p) =>
-      can(ctx, p),
-    )
+    ...((
+      ["users.view", "roles.view", "showroom.view", "audit.view", "company.manage"] as const
+    ).some((p) => can(ctx, p))
       ? [{ href: `/${locale}/settings`, label: t(dict, "nav.settings") }]
       : []),
   ];
@@ -51,6 +52,7 @@ export default async function AppLayout({
   const { ctx, principal } = await requirePrincipal(locale);
   const dict = getDictionary(locale);
   const me = getOwnAccount(ctx);
+  const brand = getBrand(ctx);
   const pathname = (await headers()).get("x-pathname") ?? `/${locale}`;
   const items = navItems(locale, dict, ctx);
   const otherLocale: Locale = locale === "sq" ? "en" : "sq";
@@ -135,7 +137,7 @@ export default async function AppLayout({
         <div>
           <div className="mb-10 flex items-center justify-between gap-2">
             <a href={`/${locale}`} className="block text-xl">
-              <Wordmark />
+              <Wordmark src={brand.logo} name={brand.name} />
             </a>
             {cart}
           </div>
@@ -147,7 +149,7 @@ export default async function AppLayout({
       <header className="sticky top-0 z-10 border-b border-line bg-paper/95 backdrop-blur lg:hidden">
         <details className="group">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4">
-            <Wordmark className="text-lg" />
+            <Wordmark src={brand.logo} name={brand.name} className="text-lg" />
             <span className="flex items-center gap-3">
               {cart}
               <span className="eyebrow">{t(dict, "nav.menu")}</span>

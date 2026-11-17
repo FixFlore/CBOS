@@ -1,0 +1,31 @@
+{
+  "productName": "BOLD OS",
+  "name": "Demo Living",
+  "slogan": "Sample furniture company for BOLD OS",
+  "legalName": "Demo Living Sh.p.k",
+  "signatureName": "",
+  "address": "Rr. Shembull 1, 10000 Prishtinë",
+  "headquarters": "Demo Living | Rr. Shembull 1, 10000 Prishtinë - Republic of Kosovo",
+  "nui": "000000000",
+  "vatNumber": "000000000",
+  "phone": "+383 44 000 000",
+  "email": "info@demo-living.example",
+  "web": "www.demo-living.example",
+  "accent": "#2f6f73",
+  "banks": [
+    { "bank": "Demo Bank", "iban": "XK000000000000000001" },
+    { "bank": "Sample Bank", "iban": "XK000000000000000002" }
+  ],
+  "exportBanks": [
+    {
+      "bank": "Demo Bank",
+      "iban": "XK000000000000000001",
+      "swift": "DEMOXKPRXXX",
+      "address": "Rr. Shembull 2, Prishtinë"
+    }
+  ],
+  "images": {
+    "logo": "logo.svg",
+    "logoOnDark": "logo-on-dark.svg"
+  }
+}

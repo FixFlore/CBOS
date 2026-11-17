@@ -2,13 +2,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { DimensionSketch, type Sketch } from "@/components/catalog/dimension-sketch";
-import { BrandLogoTagline } from "@/components/offers/brand-art";
 import { PrintButton } from "@/components/offers/print-button";
 import { AssetThumb } from "@/components/ui/asset-thumb";
 import { getDictionary, isLocale, t, type Dictionary, type Locale } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import { can } from "@/server/auth/permissions";
 import { requirePrincipal } from "@/server/auth/request-context";
+import { getBrand } from "@/server/usecases/company";
 import type { Context } from "@/server/context";
 import { isAppError } from "@/server/errors";
 import { catalogDocumentCompany, getSofaProduct, listCategories } from "@/server/usecases/catalog";
@@ -196,11 +196,13 @@ function Page({
   bleed = false,
   top = "18mm",
   footer,
+  brandName = "",
 }: {
   children: ReactNode;
   bleed?: boolean;
   top?: "9mm" | "18mm";
   footer?: number;
+  brandName?: string;
 }) {
   return (
     <section
@@ -210,7 +212,7 @@ function Page({
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       {footer !== undefined && (
         <p className={`${label} flex justify-between pt-4`}>
-          <span>Ciao Berto</span>
+          <span>{brandName}</span>
           <span className="tracking-normal tabular-nums">{footer}</span>
         </p>
       )}
@@ -276,6 +278,7 @@ export default async function CatalogPrintPage({
     };
   });
   const company = catalogDocumentCompany(ctx);
+  const brand = getBrand(ctx);
   // Product photos with wide white margins are shown cropped to the product (CSS object-view-box,
   // one rule per photo in a nonce'd style element — the CSP allows no style attributes).
   const insets = await contentInsets(
@@ -328,7 +331,10 @@ export default async function CatalogPrintPage({
       <Page bleed>
         <div className="relative h-[264mm] shrink-0 overflow-hidden bg-sand">
           {coverPhoto !== null && <Picture id={coverPhoto} cutout={false} alt="" />}
-          <BrandLogoTagline className="absolute top-[9mm] left-1/2 w-[92mm] -translate-x-1/2" />
+          <CatalogLogo
+            brand={brand}
+            className="absolute top-[9mm] left-1/2 w-[92mm] -translate-x-1/2"
+          />
         </div>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <h1 className="display text-[26px] tracking-[0.45em]">{title}</h1>
@@ -337,7 +343,7 @@ export default async function CatalogPrintPage({
       </Page>
 
       {/* Contents. */}
-      <Page footer={2}>
+      <Page footer={2} brandName={brand.name}>
         <h2 className="display text-[22px] tracking-[0.45em]">{t(dict, "catalog_doc.contents")}</h2>
         <div className="mt-[50mm] space-y-[16mm]">
           {chapters.map((c) => (
@@ -378,7 +384,7 @@ export default async function CatalogPrintPage({
               </Page>
 
               {/* The product. */}
-              <Page top="9mm" footer={e.page + 1}>
+              <Page top="9mm" footer={e.page + 1} brandName={brand.name}>
                 <p className={label}>{c.name}</p>
                 <h3 className="display mt-2 text-[28px] leading-tight tracking-[0.3em]">
                   {e.name}
@@ -503,7 +509,7 @@ export default async function CatalogPrintPage({
       {/* Back cover. */}
       <Page>
         <div className="flex flex-1 flex-col items-center text-center">
-          <BrandLogoTagline className="mt-[107mm] w-[122mm]" />
+          <CatalogLogo brand={brand} className="mt-[107mm] w-[122mm]" />
           <p className="mt-auto text-[15px] tracking-[0.45em] text-stone uppercase">
             {t(dict, "catalog_doc.contact")}
           </p>
@@ -517,10 +523,25 @@ export default async function CatalogPrintPage({
           <p className="mt-8 text-[16px] tracking-[0.45em] text-stone uppercase">
             {t(dict, "catalog_doc.showrooms_title")}
           </p>
-          <p className="mt-2 text-[19px]">{t(dict, "catalog_doc.showrooms")}</p>
+          <p className="mt-2 text-[19px]">{company.showrooms}</p>
           <p className="mt-2 text-[13px] text-stone">{company.headquarters}</p>
         </div>
       </Page>
     </div>
+  );
+}
+
+function CatalogLogo({
+  brand,
+  className,
+}: {
+  brand: ReturnType<typeof getBrand>;
+  className: string;
+}) {
+  return brand.catalogLogo ? (
+    // eslint-disable-next-line @next/next/no-img-element -- data URL from settings
+    <img src={brand.catalogLogo} alt={brand.name} className={`h-auto ${className}`} />
+  ) : (
+    <p className={`text-center text-[40px] font-bold ${className}`}>{brand.name}</p>
   );
 }

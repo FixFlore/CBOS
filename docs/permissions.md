@@ -37,6 +37,9 @@ Finance role (`finance`, migration 0017, no showrooms): products.view, products.
 customers.view, offers.view and every finance.* permission, all with scope `all`. Finance scope
 follows the offer (its showroom / salesperson).
 
+`company.manage` (ADR-035, Settings → Company: brand, legal details, banks, logos) — owner only
+(no role has it by default; scope `all`).
+
 Reserved names (no feature yet): dashboard.view, sales.view, orders.*, system.settings.*,
 system.logs.view. The historical design matrix below predates
 ADR-031 and is kept for reference.

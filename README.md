@@ -66,6 +66,28 @@ options are skipped, never overwritten:
 npm run catalog:import-doors -- --as owner@example.com scripts/seed/doors-2026-10-01.json
 ```
 
+## Company (brand, legal details, banks)
+
+Every install shows its own company (ADR-035): Settings → Company, or from a file:
+
+```bash
+npm run company:set -- --as owner@example.com scripts/seed/ciao-berto/company.json
+```
+
+A fresh install without company settings shows "BOLD OS".
+
+## BOLD OS sample
+
+A fictional furniture company with generated data and placeholder photos, for showing the product
+(no Ciao Berto data). Its own data (`data-sample/`) and build directory; runs beside the normal app:
+
+```bash
+npm run sample:setup   # once; logins in data-sample/SAMPLE-LOGINS.txt
+npm run sample:dev     # http://127.0.0.1:3200
+```
+
+Rebuild: delete `data-sample/` and `data-sample-photos/`, then `npm run sample:setup` again.
+
 ## Quality gates
 
 ```bash
@@ -114,6 +136,8 @@ powershell -ExecutionPolicy Bypass -File deploy\windows\install-server.ps1 -Host
 - The network must be set to **Private** in Windows, otherwise the firewall rule does not apply.
 - Update: `git pull` → `npm ci --ignore-scripts` → `npm run build` → `npm run db:migrate`
   (backs up first) → restart the `BertoOS-App` task → check `/api/health`.
+- After the update that adds migration 0021 (ADR-035), once: `npm run company:set -- --as <owner
+e-mail> scripts/seed/ciao-berto/company.json` — until then the app shows "BOLD OS".
 - Logs: `data\logs\`. Backups: `dataackups\` (daily 21:00). No 30-day pruning yet.
 
 ## Security notes

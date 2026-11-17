@@ -22,6 +22,7 @@ const { createFirstOwner, createUser } = await import("@/server/usecases/users")
 const { ingestFolder } = await import("@/server/usecases/media/ingest");
 const { importCatalog } = await import("@/server/usecases/catalog");
 const { importDoors } = await import("@/server/usecases/doors");
+const { setCompanyImage, updateCompanySettings } = await import("@/server/usecases/company");
 const { makeJpeg, makePng } = await import("../tests/helpers/images");
 
 const config = loadConfig({ ...process.env, DATA_DIR: dataDir });
@@ -76,6 +77,16 @@ const r = await ingestFolder(ctx, { rootPath: libDir, mode: "reference" });
 // The real sofa data sheet (ADR-028), so e2e runs against the same catalog as the showroom.
 importCatalog(ctx, JSON.parse(fs.readFileSync("scripts/seed/sofas-2026-09-30.json", "utf8")));
 importDoors(ctx, JSON.parse(fs.readFileSync("scripts/seed/doors-2026-10-01.json", "utf8")));
+// A company other than Ciao Berto (ADR-035): the sample's company and logo.
+const company = JSON.parse(fs.readFileSync("scripts/sample/company.json", "utf8")) as {
+  images?: unknown;
+};
+delete company.images;
+updateCompanySettings(ctx, company);
+setCompanyImage(ctx, {
+  field: "logo",
+  bytes: new Uint8Array(fs.readFileSync("scripts/sample/logo.svg")),
+});
 db.$client.close();
 console.log(
   `e2e ready: ${r.assetsNew} assets, ${r.nearDuplicateCandidates} near-duplicate candidates`,

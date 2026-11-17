@@ -21,6 +21,12 @@ const SECTIONS: { href: string; permission: Permission; title: MessageKey; hint:
     hint: "settings.showrooms_hint",
   },
   {
+    href: "settings/company",
+    permission: "company.manage",
+    title: "settings.company",
+    hint: "settings.company_hint",
+  },
+  {
     href: "settings/audit",
     permission: "audit.view",
     title: "settings.audit",

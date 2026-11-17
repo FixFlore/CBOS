@@ -1,0 +1,45 @@
+{
+  "productName": "BertoOS",
+  "name": "Ciao Berto",
+  "slogan": "Italian Design with Balkan Heart",
+  "legalName": "Berto SH.P.K",
+  "signatureName": "Berto Sh.p.k",
+  "address": "Fshati Begaj, 42000, Vushtrri",
+  "headquarters": "Ciao Berto Head Quarter | Km 2, Prishtinë - Mitrovicë / 10000 Prishtinë - Republic of Kosovo",
+  "nui": "810690372",
+  "vatNumber": "330040543",
+  "phone": "045 196 196 / 049 999 908",
+  "email": "info@ciaoberto.com",
+  "web": "www.ciaoberto.com",
+  "accent": "#a8834e",
+  "banks": [
+    { "bank": "ProCredit Bank", "iban": "XK051160025116000196" },
+    { "bank": "Banka Ekonomike", "iban": "XK051405000004719805" },
+    { "bank": "TEB Bank", "iban": "XK052016000003472487" },
+    { "bank": "NLB Bank", "iban": "XK051707001010567351" },
+    { "bank": "Raiffeisen Bank", "iban": "XK051503011000262037" },
+    { "bank": "BKT", "iban": "XK051951427278031165" },
+    { "bank": "Pri Bank", "iban": "XK052410130100029230" }
+  ],
+  "exportBanks": [
+    {
+      "bank": "ProCredit Bank Kosova",
+      "iban": "XK051160025116000196",
+      "swift": "MBKOXKPRXXX",
+      "address": "Head Quarters Mother Teresa 16, Kosovo"
+    },
+    {
+      "bank": "Raiffeisen Bank",
+      "iban": "XK051503011000262037",
+      "swift": "RBKOXKPRXXX",
+      "address": "UCK no 51, Pristina, Kosovo"
+    }
+  ],
+  "images": {
+    "logo": "logo.svg",
+    "logoOnDark": "logo-on-dark.svg",
+    "documentLogo": "offer-logo.svg",
+    "catalogLogo": "document-logo.svg",
+    "documentBackground": "document-background.svg"
+  }
+}

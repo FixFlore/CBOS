@@ -1,6 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
 import { formatDay } from "@/lib/shared/dates";
-import { WORDMARK_PATHS, WORDMARK_VIEWBOX } from "./wordmark-paths";
 
 // Shared UI primitives (Tailwind only). Touch targets ≥ 44px for showroom tablets.
 
@@ -9,27 +8,26 @@ export function cx(...parts: (string | false | null | undefined)[]) {
 }
 
 /**
- * The Ciao Berto logo (brand restyling); its height follows the font size of `className`.
- * `light`: the restyling's version for dark backgrounds.
+ * The company's logo from Settings → Company (ADR-035); its height follows the font size of
+ * `className`. Without a logo the company name is shown. `src` picks the variant (e.g. on dark).
  */
-export function Wordmark({ className, light = false }: { className?: string; light?: boolean }) {
+export function Wordmark({
+  src,
+  name,
+  className,
+}: {
+  src: string;
+  name: string;
+  className?: string;
+}) {
   return (
     <span className={cx("inline-block leading-none", className)}>
-      <svg
-        viewBox={WORDMARK_VIEWBOX}
-        role="img"
-        aria-label="Ciao Berto"
-        className="block h-[1.25em] w-auto"
-      >
-        {WORDMARK_PATHS.map((p, i) => (
-          <path
-            key={i}
-            d={p.d}
-            fill={p.gold ? (light ? "#BDA47F" : "#A88D66") : light ? "#E6E7E8" : "#5C5C5C"}
-            fillRule={p.evenOdd ? "evenodd" : "nonzero"}
-          />
-        ))}
-      </svg>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- data URL from settings, no optimisation
+        <img src={src} alt={name} className="block h-[1.25em] w-auto" />
+      ) : (
+        <span className="display">{name}</span>
+      )}
     </span>
   );
 }

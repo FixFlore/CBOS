@@ -20,6 +20,8 @@ import {
   updateLine,
   updateOfferDetails,
 } from "@/server/usecases/offers";
+import { getBrand, setCompanyImage, updateCompanySettings } from "@/server/usecases/company";
+import { ForbiddenError } from "@/server/errors";
 import { createUser } from "@/server/usecases/users";
 import { createTestDb, type TestEnv } from "../helpers/db";
 import { ctxFor, seedUsers, testConfig } from "../helpers/context";
@@ -200,5 +202,43 @@ describe("offer lifecycle (ADR-013, ADR-023)", () => {
     expect(() => sendOffer(as(colleague), { offerId: id })).toThrow(
       expect.objectContaining({ code: "forbidden" }),
     );
+  });
+});
+
+describe("company settings (ADR-035)", () => {
+  it("a fresh install is BOLD OS; only the owner edits; the brand follows the settings", () => {
+    expect(getBrand(env)).toMatchObject({ productName: "BOLD OS", name: "BOLD OS", logo: "" });
+    expect(() => updateCompanySettings(as(sales), { name: "X" })).toThrow(ForbiddenError);
+    updateCompanySettings(as(owner), { productName: "BertoOS", name: "Demo Mobilieri" });
+    expect(getBrand(env)).toMatchObject({ productName: "BertoOS", name: "Demo Mobilieri" });
+    expect(() => updateCompanySettings(as(owner), { accent: "red;}" })).toThrow(/invalid/i);
+  });
+
+  it("logos: SVG/PNG accepted by content, anything else refused; removing falls back", () => {
+    const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>');
+    setCompanyImage(as(owner), { field: "logo", bytes: svg });
+    expect(getBrand(env).logo).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(getBrand(env).documentLogo).toBe(getBrand(env).logo);
+    const html = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+    expect(() => setCompanyImage(as(owner), { field: "logo", bytes: html })).toThrow(/invalid/i);
+    expect(() => setCompanyImage(as(owner), { field: "name", bytes: svg })).toThrow(/invalid/i);
+    setCompanyImage(as(owner), { field: "logo", bytes: null });
+    expect(getBrand(env).logo).toBe("");
+  });
+
+  it("a sent offer keeps the company details it was sent with (ADR-013)", () => {
+    updateCompanySettings(as(owner), {
+      legalName: "Old Sh.p.k",
+      banks: [{ bank: "A", iban: "XK1" }],
+    });
+    const sent = draft();
+    sendOffer(as(sales), { offerId: sent });
+    updateCompanySettings(as(owner), { legalName: "New Sh.p.k", banks: [] });
+    expect(getOffer(as(owner), sent).company).toMatchObject({
+      name: "Old Sh.p.k",
+      signatureName: "Old Sh.p.k",
+      banks: [{ bank: "A", iban: "XK1" }],
+    });
+    expect(getOffer(as(owner), draft()).company).toMatchObject({ name: "New Sh.p.k", banks: [] });
   });
 });

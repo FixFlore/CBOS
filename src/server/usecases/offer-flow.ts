@@ -3,7 +3,7 @@ import { assertInScope, authorize, inScope, type Permission } from "../auth/perm
 import type { Context } from "../context";
 import { nowIso } from "../db/client";
 import { addDays, localDate } from "../domain/offers/content-hash";
-import { COMPANY } from "../domain/offers/company";
+import { companyDocumentDetails } from "./company";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import {
   findOffer,
@@ -142,7 +142,7 @@ export function sendOffer(ctx: Context, raw: unknown) {
     const doc: FrozenDocument = {
       number,
       client: view.client,
-      company: COMPANY,
+      company: companyDocumentDetails(tx),
       salesperson: findUserName(tx, offer.salespersonId),
       sentAt: now,
       validUntil,

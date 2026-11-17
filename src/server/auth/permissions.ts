@@ -45,6 +45,8 @@ export const PERMISSIONS = {
   "showroom.view": { group: "showrooms", scoped: true },
   "showroom.manage": { group: "showrooms", scoped: false },
   "audit.view": { group: "audit", scoped: true },
+  // ADR-035: the company's brand, legal details and banks (Settings → Company).
+  "company.manage": { group: "company", scoped: false },
   // ADR-032: payments and invoice records on accepted offers (scope = the offer's showroom).
   "finance.view": { group: "finance", scoped: true },
   "finance.payments.record": { group: "finance", scoped: true },

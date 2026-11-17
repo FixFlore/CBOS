@@ -1,6 +1,7 @@
 import { PageHeader, Stat } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t, type Locale } from "@/lib/shared/i18n";
 import { requirePrincipal } from "@/server/auth/request-context";
+import { getBrand } from "@/server/usecases/company";
 import { getLibrarySummary } from "@/server/usecases/media/library";
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -14,7 +15,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   return (
     <>
       <PageHeader
-        eyebrow={t(dict, "app.tagline")}
+        eyebrow={t(dict, "app.tagline", { company: getBrand(ctx).name })}
         title={`${t(dict, "home.greeting")}, ${firstName}`}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -5,3 +5,4 @@ export * from "./media";
 export * from "./catalog";
 export * from "./offers";
 export * from "./finance";
+export * from "./company";

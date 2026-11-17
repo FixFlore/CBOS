@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/ui/primitives";
 import { getDictionary, isLocale, t } from "@/lib/shared/i18n";
 import { getRequestContext } from "@/server/auth/request-context";
+import { getBrand } from "@/server/usecases/company";
 import { LoginForm } from "./login-form";
 
 export default async function LoginPage({
@@ -18,21 +19,21 @@ export default async function LoginPage({
   const ctx = await getRequestContext();
   if (ctx.principal) redirect(`/${locale}`);
   const dict = getDictionary(locale);
+  // The login screen shows the company that runs this install (ADR-035).
+  const brand = getBrand(ctx);
   return (
     <main className="grid min-h-dvh md:grid-cols-[1.1fr_1fr]">
       <section className="hidden flex-col justify-between bg-ink p-12 text-ivory md:flex">
-        <Wordmark light className="text-3xl" />
+        <Wordmark src={brand.logoOnDark} name={brand.name} className="text-3xl" />
         <div>
-          <p className="eyebrow !text-sand">{t(dict, "app.tagline")}</p>
-          <p className="display mt-4 max-w-md text-3xl leading-snug text-sand">
-            {t(dict, "app.slogan")}
-          </p>
+          <p className="eyebrow !text-sand">{t(dict, "app.tagline", { company: brand.name })}</p>
+          <p className="display mt-4 max-w-md text-3xl leading-snug text-sand">{brand.slogan}</p>
         </div>
       </section>
       <section className="flex items-center justify-center px-6 py-16">
         <div className="w-full max-w-sm">
-          <Wordmark className="mb-10 block text-2xl md:hidden" />
-          <p className="eyebrow mb-2">{t(dict, "app.name")}</p>
+          <Wordmark src={brand.logo} name={brand.name} className="mb-10 block text-2xl md:hidden" />
+          <p className="eyebrow mb-2">{brand.productName}</p>
           <h1 className="display mb-8 text-2xl">{t(dict, "login.title")}</h1>
           {changed === "1" && (
             <p

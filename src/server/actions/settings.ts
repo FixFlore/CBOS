@@ -13,8 +13,9 @@ import {
   setRolePermissions,
   updateShowroomDetails,
 } from "../usecases/access";
+import { setCompanyImage, updateCompanySettings } from "../usecases/company";
 
-// Settings → Roles & permissions, Showrooms (ADR-031). Thin adapters; outcome codes in the URL.
+// Settings → Roles & permissions, Showrooms (ADR-031), Company (ADR-035). Thin adapters; outcome codes in the URL.
 
 async function run(
   f: FormData,
@@ -84,4 +85,53 @@ export async function updateShowroomAction(f: FormData) {
       active: f.get("active") === "on",
     }),
   );
+}
+
+const COMPANY_TEXT = [
+  "productName",
+  "name",
+  "slogan",
+  "legalName",
+  "signatureName",
+  "address",
+  "headquarters",
+  "nui",
+  "vatNumber",
+  "phone",
+  "email",
+  "web",
+  "accent",
+] as const;
+
+/** One bank per line, fields separated by "|": "Bank | IBAN" (export: "| SWIFT | address"). */
+function bankLines(v: FormDataEntryValue | null) {
+  return String(v ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.split("|").map((s) => s.trim()))
+    .filter((p) => p.some(Boolean));
+}
+
+export async function updateCompanyAction(f: FormData) {
+  await run(f, "company", (ctx) =>
+    updateCompanySettings(ctx, {
+      ...Object.fromEntries(COMPANY_TEXT.map((k) => [k, String(f.get(k) ?? "")])),
+      banks: bankLines(f.get("banks")).map(([bank, iban]) => ({ bank, iban })),
+      exportBanks: bankLines(f.get("exportBanks")).map(([bank, iban, swift, address]) => ({
+        bank,
+        iban,
+        swift: swift ?? "",
+        address: address ?? "",
+      })),
+    }),
+  );
+}
+
+export async function setCompanyImageAction(f: FormData) {
+  const file = f.get("file");
+  const bytes =
+    f.get("remove") === "on" || !(file instanceof File) || file.size === 0
+      ? null
+      : new Uint8Array(await file.arrayBuffer());
+  if (bytes === null && f.get("remove") !== "on") return; // nothing chosen
+  await run(f, "company", (ctx) => setCompanyImage(ctx, { field: String(f.get("field")), bytes }));
 }

@@ -483,9 +483,16 @@ print pages, i18n strings, `layout.tsx` metadata (16 files, 39 places on 2026-11
 fee per install), not decided.
 **Rejected:** one shared multi-company server (breaks ADR-001/006; tenant scoping in every
 query); a fork per company (fixes diverge).
-**Consequences:** done when `src/` has no Ciao Berto literal outside seed data, and an e2e test
-renders an offer PDF for a second test company. Starts after the door-handles work (branch
-`door-ui-v2`) is merged.
+**Implemented 2026-11-17:** `company_settings` (migration 0021), Settings → Company
+(`company.manage`), login/app shell/page title/accent/offer and catalog PDFs from settings; Ciao
+Berto's values and logos in `scripts/seed/ciao-berto/` (`npm run company:set`); BOLD OS sample in
+`scripts/sample/` (`npm run sample:setup`, `sample:dev` on port 3200). Tests: integration
+(defaults, owner-only, logo sniffing, sent offer keeps its company).
+**Still Ciao Berto-specific (follow-ups before a second company goes live):** dining tables,
+bedrooms and the other prototype categories are code (`src/server/prototype/catalog-data.ts`,
+matched to Ciao Berto photo folders), so other installs show only sofas and doors; the sofa and
+catalog info banners quote Ciao Berto's sources; leather = 2 × fabric (ADR-028) is Ciao Berto's
+rule, applied to every install.
 
 ## Dependencies (runtime, beyond baseline)
 

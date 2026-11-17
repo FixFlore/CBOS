@@ -12,7 +12,8 @@ import { contentHash, localDate } from "../domain/offers/content-hash";
 import type { Context } from "../context";
 import { nowIso } from "../db/client";
 import { leatherPrice } from "../domain/catalog/pricing";
-import { COMPANY } from "../domain/offers/company";
+import type { CompanyDocumentDetails } from "../domain/company";
+import { companyDocumentDetails } from "./company";
 import {
   ADVANCE_BP,
   SALES_DISCOUNT_LIMIT_BP,
@@ -633,11 +634,24 @@ export function discardDraft(ctx: Context, raw: unknown) {
 export type FrozenDocument = {
   number: string;
   client: ClientDto;
-  company: typeof COMPANY;
+  // Revisions sent before ADR-035 have no signatureName (the label was not frozen then).
+  company: Omit<CompanyDocumentDetails, "signatureName"> & { signatureName?: string };
   salesperson: string;
   sentAt: string;
   validUntil: string;
 };
+
+function companyFor(
+  ctx: Context,
+  frozen: FrozenDocument | null | undefined,
+): CompanyDocumentDetails {
+  const current = companyDocumentDetails(ctx.db);
+  if (!frozen) return current;
+  return {
+    ...frozen.company,
+    signatureName: frozen.company.signatureName ?? current.signatureName,
+  };
+}
 
 // ---- reading ------------------------------------------------------------------------------
 
@@ -710,7 +724,7 @@ export function getOffer(ctx: Context, id: number) {
     approvalReasons: approval.reasons,
     approval: { state: approval.state, note: approval.note, hash: approval.hash },
     discountLimitBp: SALES_DISCOUNT_LIMIT_BP,
-    company: frozen?.company ?? COMPANY,
+    company: companyFor(ctx, frozen),
     canEdit: draft && allowed("offers.edit"),
     can: {
       submit: draft && approval.state === "required" && allowed("offers.edit"),

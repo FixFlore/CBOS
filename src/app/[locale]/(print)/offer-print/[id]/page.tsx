@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { BrandLogo, BrandMark } from "@/components/offers/brand-art";
 import { PrintButton } from "@/components/offers/print-button";
 import { getDictionary, isLocale, t, type Locale, type MessageKey } from "@/lib/shared/i18n";
 import { formatMoney, money } from "@/lib/shared/money";
 import { requirePrincipal } from "@/server/auth/request-context";
 import { isAppError } from "@/server/errors";
+import { getBrand } from "@/server/usecases/company";
 import { getOffer } from "@/server/usecases/offers";
 
 // Printable offer in Ciao Berto's document design (owner's "porposal design.pdf", 2026-09-30):
@@ -58,6 +58,7 @@ export default async function OfferPrintPage({
   const dateWords = `${month.charAt(0).toUpperCase()}${month.slice(1)} ${day}, ${year}`;
   const validUntil = numeric(new Date(now.getTime() + r.validDays * 86_400_000));
   const c = o.client;
+  const brand = getBrand(ctx);
   const co = o.company;
   // Drafts (and discarded drafts) print with the DRAFT watermark; sent revisions are documents.
   const draft = r.status === "draft" || r.status === "discarded";
@@ -78,7 +79,14 @@ export default async function OfferPrintPage({
 
       {/* The A4 sheet. */}
       <article className="offer-sheet relative mx-auto flex min-h-[297mm] w-[210mm] max-w-full flex-col overflow-hidden bg-[#dcdcdb] text-[10.5px] leading-snug text-[#231f20] shadow-xl print:shadow-none">
-        <BrandMark className="pointer-events-none absolute inset-0 h-full w-full opacity-20 print:fixed" />
+        {brand.documentBackground && (
+          // eslint-disable-next-line @next/next/no-img-element -- data URL from settings
+          <img
+            src={brand.documentBackground}
+            alt=""
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-20 print:fixed"
+          />
+        )}
         {draft && (
           <div
             aria-hidden
@@ -99,7 +107,12 @@ export default async function OfferPrintPage({
               </h1>
               <p className="mt-2 text-[15px]">{dateWords}</p>
             </div>
-            <BrandLogo className="mt-[6mm] w-[58mm]" />
+            {brand.documentLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- data URL from settings
+              <img src={brand.documentLogo} alt={brand.name} className="mt-[6mm] h-auto w-[58mm]" />
+            ) : (
+              <p className="mt-[6mm] text-[28px] font-bold">{brand.name}</p>
+            )}
           </header>
           {draft && (
             <p className="mt-4 rounded border border-rust/40 bg-white/40 px-2 py-1 text-center font-medium text-rust">
@@ -329,7 +342,7 @@ export default async function OfferPrintPage({
           {/* Signatures only on final offers (ADR-013). */}
           {!draft && (
             <section className="mt-auto grid grid-cols-2 gap-24 pt-[12mm] text-[14px] break-inside-avoid">
-              {[t(d, "offer_doc.seller_sig"), t(d, "offer_doc.buyer_sig")].map((who) => (
+              {[co.signatureName, t(d, "offer_doc.buyer_sig")].map((who) => (
                 <div key={who}>
                   <p>{who}:</p>
                   <p className="mt-[10mm] border-b border-[#231f20]" />

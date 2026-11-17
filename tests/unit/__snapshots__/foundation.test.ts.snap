@@ -3,6 +3,7 @@
 exports[`permission catalogue (ADR-031) > is fixed in code; every permission has a label in both languages 1`] = `
 [
   "audit.view",
+  "company.manage",
   "customers.create",
   "customers.edit",
   "customers.view",

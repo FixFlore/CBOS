@@ -4,7 +4,7 @@ import { authorize } from "../auth/permissions";
 import type { Context } from "../context";
 import { nowIso } from "../db/client";
 import { leatherPrice } from "../domain/catalog/pricing";
-import { COMPANY } from "../domain/offers/company";
+import { companyDocumentDetails } from "./company";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import {
   CATEGORIES,
@@ -37,6 +37,7 @@ import {
   listFolderAssetIds,
   listFolderGroups,
 } from "../repositories/media";
+import { listShowrooms } from "../repositories/access";
 import { recordAudit } from "./audit";
 import { listDoorCatalog } from "./doors";
 import {
@@ -751,9 +752,13 @@ export function listCategories(ctx: Context) {
 
 const COVER_FOLDER = "Kategori";
 
-/** Contact details for the catalog document's back cover (same constants as on offers). */
+/** Contact details for the catalog document's back cover (Settings → Company, ADR-035). */
 export function catalogDocumentCompany(ctx: Context) {
   authorize(ctx, "products.view");
-  const { web, email, phone, headquarters, address } = COMPANY;
-  return { web, email, phone, headquarters, address };
+  const { web, email, phone, headquarters, address } = companyDocumentDetails(ctx.db);
+  const showrooms = listShowrooms(ctx.db)
+    .filter((s) => s.active)
+    .map((s) => s.name)
+    .join(" · ");
+  return { web, email, phone, headquarters, address, showrooms };
 }

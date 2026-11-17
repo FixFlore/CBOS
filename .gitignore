@@ -20,3 +20,8 @@ docs/interview/source/raw/
 
 # launch videos made with /brag (output and work files)
 brag-output*/
+
+# BOLD OS sample install (scripts/sample/setup.ts)
+/data-sample/
+/data-sample-photos/
+/.next-sample/
