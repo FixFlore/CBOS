@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ROOM_PLATE, type DoorLayout } from "@/lib/shared/door-layouts";
 
 // The 3D-rendered door layers (shadow, casing, leaf, hinges, handle) composed on a canvas at the
@@ -169,40 +169,38 @@ export function LayeredDoor({
     mirrored,
   ]);
 
-  const canvas = (style?: React.CSSProperties) => (
+  // The door stands on the room's floor at the room's scale (cm), centred on the wall. Placed from
+  // JavaScript (element.style): the production CSP blocks style="" attributes in the HTML.
+  const R = ROOM_PLATE;
+  useLayoutEffect(() => {
+    const c = ref.current;
+    if (!roomUrl || !c || !geo) return;
+    const pct = (cm: number, of: number) => `${(cm / of) * 100}%`;
+    Object.assign(c.style, {
+      width: pct(geo.w, R.wallWcm),
+      left: pct(R.wallWcm / 2 - geo.leafMid, R.wallWcm),
+      bottom: `calc(${R.floorFromBottom * 100}% - ${pct(geo.below, R.wallWcm / R.aspect)})`,
+    });
+  }, [roomUrl, geo, R]);
+
+  const canvas = (inRoom: boolean) => (
     <canvas
       ref={ref}
       role="img"
       aria-label={label}
-      style={style}
-      className={`${style ? "absolute" : "block h-full max-w-full object-contain"} ${mirrored ? "-scale-x-100" : ""}`}
+      className={`${inRoom ? "absolute" : "block h-full max-w-full object-contain"} ${mirrored ? "-scale-x-100" : ""}`}
     />
   );
-  if (!roomUrl) return canvas();
-  // The door stands on the room's floor at the room's scale (cm), centred on the wall.
-  const R = ROOM_PLATE;
-  const roomH = R.wallWcm / R.aspect;
-  const pct = (cm: number, of: number) => `${(cm / of) * 100}%`;
+  if (!roomUrl) return canvas(false);
+  // aspect-[17/14] = ROOM_PLATE.aspect (1700 × 1400 plate), as a class for the same CSP reason.
   return (
-    <div
-      className="relative h-full max-w-full overflow-hidden rounded-[1.25rem]"
-      style={{ aspectRatio: R.aspect }}
-    >
+    <div className="relative aspect-[17/14] h-full max-w-full overflow-hidden rounded-[1.25rem]">
       {/* The whole room at its own proportions, centred: a narrow box crops its sides evenly,
           so percentages of this box stay true cm of wall. */}
-      <div
-        className="absolute inset-y-0 left-1/2 h-full -translate-x-1/2"
-        style={{ aspectRatio: R.aspect }}
-      >
+      <div className="absolute inset-y-0 left-1/2 aspect-[17/14] h-full -translate-x-1/2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={roomUrl} alt="" className="absolute inset-0 h-full w-full" />
-        {canvas(
-          geo && {
-            width: pct(geo.w, R.wallWcm),
-            left: pct(R.wallWcm / 2 - geo.leafMid, R.wallWcm),
-            bottom: `calc(${R.floorFromBottom * 100}% - ${pct(geo.below, roomH)})`,
-          },
-        )}
+        {canvas(true)}
       </div>
     </div>
   );

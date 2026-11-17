@@ -169,6 +169,19 @@ export const DOOR_LAYOUTS: Record<string, DoorLayout> = {
     stretchZ: [[0.5, 199.5]],
     handle: { x: [-0.5, 22], z: [85.5, 101] },
   },
+  // Built on Beta (3D Test\Diane\diane.py): same leaf and casing; handle 9 cm from the edge.
+  DIANE: {
+    imageW: 818,
+    imageH: 1600,
+    pxPerCm: ortho(208.3),
+    centerXcm: 45,
+    centerZcm: 208.3 / 2,
+    leafWcm: 90,
+    leafHcm: 200,
+    stretchX: [[0.5, 89.5]],
+    stretchZ: [[0.5, 199.5]],
+    handle: { x: [-0.5, 25], z: [85.5, 101] },
+  },
   BELLA: {
     imageW: 820,
     imageH: 1600,
