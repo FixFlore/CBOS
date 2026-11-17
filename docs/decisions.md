@@ -448,6 +448,44 @@ Berto's own instance local and never public; they stay unchanged.
 needs branding from settings (name, logo, company data, banks) and a tenancy decision — own ADR.
 **Rejected:** exposing the Ciao Berto instance (ADR-006); free PaaS without persistent disk
 (Render/Railway/Vercel: database and photos lost on restart); a hosted database (rewrite).
+**Tenancy and branding:** see ADR-035.
+
+### ADR-035 — BOLD OS: one install per company (white-label for furniture businesses) · accepted · 2026-11-16 · answers ADR-034 "tenancy"
+**Context:** the owner wants other furniture/interiors companies to run BertoOS with the same
+structure (owner, 2026-11-16: "own copy each", "furniture/interiors"). Today Ciao Berto's identity
+is code: `src/server/domain/offers/company.ts` (legal data, banks), logo/wordmark SVG paths,
+print pages, i18n strings, `layout.tsx` metadata (16 files, 39 places on 2026-11-16).
+**Decision:**
+- **One codebase, one install per company**: its own PC/server on its own LAN, own SQLite
+  database, media, backups and Claude API key. No multi-tenancy; ADR-001/006/011 apply to every
+  install unchanged. No fork per company: all installs run the same tagged release.
+- **Company identity is data, not code**: name, legal name, NUI/VAT no., addresses, phone, e-mail,
+  web, banks and export banks (IBAN/SWIFT), logo (SVG/PNG upload), accent colour, offer remark
+  and signature labels. One `company_settings` record, edited by the owner in Settings, seeded
+  for Ciao Berto from today's `COMPANY` constants. Every sent offer snapshots it (ADR-013), so a
+  settings change never alters a sent offer.
+- Showrooms, roles, price lists, currency, VAT and languages are already per-install data
+  (ADR-010, ADR-031); they stay as they are.
+- **Product modules** (sofas, doors + handles/hinges, dining tables + chairs, bedrooms) stay in
+  the core and are switched on per install by which categories exist. Ciao Berto's product data
+  (seed JSON, imports, photos, price-tag figures) never ships to another company's install.
+- Ciao Berto remains the reference install: owner answers and validation evidence in `docs/`
+  stay as they are until a second company starts; then its facts get their own file.
+- **Names (owner, 2026-11-16):** the product sold to other companies is **BOLD OS**; Ciao Berto's
+  install keeps the name **BertoOS**. The product name is a per-install setting, not code.
+- **Login screen and app shell show the buying company's brand** (its logo and name), because the
+  system becomes part of that business (owner, 2026-11-16).
+- **We install it and train their staff** (owner, 2026-11-16): installation on the company's PC,
+  LAN HTTPS, branding, catalog import and staff training are done by us.
+- **A BOLD OS sample install** with a fictional furniture company and generated data, identical
+  in features to BertoOS, is used to show the product (owner, 2026-11-16; runs as ADR-034's demo).
+**Open:** price/licence — recommendation given to the owner 2026-11-16 (one-time setup + monthly
+fee per install), not decided.
+**Rejected:** one shared multi-company server (breaks ADR-001/006; tenant scoping in every
+query); a fork per company (fixes diverge).
+**Consequences:** done when `src/` has no Ciao Berto literal outside seed data, and an e2e test
+renders an offer PDF for a second test company. Starts after the door-handles work (branch
+`door-ui-v2`) is merged.
 
 ## Dependencies (runtime, beyond baseline)
 
