@@ -14,7 +14,6 @@ import {
   hingeBlock,
   lockBlock,
   normalize,
-  optionPriceMinor,
   priceDoor,
   sizeRules,
   standardConfig,
@@ -25,13 +24,30 @@ import {
 } from "@/lib/shared/door-pricing";
 import { formatMoney, money } from "@/lib/shared/money";
 import { addFromCatalogAction } from "@/server/actions/offers";
+import { type DoorLayout } from "@/lib/shared/door-layouts";
 import { DoorPreview } from "./door-preview";
+import { LayeredDoor } from "./layered-door";
+import { OpeningFilm } from "./opening-film";
 import type { PanelOfferTarget } from "./types";
 
 // Door configurator in seven steps, laid out like the ciaoberto.hu configurator (owner,
 // 2026-10-07): model, colour, size & opening, installation, core, hinges, handle & lock — with
 // "your door" next to the catalogue photo, a summary and the live price. The rules are the
 // server's (lib/shared/door-pricing.ts); the server prices the line again when it is added.
+
+/** 3D renders of the door as stacked transparent layers (see doorLayers on the server). */
+export type DoorLayers = {
+  leaf: Record<string, number>; // colour id → asset
+  frame: Record<string, number>;
+  handle: number | null; // the door's own handle, shown while no catalogue handle is chosen
+  handles: Record<string, number>; // catalogue handle code → its layer on this door
+  hinges: number | null;
+  shadow: number | null;
+  hingeSide: "left" | "right"; // as rendered
+  layout?: DoorLayout | null; // where the layers may stretch for other sizes
+  opening?: number[]; // frames of the 3D opening film
+  room?: number | null; // ambient room plate behind the door
+};
 
 export type DoorHandle = {
   id: number;
@@ -55,34 +71,58 @@ const inFilter: Record<(typeof FILTERS)[number], (s: DoorSpec) => boolean> = {
   entry: (s) => !!s.entry,
 };
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+/** One step as a quiet row: title and current choice; only the open one shows its options. */
+function Row({
+  title,
+  value,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  value: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
   return (
-    <section className="rounded-[var(--radius-card)] border border-line bg-paper p-5 sm:p-6">
-      <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="font-[family-name:var(--font-sans)] text-lg">{title}</h2>
-        <span className="text-xs tracking-wide text-stone">{n} / 7</span>
-      </div>
-      <div className="flex flex-col gap-5">{children}</div>
+    <section className="border-b border-line">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="flex min-h-16 w-full items-center gap-4 text-left"
+      >
+        <span className="w-40 shrink-0 font-[family-name:var(--font-sans)] text-[0.95rem] tracking-wide">
+          {title}
+        </span>
+        <span className="flex-1 truncate text-sm text-stone">{value}</span>
+        <svg
+          viewBox="0 0 12 12"
+          aria-hidden
+          className={cx("size-3 transition-transform", open && "rotate-180")}
+        >
+          <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      </button>
+      {open && <div className="flex flex-col gap-5 pb-6">{children}</div>}
     </section>
   );
 }
 
-function Opt({
+/** A pill in a segmented choice. */
+function Pill({
   active,
   disabled,
-  title,
-  desc,
-  icon,
-  onClick,
   why,
+  onClick,
+  children,
 }: {
   active: boolean;
   disabled?: boolean;
-  title: string;
-  desc?: string;
-  icon?: ReactNode;
-  onClick: () => void;
   why?: string;
+  onClick: () => void;
+  children: ReactNode;
 }) {
   return (
     <button
@@ -93,13 +133,53 @@ function Opt({
       title={why}
       onClick={onClick}
       className={cx(
-        "flex min-h-11 flex-col items-start gap-1 rounded-[var(--radius-card)] border bg-paper p-3 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-        active ? "border-ink ring-1 ring-ink" : "border-line hover:border-bronze",
+        "min-h-11 rounded-full border px-4 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-35",
+        active ? "border-ink bg-ink text-ivory" : "border-line bg-paper hover:border-ink",
       )}
     >
-      {icon}
-      <span className="font-medium">{title}</span>
-      {desc && <span className="text-xs text-stone">{desc}</span>}
+      {children}
+    </button>
+  );
+}
+
+/** A visual choice (handle photo, hinge photo, motif): a tile with a caption. */
+function Tile({
+  active,
+  disabled,
+  why,
+  title,
+  sub,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  disabled?: boolean;
+  why?: string;
+  title: string;
+  sub?: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      disabled={disabled}
+      title={why ?? title}
+      onClick={onClick}
+      className="group/t flex flex-col items-center gap-1.5 text-center text-xs disabled:cursor-not-allowed disabled:opacity-35"
+    >
+      <span
+        className={cx(
+          "flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-paper p-1 transition",
+          active ? "ring-2 ring-ink" : "ring-1 ring-line group-hover/t:ring-stone",
+        )}
+      >
+        {children}
+      </span>
+      <span className="font-medium leading-tight">{title}</span>
+      {sub && <span className="leading-tight text-stone">{sub}</span>}
     </button>
   );
 }
@@ -108,18 +188,44 @@ const Note = ({ children }: { children: ReactNode }) => (
   <p className="text-xs leading-relaxed text-stone">{children}</p>
 );
 
-const Swatch = ({ hex }: { hex: string | null }) => (
-  <svg viewBox="0 0 40 24" className="h-7 w-full" aria-hidden>
-    {hex ? (
-      <rect width="40" height="24" rx="2" fill={hex} />
-    ) : (
-      <>
-        <rect width="40" height="24" rx="2" fill="#EEEBE6" />
-        <path d="M40 0V24H0Z" fill="#8C8278" />
-      </>
-    )}
-  </svg>
-);
+/** A colour as a round dot; the original finish is half light, half dark. */
+function Dot({
+  hex,
+  active,
+  label,
+  onClick,
+}: {
+  hex: string | null;
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={cx(
+        "size-11 rounded-full p-[3px] transition",
+        active ? "ring-2 ring-ink" : "ring-1 ring-line hover:ring-stone",
+      )}
+    >
+      <svg viewBox="0 0 20 20" className="size-full" aria-hidden>
+        {hex ? (
+          <circle cx="10" cy="10" r="10" fill={hex} />
+        ) : (
+          <>
+            <circle cx="10" cy="10" r="10" fill="#EEEBE6" />
+            <path d="M17.07 2.93A10 10 0 0 1 2.93 17.07Z" fill="#8C8278" />
+          </>
+        )}
+      </svg>
+    </button>
+  );
+}
 
 /** Small drawings of the frame patterns. */
 const Motif = ({ m }: { m: (typeof MOTIFS)[number] }) => (
@@ -183,33 +289,6 @@ function OpeningPlan({
   );
 }
 
-const LockIcon = ({ l }: { l: DoorConfig["lock"] }) => (
-  <svg viewBox="-12 -12 24 24" className="h-9 w-9" aria-hidden>
-    {l === "none" ? (
-      <rect
-        x="-9"
-        y="-9"
-        width="18"
-        height="18"
-        rx="1.2"
-        fill="none"
-        stroke="#8C8278"
-        strokeDasharray="2 1.6"
-      />
-    ) : (
-      <rect x="-9" y="-9" width="18" height="18" rx="1.2" fill="#26262A" />
-    )}
-    {l === "key" && <path d="M0-3.5a1.9 1.9 0 1 1 0 .1M-1-.6h2l.8 5h-3.6z" fill="#9A9A9A" />}
-    {l === "wc" && (
-      <>
-        <rect x="-5.5" y="-1.3" width="11" height="2.6" rx="1.1" fill="#9A9A9A" />
-        <path d="M-3.8 3a3.8 3.8 0 0 0 7.6 0z" fill="#B23A3A" />
-      </>
-    )}
-    {l === "none" && <path d="M-5-5 5 5" stroke="#8C8278" />}
-  </svg>
-);
-
 export function DoorConfigurator({
   locale,
   currency,
@@ -232,6 +311,7 @@ export function DoorConfigurator({
     catalogPhoto: { id: number | null; doorOnly: boolean };
     handles: DoorHandle[];
     hingePhotos: { hidden: number | null; visible: number | null };
+    layers?: DoorLayers | null;
   };
   doorsHref: string; // the door catalog (where another model is chosen)
   offerTarget: PanelOfferTarget | null;
@@ -247,8 +327,8 @@ export function DoorConfigurator({
   const [cfg, setCfg] = useState<DoorConfig>(() => standardConfig(spec, door.std));
   const set = (patch: Partial<DoorConfig>) => setCfg((c) => normalize(spec, { ...c, ...patch }));
   const [custom, setCustom] = useState(false);
-  const stdHandle = door.handles.find((h) => h.standard) ?? null;
-  const [handleId, setHandleId] = useState<number | null>(stdHandle?.id ?? null);
+  // Handles are sold separately (2026-10-30): none by default; a picked one is its own offer line.
+  const [handleId, setHandleId] = useState<number | null>(null);
   const [ral, setRal] = useState("");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState<string | null>(null);
@@ -262,10 +342,9 @@ export function DoorConfigurator({
   const problem = configProblem(spec, door.std, cfg);
   const priced = door.priceMinor === null ? null : priceDoor(spec, door.std, door.priceMinor, cfg);
   const handle = door.handles.find((h) => h.id === handleId) ?? null;
-  const handleMinor = handle
-    ? (optionPriceMinor(handle.id, stdHandle?.id ?? null, handle.priceMinor) ?? 0)
-    : 0;
-  const unit = priced && !problem ? priced.unitMinor + handleMinor : null;
+  const handleMinor = handle?.priceMinor ?? 0;
+  const unit = priced && !problem ? priced.unitMinor : null; // the door alone
+  const each = unit === null ? null : unit + handleMinor; // door + its handle
 
   const hexOf = (c: string) => COLORS.find((x) => x.id === c)?.hex ?? null;
   const colorName = (c: string) =>
@@ -280,7 +359,7 @@ export function DoorConfigurator({
   const cb = colorBlock(spec);
   const fb = frameBlock(spec);
 
-  const doorFields: CartDoor = { ...cfg, handleId };
+  const doorFields: CartDoor = { ...cfg };
   const summary: [string, string][] = [
     [L.r_model!, `${door.name}${door.code ? ` (${door.code})` : ""}`],
     [L.step_color!, colorName(cfg.color)],
@@ -301,7 +380,7 @@ export function DoorConfigurator({
     [L.transom!, cfg.transom ? `${cfg.transomCm} cm` : L.tr_none!],
     [L.step_core!, L[`core_${cfg.core}`]!],
     [L.step_hinge!, sliding ? L.r_rail! : L[`hinge_${cfg.hinge}`]!],
-    [L.handle!, handle ? `${handle.code} — ${handle.label}` : "—"],
+    [L.handle!, handle ? `${handle.code} — ${handle.label} (${L.handle_separate})` : "—"],
     [L.lock!, L[`lock_${cfg.lock}`]!],
   ];
 
@@ -330,435 +409,543 @@ export function DoorConfigurator({
     </label>
   );
   const sub = (s: string) => <p className="eyebrow">{s}</p>;
+  const [open, setOpen] = useState<string | null>("color");
+  const toggle = (k: string) => setOpen((o) => (o === k ? null : k));
+  const [view, setView] = useState<"new" | "orig">("new");
+  const kinds =
+    FILTERS.filter((f) => f !== "all" && inFilter[f](spec))
+      .map((f) => L[`f_${f}`])
+      .join(" · ") || L.f_solid;
+  // The 3D layers show exactly this configuration when they have its colours and it has no
+  // transom or widened casing; otherwise the recoloured catalogue photo stands in.
+  const L3 = door.layers;
+  // The chosen catalogue handle's layer, else the door's own handle; none when it has no render.
+  const handleLayer = L3 && (handle ? (L3.handles[handle.code ?? ""] ?? null) : L3.handle);
+  const frameColor = cfg.frame === "same" ? cfg.color : cfg.frame;
+  // A glass leaf is rendered once (one layer) and fits every paint colour of its frame.
+  const leafIds = L3 ? Object.values(L3.leaf) : [];
+  const leafLayer = L3
+    ? (L3.leaf[cfg.color] ?? (leafIds.length === 1 ? leafIds[0] : undefined))
+    : undefined;
+  const layered =
+    !!L3 &&
+    leafLayer !== undefined &&
+    L3.frame[frameColor] !== undefined &&
+    !cfg.transom &&
+    !widened;
+  const recolor = layered || (door.catalogPhoto.id !== null && door.catalogPhoto.doorOnly);
+  const shownView = recolor ? view : "orig";
+  const sideLabel = (sd: "left" | "right") => L[`${two ? "side2" : "side"}_${sd}`]!;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-6">
-        {/* 1. Model: this door only; other models are chosen in the door catalog. */}
-        <Step n={1} title={L.step_model!}>
-          <div className="flex items-start gap-4">
-            {door.catalogPhoto.id !== null && (
-              <span className="block h-36 w-20 shrink-0">
-                <AssetThumb assetId={door.catalogPhoto.id} alt={door.name} />
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:gap-16">
+      {/* The door, large: your door (recoloured, with its sizes) or the catalogue photo. */}
+      <div className="lg:sticky lg:top-6 lg:self-start">
+        <div className="relative flex h-[min(78vh,760px)] items-center justify-center rounded-[1.25rem] bg-sand/60 px-8 pt-16 pb-8">
+          {shownView === "new" && layered && L3 ? (
+            L3.layout ? (
+              <LayeredDoor
+                layout={L3.layout}
+                urls={[
+                  L3.shadow,
+                  L3.frame[frameColor],
+                  leafLayer,
+                  cfg.hinge === "visible" && !sliding ? L3.hinges : null,
+                ]
+                  .filter((id): id is number => !!id)
+                  .map((id) => `/api/media/${id}/preview`)}
+                handleUrl={handleLayer ? `/api/media/${handleLayer}/preview` : null}
+                widthCm={cfg.widthCm}
+                heightCm={cfg.heightCm}
+                stdWidthCm={door.std.widthCm}
+                stdHeightCm={door.std.heightCm}
+                mirrored={cfg.side !== L3.hingeSide}
+                label={`${door.name} — ${cfg.widthCm} × ${cfg.heightCm} cm`}
+                roomUrl={L3.room ? `/api/media/${L3.room}/preview` : null}
+              />
+            ) : (
+              <div
+                className={cx(
+                  "relative aspect-[1/2] h-full max-w-full",
+                  cfg.side !== L3.hingeSide && "-scale-x-100",
+                )}
+              >
+                {[
+                  L3.shadow,
+                  L3.frame[frameColor],
+                  leafLayer,
+                  cfg.hinge === "visible" && !sliding ? L3.hinges : null,
+                  handleLayer,
+                ].map((id, i) =>
+                  id ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={i}
+                      src={`/api/media/${id}/preview`}
+                      alt={i === 2 ? door.name : ""}
+                      className="absolute inset-0 h-full w-full object-contain"
+                    />
+                  ) : null,
+                )}
+              </div>
+            )
+          ) : (
+            door.catalogPhoto.id !== null &&
+            (shownView === "new" ? (
+              <div className="h-full w-full max-w-md">
+                <DoorPreview
+                  photoUrl={`/api/media/${door.catalogPhoto.id}/preview`}
+                  config={cfg}
+                  leafHex={cb ? null : hexOf(cfg.color)}
+                  frameHex={cfg.frame === "same" ? null : hexOf(cfg.frame)}
+                  mirrored={(spec.nat === "right") !== (cfg.side === "right")}
+                  labels={{ width: common.width!, height: common.height! }}
+                />
+              </div>
+            ) : (
+              <span className="block h-full w-full">
+                <AssetThumb
+                  assetId={door.catalogPhoto.id}
+                  kind="preview"
+                  alt={door.name}
+                  className="bg-transparent"
+                />
               </span>
-            )}
-            <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-stone">{L.r_model}</dt>
-              <dd>{door.name}</dd>
-              <dt className="text-stone">{common.code}</dt>
-              <dd>{door.code ?? "—"}</dd>
-              <dt className="text-stone">{L.step_size}</dt>
-              <dd>
-                {door.std.widthCm} × {door.std.heightCm} cm
-              </dd>
-              <dt className="text-stone">{L.kind}</dt>
-              <dd>
-                {FILTERS.filter((f) => f !== "all" && inFilter[f](spec))
-                  .map((f) => L[`f_${f}`])
-                  .join(" · ") || L.f_solid}
-              </dd>
-              <dt className="text-stone">{L.p_base}</dt>
-              <dd>{door.priceMinor !== null ? fmt(door.priceMinor) : common.priceAwaiting}</dd>
-            </dl>
-          </div>
-          <a href={doorsHref} className="self-start text-sm text-bronze-dark hover:underline">
+            ))
+          )}
+          {!!L3?.opening?.length && (
+            <OpeningFilm frames={L3.opening} play={L.play_opening!} close={L.close!} />
+          )}
+          {recolor && (
+            <div
+              role="radiogroup"
+              className="absolute top-4 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-paper/90 p-1 text-xs shadow-sm"
+            >
+              {(["new", "orig"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={view === v}
+                  onClick={() => setView(v)}
+                  className={cx(
+                    "min-h-9 rounded-full px-4 tracking-wide transition-colors",
+                    view === v ? "bg-ink text-ivory" : "text-stone hover:text-ink",
+                  )}
+                >
+                  {v === "new" ? L.pv_new : L.pv_orig}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {!recolor && <p className="mt-3 text-xs text-stone">{L.pv_no_recolor}</p>}
+      </div>
+
+      <div className="flex flex-col">
+        {/* Model and price */}
+        <header className="pb-6">
+          <a href={doorsHref} className="text-xs tracking-wide text-stone hover:text-ink">
             {L.back_list}
           </a>
-        </Step>
+          <h2 className="mt-3 font-[family-name:var(--font-sans)] text-3xl tracking-[0.08em] uppercase">
+            {door.name}
+          </h2>
+          <p className="mt-1 text-sm text-stone">
+            {[
+              door.code && `${common.code} ${door.code}`,
+              `${door.std.widthCm} × ${door.std.heightCm} cm`,
+              kinds,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <p className="mt-5 font-[family-name:var(--font-sans)] text-4xl tabular-nums">
+            {unit !== null ? fmt(unit) : door.priceMinor !== null ? "—" : common.priceAwaiting}
+          </p>
+          <p className="mt-1 text-xs text-stone">{common.vatNote}</p>
+        </header>
 
-        {/* 2. Colour */}
-        <Step n={2} title={L.step_color!}>
-          {cb ? (
-            <Note>{L[`block_${cb}`]}</Note>
-          ) : (
-            <>
-              {(["neutral", "accent"] as const).map((g) => (
-                <div key={g} className="flex flex-col gap-2">
-                  {sub(L[`c_${g}`]!)}
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {g === "neutral" && (
-                      <Opt
-                        active={cfg.color === "orig"}
-                        title={L.c_orig!}
-                        desc={L.c_orig_d}
-                        icon={<Swatch hex={null} />}
-                        onClick={() => set({ color: "orig" })}
-                      />
-                    )}
-                    {COLORS.filter((c) => c.group === g).map((c) => (
-                      <Opt
-                        key={c.id}
-                        active={cfg.color === c.id}
-                        title={L[`c_${c.id}`]!}
-                        desc={`${L[`c_${c.id}_d`]} · ≈ RAL ${c.ral}`}
-                        icon={<Swatch hex={c.hex} />}
-                        onClick={() => set({ color: c.id })}
-                      />
-                    ))}
+        <div className="border-t border-line">
+          {/* Colour */}
+          <Row
+            title={L.step_color!}
+            value={colorName(cfg.color)}
+            open={open === "color"}
+            onToggle={() => toggle("color")}
+          >
+            {cb ? (
+              <Note>{L[`block_${cb}`]}</Note>
+            ) : (
+              <>
+                {(["neutral", "accent"] as const).map((g) => (
+                  <div key={g} className="flex flex-col gap-3">
+                    {sub(L[`c_${g}`]!)}
+                    <div role="radiogroup" className="flex flex-wrap gap-3">
+                      {g === "neutral" && (
+                        <Dot
+                          hex={null}
+                          active={cfg.color === "orig"}
+                          label={L.c_orig!}
+                          onClick={() => set({ color: "orig" })}
+                        />
+                      )}
+                      {COLORS.filter((c) => c.group === g).map((c) => (
+                        <Dot
+                          key={c.id}
+                          hex={c.hex}
+                          active={cfg.color === c.id}
+                          label={`${L[`c_${c.id}`]} — ${L[`c_${c.id}_d`]} · ≈ RAL ${c.ral}`}
+                          onClick={() => set({ color: c.id })}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
-              <form
-                className="flex flex-wrap items-end gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (/^\d{4}$/.test(ral.trim())) set({ color: `ral:${ral.trim()}` });
-                }}
-              >
-                <label className="flex flex-col gap-1 text-xs text-stone">
-                  {L.ral_label}
+                ))}
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (/^\d{4}$/.test(ral.trim())) set({ color: `ral:${ral.trim()}` });
+                  }}
+                >
                   <input
                     value={ral}
                     onChange={(e) => setRal(e.target.value)}
                     inputMode="numeric"
                     maxLength={4}
-                    placeholder={L.ral_ph}
-                    className="min-h-11 w-28 rounded-[var(--radius-card)] border border-line bg-paper px-3 text-sm text-ink"
+                    aria-label={L.ral_label}
+                    placeholder={`${L.ral_label} · ${L.ral_ph}`}
+                    className="min-h-11 min-w-0 flex-1 rounded-full border border-line bg-paper px-4 text-sm text-ink"
                   />
-                </label>
-                <button
-                  type="submit"
-                  className="min-h-11 rounded-[var(--radius-card)] border border-line px-4 text-sm hover:border-bronze"
-                >
-                  {L.ral_use}
-                </button>
-              </form>
-              <Note>
-                {L.color_hint} {L.ral_note}
-              </Note>
-            </>
-          )}
-          <label className="flex flex-col gap-1 text-xs text-stone">
-            {L.frame_color}
-            <select
-              value={cfg.frame}
-              disabled={!!fb}
-              onChange={(e) => set({ frame: e.target.value })}
-              className="min-h-11 rounded-[var(--radius-card)] border border-line bg-paper px-3 text-sm text-ink disabled:opacity-50"
-            >
-              <option value="same">{L.f_same}</option>
-              {COLORS.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {L[`c_${c.id}`]} (≈ RAL {c.ral})
-                </option>
-              ))}
-            </select>
-          </label>
-          {fb && !cb && <Note>{L[`block_${fb}`]}</Note>}
-        </Step>
-
-        {/* 3. Size and opening */}
-        <Step n={3} title={L.step_size!}>
-          {(
-            [
-              ["w", common.width!, rules.w, cfg.widthCm, (n: number) => set({ widthCm: n })],
-              ["h", common.height!, rules.h, cfg.heightCm, (n: number) => set({ heightCm: n })],
-            ] as const
-          ).map(([k, label, list, value, onPick]) => (
-            <div key={k} className="flex flex-col gap-2">
-              {sub(label)}
-              <div className="flex flex-wrap gap-2">
-                {list.map((v) => (
                   <button
-                    key={v}
-                    type="button"
-                    aria-pressed={!custom && value === v}
-                    onClick={() => {
-                      setCustom(false);
-                      onPick(v);
-                    }}
-                    className="min-h-11 min-w-16 rounded-[var(--radius-card)] border border-line px-3 text-sm aria-pressed:border-ink aria-pressed:ring-1 aria-pressed:ring-ink"
+                    type="submit"
+                    className="min-h-11 rounded-full border border-line px-5 text-sm hover:border-ink"
                   >
-                    {v} cm
+                    {L.ral_use}
                   </button>
-                ))}
-              </div>
-            </div>
-          ))}
-          <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
-            {L.custom}
-          </label>
-          {custom && (
-            <div className="flex flex-wrap gap-4">
-              {numInput(
-                common.width!,
-                cfg.widthCm,
-                (n) => set({ widthCm: n }),
-                rules.wMin,
-                rules.wMax,
-              )}
-              {numInput(
-                common.height!,
-                cfg.heightCm,
-                (n) => set({ heightCm: n }),
-                rules.hMin,
-                rules.hMax,
-              )}
-            </div>
-          )}
-          {problem === "size_range" ? (
-            <p role="alert" className="text-sm text-rust">
-              {tr("size_problem", { a: rules.wMin, b: rules.wMax, c: rules.hMin, d: rules.hMax })}
-            </p>
-          ) : (
-            <Note>
-              {tr("size_hint", { a: rules.wMin, b: rules.wMax, c: rules.hMin, d: rules.hMax })}{" "}
-              {tr("size_fee", { h: Math.max(200, door.std.heightCm) })}
-            </Note>
-          )}
-          {!sliding && (
-            <div className="flex flex-col gap-2">
-              {sub(L.side!)}
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="grid flex-1 grid-cols-2 gap-2">
-                  {(["left", "right"] as const).map((s) => (
-                    <Opt
-                      key={s}
-                      active={cfg.side === s}
-                      title={L[`${two ? "side2" : "side"}_${s}`]!}
-                      desc={L[`${two ? "side2" : "side"}_${s}_d`]}
-                      onClick={() => set({ side: s })}
+                </form>
+              </>
+            )}
+            {!fb && (
+              <div className="flex flex-col gap-3">
+                <p className="eyebrow">
+                  {L.frame_color} ·{" "}
+                  <span className="tracking-normal normal-case">
+                    {cfg.frame === "same" ? L.f_same : colorName(cfg.frame)}
+                  </span>
+                </p>
+                <div role="radiogroup" className="flex flex-wrap gap-3">
+                  {/* "Same as the leaf" shows the leaf's colour. */}
+                  <Dot
+                    hex={cfg.color.startsWith("ral:") ? null : hexOf(cfg.color)}
+                    active={cfg.frame === "same"}
+                    label={L.f_same!}
+                    onClick={() => set({ frame: "same" })}
+                  />
+                  {COLORS.map((c) => (
+                    <Dot
+                      key={c.id}
+                      hex={c.hex}
+                      active={cfg.frame === c.id}
+                      label={`${L[`c_${c.id}`]} — ${L[`c_${c.id}_d`]} · ≈ RAL ${c.ral}`}
+                      onClick={() => set({ frame: c.id })}
                     />
                   ))}
                 </div>
+              </div>
+            )}
+            {fb && !cb && <Note>{L[`block_${fb}`]}</Note>}
+            {!cb && <Note>{L.ral_note}</Note>}
+          </Row>
+
+          {/* Size and opening */}
+          <Row
+            title={L.step_size!}
+            value={`${cfg.widthCm} × ${cfg.heightCm} cm${sliding ? "" : ` · ${sideLabel(cfg.side)}`}`}
+            open={open === "size"}
+            onToggle={() => toggle("size")}
+          >
+            {(
+              [
+                ["w", common.width!, rules.w, cfg.widthCm, (n: number) => set({ widthCm: n })],
+                ["h", common.height!, rules.h, cfg.heightCm, (n: number) => set({ heightCm: n })],
+              ] as const
+            ).map(([k, label, list, value, onPick]) => (
+              <div key={k} className="flex flex-col gap-2">
+                {sub(label)}
+                <div role="radiogroup" className="flex flex-wrap gap-2">
+                  {list.map((v) => (
+                    <Pill
+                      key={v}
+                      active={!custom && value === v}
+                      onClick={() => {
+                        setCustom(false);
+                        onPick(v);
+                      }}
+                    >
+                      {v}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div role="radiogroup" className="flex flex-wrap gap-2">
+              <Pill active={custom} onClick={() => setCustom((c) => !c)}>
+                {L.custom}
+              </Pill>
+            </div>
+            {custom && (
+              <div className="flex flex-wrap gap-4">
+                {numInput(
+                  common.width!,
+                  cfg.widthCm,
+                  (n) => set({ widthCm: n }),
+                  rules.wMin,
+                  rules.wMax,
+                )}
+                {numInput(
+                  common.height!,
+                  cfg.heightCm,
+                  (n) => set({ heightCm: n }),
+                  rules.hMin,
+                  rules.hMax,
+                )}
+              </div>
+            )}
+            {problem === "size_range" ? (
+              <p role="alert" className="text-sm text-rust">
+                {tr("size_problem", { a: rules.wMin, b: rules.wMax, c: rules.hMin, d: rules.hMax })}
+              </p>
+            ) : (
+              <Note>{tr("size_fee", { h: Math.max(200, door.std.heightCm) })}</Note>
+            )}
+            {!sliding && (
+              <div className="flex items-center gap-6">
+                <div className="flex flex-1 flex-col gap-2">
+                  {sub(L.side!)}
+                  <div role="radiogroup" className="flex flex-wrap gap-2">
+                    {(["left", "right"] as const).map((sd) => (
+                      <Pill key={sd} active={cfg.side === sd} onClick={() => set({ side: sd })}>
+                        {sideLabel(sd)}
+                      </Pill>
+                    ))}
+                  </div>
+                  <Note>{L[`${two ? "side2" : "side"}_${cfg.side}_d`]}</Note>
+                </div>
                 <OpeningPlan side={cfg.side} sliding={false} you={L.od_you!} />
               </div>
-              <Note>{L.od_cap}</Note>
-            </div>
-          )}
-        </Step>
+            )}
+          </Row>
 
-        {/* 4. Installation */}
-        <Step n={4} title={L.step_install!}>
-          <div className="flex flex-col gap-2">
-            {numInput(L.wall!, cfg.wallCm, (n) => set({ wallCm: n }), 8, 50)}
-            {problem === "wall_range" && <p className="text-sm text-rust">{L.wall}</p>}
-            <Note>{L.wall_hint}</Note>
-          </div>
-          {!fb && (
-            <div className="flex flex-col gap-2">
-              {sub(L.ext!)}
-              <div className="flex flex-wrap gap-4">
-                {numInput(L.ext_top!, cfg.frameTopCm, (n) => set({ frameTopCm: n }), 7, 50)}
-                {numInput(L.ext_side!, cfg.frameSideCm, (n) => set({ frameSideCm: n }), 7, 50)}
-              </div>
-              {problem === "frame_range" && <p className="text-sm text-rust">{L.ext_hint}</p>}
-              <Note>{L.ext_hint}</Note>
-              {sub(L.motif!)}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {MOTIFS.map((m) => (
-                  <Opt
-                    key={m}
-                    active={cfg.motif === m}
-                    disabled={!widened && m !== "plain"}
-                    why={L.motif_hint}
-                    title={L[`m_${m}`]!}
-                    desc={L[`m_${m}_d`]}
-                    icon={<Motif m={m} />}
-                    onClick={() => set({ motif: m })}
-                  />
-                ))}
-              </div>
-              <Note>{L.motif_hint}</Note>
+          {/* Installation */}
+          <Row
+            title={L.step_install!}
+            value={[
+              `${cfg.wallCm} cm`,
+              widened ? tr("ext_value", { a: cfg.frameTopCm, b: cfg.frameSideCm }) : L.ext_std,
+              cfg.transom ? `${L.tr_yes} ${cfg.transomCm} cm` : L.tr_none,
+            ].join(" · ")}
+            open={open === "install"}
+            onToggle={() => toggle("install")}
+          >
+            <div className="flex flex-wrap gap-4">
+              {numInput(L.wall!, cfg.wallCm, (n) => set({ wallCm: n }), 8, 50)}
+              {!fb && numInput(L.ext_top!, cfg.frameTopCm, (n) => set({ frameTopCm: n }), 7, 50)}
+              {!fb && numInput(L.ext_side!, cfg.frameSideCm, (n) => set({ frameSideCm: n }), 7, 50)}
             </div>
-          )}
-          <div className="flex flex-col gap-2">
-            {sub(L.transom!)}
-            {transomBlock(spec) ? (
-              <Note>{L[`block_${transomBlock(spec)}`]}</Note>
+            {problem === "wall_range" && <p className="text-sm text-rust">{L.wall}</p>}
+            {problem === "frame_range" && <p className="text-sm text-rust">{L.ext_hint}</p>}
+            <Note>
+              {L.wall_hint} {!fb && L.ext_hint}
+            </Note>
+            {!fb && (
+              <div className="flex flex-col gap-2">
+                {sub(L.motif!)}
+                <div role="radiogroup" className="grid grid-cols-4 gap-3">
+                  {MOTIFS.map((m) => (
+                    <Tile
+                      key={m}
+                      active={cfg.motif === m}
+                      disabled={!widened && m !== "plain"}
+                      why={L.motif_hint}
+                      title={L[`m_${m}`]!}
+                      onClick={() => set({ motif: m })}
+                    >
+                      <Motif m={m} />
+                    </Tile>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="flex flex-col gap-2">
+              {sub(L.transom!)}
+              {transomBlock(spec) ? (
+                <Note>{L[`block_${transomBlock(spec)}`]}</Note>
+              ) : (
+                <>
+                  <div role="radiogroup" className="flex flex-wrap items-center gap-2">
+                    <Pill active={!cfg.transom} onClick={() => set({ transom: false })}>
+                      {L.tr_none}
+                    </Pill>
+                    <Pill active={cfg.transom} onClick={() => set({ transom: true })}>
+                      {L.tr_yes}
+                    </Pill>
+                  </div>
+                  {cfg.transom &&
+                    numInput(L.tr_height!, cfg.transomCm, (n) => set({ transomCm: n }), 30, 80)}
+                  <Note>{L.transom_hint}</Note>
+                </>
+              )}
+            </div>
+          </Row>
+
+          {/* Core */}
+          <Row
+            title={L.step_core!}
+            value={L[`core_${cfg.core}`]!}
+            open={open === "core"}
+            onToggle={() => toggle("core")}
+          >
+            {coreBlock(spec) ? (
+              <Note>{L[`block_${coreBlock(spec)}`]}</Note>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2">
-                  <Opt
-                    active={!cfg.transom}
-                    title={L.tr_none!}
-                    desc={L.tr_none_d}
-                    onClick={() => set({ transom: false })}
-                  />
-                  <Opt
-                    active={cfg.transom}
-                    title={L.tr_yes!}
-                    desc={L.tr_yes_d}
-                    onClick={() => set({ transom: true })}
-                  />
+                <div role="radiogroup" className="flex flex-wrap gap-2">
+                  {(["honeycomb", "tubular"] as const).map((k) => (
+                    <Pill key={k} active={cfg.core === k} onClick={() => set({ core: k })}>
+                      {L[`core_${k}`]}
+                    </Pill>
+                  ))}
                 </div>
-                {cfg.transom &&
-                  numInput(L.tr_height!, cfg.transomCm, (n) => set({ transomCm: n }), 30, 80)}
-                <Note>{L.transom_hint}</Note>
+                <Note>{L[`core_${cfg.core}_d`]}</Note>
               </>
             )}
-          </div>
-        </Step>
+          </Row>
 
-        {/* 5. Core */}
-        <Step n={5} title={L.step_core!}>
-          {coreBlock(spec) ? (
-            <Note>{L[`block_${coreBlock(spec)}`]}</Note>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {(["honeycomb", "tubular"] as const).map((k) => (
-                <Opt
-                  key={k}
-                  active={cfg.core === k}
-                  title={L[`core_${k}`]!}
-                  desc={L[`core_${k}_d`]}
-                  onClick={() => set({ core: k })}
-                />
-              ))}
-            </div>
-          )}
-        </Step>
+          {/* Hinges */}
+          <Row
+            title={L.step_hinge!}
+            value={sliding ? L.r_rail! : L[`hinge_${cfg.hinge}`]!}
+            open={open === "hinge"}
+            onToggle={() => toggle("hinge")}
+          >
+            {sliding ? (
+              <Note>{L.block_slide_hinge}</Note>
+            ) : (
+              <>
+                <div role="radiogroup" className="grid grid-cols-2 gap-4 sm:w-2/3">
+                  {(["hidden", "visible"] as const).map((h) => {
+                    const why = hingeBlock(h, spec);
+                    const photo = door.hingePhotos[h];
+                    return (
+                      <Tile
+                        key={h}
+                        active={cfg.hinge === h}
+                        disabled={!!why}
+                        why={why ? L[`block_${why}`] : undefined}
+                        title={L[`hinge_${h}`]!}
+                        onClick={() => set({ hinge: h })}
+                      >
+                        {photo !== null && (
+                          <AssetThumb
+                            assetId={photo}
+                            alt={L[`hinge_${h}`]!}
+                            className="bg-transparent"
+                          />
+                        )}
+                      </Tile>
+                    );
+                  })}
+                </div>
+                <Note>{L[`hinge_${cfg.hinge}_d`]}</Note>
+              </>
+            )}
+          </Row>
 
-        {/* 6. Hinges */}
-        <Step n={6} title={L.step_hinge!}>
-          {sliding ? (
-            <Note>{L.block_slide_hinge}</Note>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {(["hidden", "visible"] as const).map((h) => {
-                const why = hingeBlock(h, spec);
-                const photo = door.hingePhotos[h];
+          {/* Handle and lock */}
+          <Row
+            title={L.step_handle!}
+            value={[handle ? handle.code : "—", L[`lock_${cfg.lock}`]].join(" · ")}
+            open={open === "handle"}
+            onToggle={() => toggle("handle")}
+          >
+            {sub(L.handle!)}
+            <Note>{L.handle_separate_d}</Note>
+            {/* The chosen handle, large enough to see its shape. */}
+            {handle && (
+              <div className="flex items-center gap-5 rounded-xl bg-paper p-4 ring-1 ring-line">
+                <div className="aspect-square w-44 shrink-0 sm:w-56">
+                  {handle.photoAssetId !== null && (
+                    <AssetThumb
+                      assetId={handle.photoAssetId}
+                      alt={handle.label}
+                      kind="preview"
+                      className="bg-transparent"
+                    />
+                  )}
+                </div>
+                <div className="text-sm">
+                  <p className="font-medium">{handle.code}</p>
+                  <p className="text-stone">{handle.label}</p>
+                  <p className="mt-2 tabular-nums">{fmt(handleMinor)}</p>
+                </div>
+              </div>
+            )}
+            <div role="radiogroup" className="grid grid-cols-4 gap-3 sm:grid-cols-5">
+              {door.handles.map((h) => {
                 return (
-                  <Opt
-                    key={h}
-                    active={cfg.hinge === h}
-                    disabled={!!why}
-                    why={why ? L[`block_${why}`] : undefined}
-                    title={L[`hinge_${h}`]!}
-                    desc={why ? L[`block_${why}`] : L[`hinge_${h}_d`]}
-                    icon={
-                      photo !== null ? (
-                        <span className="block h-20 w-full">
-                          <AssetThumb assetId={photo} alt={L[`hinge_${h}`]!} />
-                        </span>
-                      ) : undefined
-                    }
-                    onClick={() => set({ hinge: h })}
-                  />
+                  <Tile
+                    key={h.id}
+                    active={handleId === h.id}
+                    disabled={h.priceMinor === null}
+                    title={h.code ?? h.label}
+                    sub={h.priceMinor === null ? common.awaiting : fmt(h.priceMinor)}
+                    onClick={() => setHandleId((c) => (c === h.id ? null : h.id))}
+                  >
+                    {h.photoAssetId !== null && (
+                      <AssetThumb
+                        assetId={h.photoAssetId}
+                        alt={h.label}
+                        className="bg-transparent"
+                      />
+                    )}
+                  </Tile>
                 );
               })}
             </div>
-          )}
-        </Step>
-
-        {/* 7. Handle and lock */}
-        <Step n={7} title={L.step_handle!}>
-          {sub(L.handle!)}
-          {!stdHandle && <Note>{common.noStandard}</Note>}
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {door.handles.map((h) => {
-              const add = optionPriceMinor(h.id, stdHandle?.id ?? null, h.priceMinor);
-              return (
-                <li key={h.id}>
-                  <button
-                    type="button"
-                    disabled={add === null}
-                    aria-pressed={handleId === h.id}
-                    title={h.label}
-                    onClick={() =>
-                      setHandleId((c) => (c === h.id ? (stdHandle?.id ?? null) : h.id))
-                    }
-                    className="flex w-full flex-col items-center gap-1 rounded-[var(--radius-card)] border border-line bg-paper p-1.5 text-center text-[11px] leading-tight disabled:opacity-50 aria-pressed:border-ink aria-pressed:ring-1 aria-pressed:ring-ink"
+            {sub(L.lock!)}
+            <div role="radiogroup" className="flex flex-wrap gap-2">
+              {(["key", "none", "wc"] as const).map((l) => {
+                const why = lockBlock(l, spec);
+                return (
+                  <Pill
+                    key={l}
+                    active={cfg.lock === l}
+                    disabled={!!why}
+                    why={why ? L[`block_${why}`] : undefined}
+                    onClick={() => set({ lock: l })}
                   >
-                    <span className="block aspect-square w-full">
-                      {h.photoAssetId !== null && (
-                        <AssetThumb assetId={h.photoAssetId} alt={h.label} />
-                      )}
-                    </span>
-                    <span className="font-medium">{h.code}</span>
-                    <span className="text-stone">
-                      {h.standard
-                        ? common.standard
-                        : add === null
-                          ? common.awaiting
-                          : `+${fmt(add)}`}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {sub(L.lock!)}
-          <div className="grid grid-cols-3 gap-2">
-            {(["key", "none", "wc"] as const).map((l) => {
-              const why = lockBlock(l, spec);
-              return (
-                <Opt
-                  key={l}
-                  active={cfg.lock === l}
-                  disabled={!!why}
-                  why={why ? L[`block_${why}`] : undefined}
-                  title={L[`lock_${l}`]!}
-                  desc={L[`lock_${l}_d`]}
-                  icon={<LockIcon l={l} />}
-                  onClick={() => set({ lock: l })}
-                />
-              );
-            })}
-          </div>
-        </Step>
-      </div>
-
-      {/* Preview, summary, price, add */}
-      <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto">
-        <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-paper p-5">
-          <div>
-            <h2 className="font-[family-name:var(--font-sans)] text-xl tracking-wide uppercase">
-              {door.name}
-            </h2>
-            {door.code && (
-              <p className="text-xs text-stone">
-                {common.code}: {door.code}
-              </p>
-            )}
-          </div>
-          {door.catalogPhoto.id !== null && (
-            <div className="grid grid-cols-2 items-end gap-3 rounded-[var(--radius-card)] bg-sand/50 p-3">
-              <figure className="flex flex-col items-center gap-2">
-                <span className="block h-64 w-full">
-                  <AssetThumb
-                    assetId={door.catalogPhoto.id}
-                    kind="preview"
-                    alt={door.name}
-                    className="bg-transparent"
-                  />
-                </span>
-                <figcaption className="eyebrow">{L.pv_orig}</figcaption>
-              </figure>
-              <figure className="flex flex-col items-center gap-2">
-                {door.catalogPhoto.doorOnly ? (
-                  <DoorPreview
-                    photoUrl={`/api/media/${door.catalogPhoto.id}/preview`}
-                    config={cfg}
-                    leafHex={cb ? null : hexOf(cfg.color)}
-                    frameHex={cfg.frame === "same" ? null : hexOf(cfg.frame)}
-                    mirrored={(spec.nat === "right") !== (cfg.side === "right")}
-                    labels={{ width: common.width!, height: common.height! }}
-                  />
-                ) : (
-                  <p className="text-xs text-stone">{L.pv_no_recolor}</p>
-                )}
-                <figcaption className="eyebrow">{L.pv_new}</figcaption>
-              </figure>
+                    {L[`lock_${l}`]}
+                  </Pill>
+                );
+              })}
             </div>
-          )}
-          <p className="text-xs text-stone">{L.pv_cap}</p>
+            <Note>{L[`lock_${cfg.lock}_d`]}</Note>
+          </Row>
+        </div>
 
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-3 text-sm">
-            {summary.map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="text-stone">{k}</dt>
-                <dd className="text-right">{v}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {priced ? (
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-line pt-3 text-sm">
+        {/* Price breakdown and the whole selection, folded */}
+        {priced && (
+          <details className="group border-b border-line">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-sm [&::-webkit-details-marker]:hidden">
+              <span className="text-stone">{L.price_detail}</span>
+              <span className="tabular-nums">{unit !== null ? fmt(unit) : "—"}</span>
+            </summary>
+            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 pb-5 text-sm">
               {priced.lines.map((l) => (
                 <div key={l.key} className="contents">
-                  <dt>{tr(`p_${l.key}`, { n: l.n ?? "" })}</dt>
+                  <dt className="text-stone">{tr(`p_${l.key}`, { n: l.n ?? "" })}</dt>
                   <dd className="text-right tabular-nums">
                     {l.key === "base"
                       ? fmt(l.minor)
@@ -768,24 +955,45 @@ export function DoorConfigurator({
                   </dd>
                 </div>
               ))}
-              {handleMinor > 0 && (
+              {handle && (
                 <>
-                  <dt>{L.p_handle}</dt>
+                  <dt className="text-stone">
+                    {L.p_handle} {handle.code} ({L.handle_separate})
+                  </dt>
                   <dd className="text-right tabular-nums">+{fmt(handleMinor)}</dd>
                 </>
               )}
-              <dt className="border-t border-line pt-2 font-medium">{L.unit}</dt>
-              <dd className="border-t border-line pt-2 text-right font-[family-name:var(--font-sans)] text-xl tabular-nums">
-                {unit !== null ? fmt(unit) : "—"}
-              </dd>
             </dl>
-          ) : (
-            <p className="text-sm text-stone">{common.priceAwaiting}</p>
-          )}
-          <p className="text-xs text-stone">{common.vatNote}</p>
+          </details>
+        )}
+        <details className="group border-b border-line">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-sm text-stone [&::-webkit-details-marker]:hidden">
+            {L.summary}
+            <span
+              aria-hidden
+              className="text-lg leading-none transition-transform group-open:rotate-45"
+            >
+              +
+            </span>
+          </summary>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 pb-5 text-sm">
+            {summary.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-stone">{k}</dt>
+                <dd className="text-right">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
 
-          <div className="flex items-center justify-between gap-4 border-t border-line pt-3">
-            <div className="flex items-center" role="group" aria-label={common.quantity}>
+        {/* Quantity, total and add — stays in reach at the bottom of the screen. */}
+        <div className="sticky bottom-0 z-10 mt-6 flex flex-col gap-3 bg-ivory/95 py-4 backdrop-blur">
+          <div className="flex items-center justify-between gap-4">
+            <div
+              className="flex items-center rounded-full border border-line bg-paper"
+              role="group"
+              aria-label={common.quantity}
+            >
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -794,9 +1002,7 @@ export function DoorConfigurator({
               >
                 −
               </button>
-              <span className="flex size-11 items-center justify-center border border-line bg-paper text-sm">
-                {qty}
-              </span>
+              <span className="w-8 text-center text-sm tabular-nums">{qty}</span>
               <button
                 type="button"
                 onClick={() => setQty((q) => q + 1)}
@@ -806,28 +1012,28 @@ export function DoorConfigurator({
                 +
               </button>
             </div>
-            <p className="text-right text-sm tabular-nums">
-              {unit !== null
+            <p className="text-right font-[family-name:var(--font-sans)] text-lg tabular-nums">
+              {each !== null
                 ? qty > 1
-                  ? `${qty} × ${fmt(unit)} = ${fmt(qty * unit)}`
-                  : fmt(unit)
+                  ? `${qty} × ${fmt(each)} = ${fmt(qty * each)}`
+                  : fmt(each)
                 : ""}
             </p>
           </div>
-
           {offerTarget && (
             <form action={addFromCatalogAction} className="flex flex-col gap-2">
               <input type="hidden" name="locale" value={offerTarget.locale} />
               <input type="hidden" name="sellableId" value={door.sellableId} />
               <input type="hidden" name="door" value={JSON.stringify(doorFields)} />
               <input type="hidden" name="qty" value={qty} />
-              <label className="flex items-center gap-2 text-xs text-stone">
-                {common.chooseOffer}
+              {handle && <input type="hidden" name="handleSellableId" value={handle.id} />}
+              <div className="flex gap-2">
                 <select
                   name="offerId"
                   value={target}
+                  aria-label={common.chooseOffer}
                   onChange={(e) => setTarget(e.target.value)}
-                  className="min-h-11 min-w-0 flex-1 border border-line bg-paper px-2 text-sm text-ink"
+                  className="min-h-12 max-w-[45%] min-w-0 rounded-full border border-line bg-paper px-4 text-sm text-ink"
                 >
                   <option value="cart">{common.cartOption}</option>
                   {offerTarget.drafts.map((d) => (
@@ -836,31 +1042,40 @@ export function DoorConfigurator({
                     </option>
                   ))}
                 </select>
-              </label>
-              <button
-                type={target === "cart" ? "button" : "submit"}
-                disabled={unit === null}
-                onClick={
-                  target === "cart"
-                    ? () => {
-                        const name = `${door.name} — ${cfg.widthCm} × ${cfg.heightCm} cm${cfg.color !== "orig" ? `, ${colorName(cfg.color)}` : ""}`;
-                        addToCart({
-                          sellableId: door.sellableId,
-                          material: null,
-                          materialText: "",
-                          door: doorFields,
-                          qty,
-                          name,
-                          price: unit === null ? null : fmt(unit),
-                        });
-                        setAdded(common.addedToCart!.replace("{name}", name));
-                      }
-                    : undefined
-                }
-                className="min-h-12 w-full bg-ink text-sm tracking-widest text-ivory hover:bg-bronze-dark disabled:opacity-50"
-              >
-                {common.addToOffer}
-              </button>
+                <button
+                  type={target === "cart" ? "button" : "submit"}
+                  disabled={unit === null}
+                  onClick={
+                    target === "cart"
+                      ? () => {
+                          const name = `${door.name} — ${cfg.widthCm} × ${cfg.heightCm} cm${cfg.color !== "orig" ? `, ${colorName(cfg.color)}` : ""}`;
+                          addToCart({
+                            sellableId: door.sellableId,
+                            material: null,
+                            materialText: "",
+                            door: doorFields,
+                            qty,
+                            name,
+                            price: unit === null ? null : fmt(unit),
+                          });
+                          if (handle)
+                            addToCart({
+                              sellableId: handle.id,
+                              material: null,
+                              materialText: "",
+                              qty,
+                              name: `${L.handle} ${handle.code} — ${handle.label}`,
+                              price: fmt(handleMinor),
+                            });
+                          setAdded(common.addedToCart!.replace("{name}", name));
+                        }
+                      : undefined
+                  }
+                  className="min-h-12 flex-1 rounded-full bg-ink text-sm tracking-widest text-ivory hover:bg-bronze-dark disabled:opacity-50"
+                >
+                  {common.addToOffer}
+                </button>
+              </div>
               {added && (
                 <p role="status" className="text-center text-sm text-moss">
                   {added}{" "}
@@ -872,7 +1087,7 @@ export function DoorConfigurator({
             </form>
           )}
         </div>
-      </aside>
+      </div>
     </div>
   );
 }

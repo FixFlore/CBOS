@@ -17,3 +17,6 @@ docs/interview/source/raw/
 
 # local server tools (caddy.exe)
 /tools/
+
+# launch videos made with /brag (output and work files)
+brag-output*/

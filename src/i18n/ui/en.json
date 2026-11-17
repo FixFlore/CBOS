@@ -599,6 +599,10 @@
     "make_offer": "Make the offer"
   },
   "doors": {
+    "play_opening": "See it open in 3D",
+    "close": "Close",
+    "price_detail": "Price breakdown",
+    "summary": "Your selection",
     "step_size": "Size",
     "width": "Width",
     "height": "Height",
@@ -743,6 +747,8 @@
     "p_tubular": "Tubular core",
     "p_hinge_visible": "Visible hinges ({n} pcs)",
     "p_transom": "Fanlight ({n} cm)",
+    "handle_separate": "sold separately",
+    "handle_separate_d": "The handle is sold separately, as its own offer line.",
     "p_handle": "Handle",
     "unit": "Unit price",
     "kind": "Type"

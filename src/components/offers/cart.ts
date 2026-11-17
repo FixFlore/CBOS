@@ -7,11 +7,11 @@ import type { DoorConfig } from "@/lib/shared/door-pricing";
 // the server prices every line again when the offer is made.
 // ponytail: per-device cart; move to a table if sales need the same cart on several devices.
 
-/** A configured door: size and handle, plus the configurator's other choices (ADR-030). */
+/** A configured door: size, plus the configurator's other choices (ADR-030). */
 export type CartDoor = {
   widthCm: number | null;
   heightCm: number | null;
-  handleId: number | null;
+  handleId?: number | null; // older carts only: the handle is its own cart item now
 } & Partial<Omit<DoorConfig, "widthCm" | "heightCm">>;
 
 export type CartItem = {

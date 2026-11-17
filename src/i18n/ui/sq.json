@@ -599,6 +599,10 @@
     "make_offer": "Bëj ofertën"
   },
   "doors": {
+    "play_opening": "Shiko hapjen 3D",
+    "close": "Mbyll",
+    "price_detail": "Llogaritja e çmimit",
+    "summary": "Përmbledhja e zgjedhjes",
     "step_size": "Përmasat",
     "width": "Gjerësia",
     "height": "Lartësia",
@@ -743,6 +747,8 @@
     "p_tubular": "Mbushje tubolare",
     "p_hinge_visible": "Mentesha të dukshme ({n} copë)",
     "p_transom": "Dritare sipër ({n} cm)",
+    "handle_separate": "shitet veç",
+    "handle_separate_d": "Doreza shitet veç, si rresht më vete në ofertë.",
     "p_handle": "Doreza",
     "unit": "Çmimi për njësi",
     "kind": "Lloji"

@@ -4,6 +4,7 @@ import { DoorConfigurator } from "@/components/catalog/door-configurator";
 import { Gallery } from "@/components/catalog/gallery";
 import { SelectionProvider } from "@/components/catalog/selection-context";
 import { Breadcrumb } from "@/components/catalog/shared";
+import { DOOR_LAYOUTS } from "@/lib/shared/door-layouts";
 import { getDictionary, t, type Locale } from "@/lib/shared/i18n";
 import type { Context } from "@/server/context";
 import { can } from "@/server/auth/permissions";
@@ -56,16 +57,13 @@ export async function DoorView({
           { label: door.name },
         ]}
       />
-      <header className="mb-8 max-w-3xl">
-        <p className="eyebrow mb-2">{t(dict, "doors.eyebrow")}</p>
-        <h1 className="mb-3 font-[family-name:var(--font-sans)] text-3xl tracking-wide uppercase">
-          {t(dict, "catalog.door_title", { name: door.name })}
-        </h1>
-        <p className="text-sm leading-relaxed text-stone">{t(dict, "doors.intro")}</p>
+      {/* The door's name and price are in the configurator; here only the page title. */}
+      <header className="mb-6 flex items-baseline justify-between gap-4">
+        <h1 className="eyebrow">{t(dict, "doors.eyebrow")}</h1>
         {can(ctx, "products.prices.edit") && (
           <a
             href={`/${locale}/catalog/door/${slug}/prices`}
-            className="mt-3 inline-block text-xs underline"
+            className="text-xs text-stone underline hover:text-ink"
           >
             {t(dict, "catalog.change_prices")}
           </a>
@@ -85,6 +83,7 @@ export async function DoorView({
           catalogPhoto: door.catalogPhoto,
           handles: door.handles.map((h) => ({ ...h, label: h.label[locale] })),
           hingePhotos: door.hingePhotos,
+          layers: door.layers && { ...door.layers, layout: DOOR_LAYOUTS[door.name] ?? null },
         }}
         doorsHref={`/${locale}/catalog/door`}
         offerTarget={offerTarget}

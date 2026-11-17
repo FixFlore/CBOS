@@ -353,6 +353,16 @@ lock free. **Assumption to confirm:** the free height is 200 cm or the door's ow
 when taller (e.g. 250 cm models). "Your door" is the catalogue photo redrawn in the browser
 (colour, size, side, frame, fanlight) — nothing stored, originals untouched (ADR-025).
 
+**Amendment 2026-10-30 (handles sold separately):** owner list `Dorezat e Dyerve 2222.xlsx`
+(17 handles, own photos and prices) replaces the handle option values 001–010, and the owner
+decided a handle is **sold separately**: it is a product of its own (`category = 'door'`,
+`kind = 'handle'`, migration 0019/0020) with one sellable and dated prices in the normal price
+list, applied with `npm run catalog:sync-handles` (handles not in the list are archived). A door
+line no longer includes a handle; the configurator adds the picked handle as a second offer line
+with the same quantity, both or neither (`addDoorWithHandle`). The old 001–010 option values stay
+in the database (history) but are no longer offered. **Open:** the sheet's headers mention 21
+black + 13 chrome handles, only 17 rows are listed.
+
 ### ADR-031 — Roles, permissions and showroom scope · accepted · 2026-10-05
 **Context:** the owner asked for a simple, expandable user hierarchy (Owner, Showroom Manager,
 Sales Team, System Admin; Finance later) with showroom scoping, and decided (2026-10-05):

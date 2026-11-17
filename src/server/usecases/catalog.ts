@@ -81,7 +81,7 @@ export type SofaCard = {
   id: number;
   slug: string;
   name: string;
-  kind: "sofa" | "corner" | "door";
+  kind: "sofa" | "corner" | "door" | "handle";
   coverAssetId: number | null;
   photos: number;
   pieces: number;

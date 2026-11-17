@@ -1,0 +1,124 @@
+{
+  "sourceRef": "Dorezat e Dyerve 2222.xlsx (2026-10-30)",
+  "handles": [
+    {
+      "code": "3",
+      "labelSq": "E zezë — rozetë katrore, me cilindër euro",
+      "labelEn": "Black — square rosette, euro cylinder lever",
+      "priceEur": 20,
+      "photoFolder": "Dyer/Doreza/2026/3"
+    },
+    {
+      "code": "5",
+      "labelSq": "E zezë — rozetë e fshehur, dorezë e sheshtë minimaliste",
+      "labelEn": "Black — concealed rose, minimalist flat lever",
+      "priceEur": 30,
+      "photoFolder": "Dyer/Doreza/2026/5"
+    },
+    {
+      "code": "6",
+      "labelSq": "E zezë — rozetë katrore, dorezë këndore moderne",
+      "labelEn": "Black — square rosette, modern angular lever",
+      "priceEur": 20,
+      "photoFolder": "Dyer/Doreza/2026/6"
+    },
+    {
+      "code": "8",
+      "labelSq": "E zezë — rozetë katrore, dorezë e hollë me skaj të pjerrët",
+      "labelEn": "Black — square rosette, slimline bevelled lever",
+      "priceEur": 30,
+      "photoFolder": "Dyer/Doreza/2026/8"
+    },
+    {
+      "code": "9",
+      "labelSq": "E zezë — rozetë katrore, dorezë në formë pyke",
+      "labelEn": "Black — square rosette, angled wedge lever",
+      "priceEur": 30,
+      "photoFolder": "Dyer/Doreza/2026/9"
+    },
+    {
+      "code": "11",
+      "labelSq": "E zezë — rozetë katrore, dorezë këndore moderne",
+      "labelEn": "Black — square rosette, modern angular lever",
+      "priceEur": 20,
+      "photoFolder": "Dyer/Doreza/2026/11"
+    },
+    {
+      "code": "12",
+      "labelSq": "E zezë — rozetë katrore, dorezë e hollë që ngushtohet",
+      "labelEn": "Black — square rosette, slim tapered lever",
+      "priceEur": 30,
+      "photoFolder": "Dyer/Doreza/2026/12"
+    },
+    {
+      "code": "13",
+      "labelSq": "E zezë — rozetë katrore, dorezë këndore moderne",
+      "labelEn": "Black — square rosette, modern angular lever",
+      "priceEur": 30,
+      "photoFolder": "Dyer/Doreza/2026/13"
+    },
+    {
+      "code": "14",
+      "labelSq": "E zezë — rozetë katrore, dorezë e skalitur me faseta",
+      "labelEn": "Black — square rosette, faceted sculpted lever",
+      "priceEur": 20,
+      "photoFolder": "Dyer/Doreza/2026/14"
+    },
+    {
+      "code": "15",
+      "labelSq": "E zezë — montim i fshehur, dorezë shufër e integruar",
+      "labelEn": "Black — concealed mount, integrated bar grip",
+      "priceEur": 30,
+      "photoFolder": "Dyer/Doreza/2026/15"
+    },
+    {
+      "code": "17",
+      "labelSq": "E zezë — rozetë e rrumbullakët, dorezë tubulare 90°",
+      "labelEn": "Black — round rosette, tubular 90° lever",
+      "priceEur": 40,
+      "photoFolder": "Dyer/Doreza/2026/17"
+    },
+    {
+      "code": "18",
+      "labelSq": "E zezë — rozetë katrore, dorezë tubulare",
+      "labelEn": "Black — square rosette, tubular lever",
+      "priceEur": 20,
+      "photoFolder": "Dyer/Doreza/2026/18"
+    },
+    {
+      "code": "19",
+      "labelSq": "E zezë — rozetë e rrumbullakët, dorezë e zbrazët",
+      "labelEn": "Black — round rosette, architectural hollow lever",
+      "priceEur": 30,
+      "photoFolder": "Dyer/Doreza/2026/19"
+    },
+    {
+      "code": "20",
+      "labelSq": "E zezë — rozetë katrore, dorezë me brazda",
+      "labelEn": "Black — square rosette, fluted lever",
+      "priceEur": 20,
+      "photoFolder": "Dyer/Doreza/2026/20"
+    },
+    {
+      "code": "21",
+      "labelSq": "E zezë — rozetë katrore, dorezë drejtkëndore e sheshtë",
+      "labelEn": "Black — square rosette, rectangular flat lever",
+      "priceEur": 20,
+      "photoFolder": "Dyer/Doreza/2026/21"
+    },
+    {
+      "code": "34",
+      "labelSq": "Krom / satinë — rozetë katrore, dorezë cilindrike e drejtë",
+      "labelEn": "Chrome / satin — square rosette, straight cylindrical lever",
+      "priceEur": 20,
+      "photoFolder": "Dyer/Doreza/2026/34"
+    },
+    {
+      "code": "35",
+      "labelSq": "E bardhë — rozetë e fshehur, dorezë minimaliste",
+      "labelEn": "White — concealed rose, minimalist lever",
+      "priceEur": 30,
+      "photoFolder": "Dyer/Doreza/2026/35"
+    }
+  ]
+}

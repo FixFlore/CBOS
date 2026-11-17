@@ -9,7 +9,7 @@ import { getRequestContext } from "../auth/request-context";
 import { isAppError } from "../errors";
 import { logger } from "../logger";
 import {
-  addCatalogLine,
+  addDoorWithHandle,
   addCustomLine,
   createClient,
   createOfferFromCart,
@@ -193,15 +193,19 @@ export async function discardDraftAction(f: FormData) {
 /** From the catalog page: the chosen size (or the whole set) into one of the user's draft offers. */
 export async function addFromCatalogAction(f: FormData) {
   await run(f, offerBack(f), (ctx) =>
-    addCatalogLine(ctx, {
-      offerId: num(f, "offerId"),
-      version: getOffer(ctx, num(f, "offerId")).revision.version,
-      sellableId: num(f, str(f, "setId") ? "setId" : "sellableId"),
-      material: str(f, "material") || null,
-      materialText: str(f, "materialText"),
-      door: str(f, "door") ? json(str(f, "door")) : null,
-      qty: num(f, "qty"),
-    }),
+    addDoorWithHandle(
+      ctx,
+      {
+        offerId: num(f, "offerId"),
+        version: getOffer(ctx, num(f, "offerId")).revision.version,
+        sellableId: num(f, str(f, "setId") ? "setId" : "sellableId"),
+        material: str(f, "material") || null,
+        materialText: str(f, "materialText"),
+        door: str(f, "door") ? json(str(f, "door")) : null,
+        qty: num(f, "qty"),
+      },
+      str(f, "handleSellableId") ? num(f, "handleSellableId") : null,
+    ),
   );
 }
 

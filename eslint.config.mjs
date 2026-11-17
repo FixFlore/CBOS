@@ -27,6 +27,7 @@ export default defineConfig([
     "build/**",
     "next-env.d.ts",
     "data/**",
+    "brag-output*/**",
     "drizzle/**",
     "playwright-report/**",
     "test-results/**",

@@ -496,7 +496,9 @@ export function addCatalogLine(ctx: Context, raw: unknown) {
     if (!row) throw new ValidationError("no price", { reason: "no_price" });
     let local: number;
     let door: ReturnType<typeof priceDoorLine> | null = null;
-    if (product.category === "door") {
+    if (product.kind === "handle") {
+      local = row.amountMinor; // a door handle, sold as its own line (2026-10-30)
+    } else if (product.category === "door") {
       door = priceDoorLine(tx, product, s, row.amountMinor, input.door ?? doorChoice.parse({}));
       local = door.unitPriceMinor;
     } else {
@@ -745,6 +747,26 @@ const cartInput = z.object({
     )
     .max(100), // empty: a blank draft, e.g. for products not in the catalog
 });
+
+/**
+ * The door configurator's "Shto në ofertë": the door line plus, when one was picked, the handle as
+ * its own line (handles are sold separately, 2026-10-30). Both or neither.
+ */
+export function addDoorWithHandle(ctx: Context, raw: unknown, handleSellableId: number | null) {
+  return ctx.db.transaction(() => {
+    const result = addCatalogLine(ctx, raw);
+    if (handleSellableId !== null) {
+      const { offerId, qty } = raw as { offerId: number; qty: unknown };
+      addCatalogLine(ctx, {
+        offerId,
+        version: latestRevision(ctx.db, offerId)!.version,
+        sellableId: handleSellableId,
+        qty,
+      });
+    }
+    return result;
+  });
+}
 
 /**
  * "Bëj ofertën": a new offer (with a new or existing client) holding every cart item, each priced

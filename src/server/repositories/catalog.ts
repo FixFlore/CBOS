@@ -31,7 +31,11 @@ export function findProduct(db: Tx, id: number) {
   return db.select().from(products).where(eq(products.id, id)).get();
 }
 
-export function findProductByName(db: Tx, name: string, kind: "sofa" | "corner" | "door") {
+export function findProductByName(
+  db: Tx,
+  name: string,
+  kind: "sofa" | "corner" | "door" | "handle",
+) {
   return db
     .select()
     .from(products)

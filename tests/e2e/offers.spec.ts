@@ -120,9 +120,7 @@ test("sales collects products in the cart and makes one offer for a new client",
   await expect(page.getByText(/Shporta është bosh/)).toBeVisible();
 });
 
-test("sales configures a door in the 7-step configurator and makes an offer from the cart", async ({
-  page,
-}) => {
+test("sales configures a door step by step and makes an offer from the cart", async ({ page }) => {
   await page.goto("/sq/login");
   await page.locator('input[name="email"]').fill("sales@e2e.test");
   await page.locator('input[name="password"]').fill(E2E_ENV.E2E_SALES_PASSWORD);
@@ -131,16 +129,19 @@ test("sales configures a door in the 7-step configurator and makes an offer from
 
   await page.goto("/sq/catalog/door");
   await page.getByRole("link", { name: /^RIGA/ }).first().click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dera RIGA");
-  const panel = page.locator("main aside");
+  await expect(page.getByRole("heading", { level: 2, name: "Dera RIGA" })).toBeVisible();
+  const panel = page.locator("main");
   await expect(panel.getByText(/^440,00\s€$/).first()).toBeVisible();
 
-  // 110 cm wide (+40 €: over 100 cm), visible hinges (−3 × 20 €) → 420 €.
-  await page.getByRole("button", { name: "110 cm" }).click();
+  // One step open at a time. 110 cm wide (+40 €: over 100 cm), visible hinges (−3 × 20 €) → 420 €.
+  await page.getByRole("button", { name: /^Përmasat/ }).click();
+  await page.getByRole("radio", { name: "110", exact: true }).click();
+  await page.getByRole("button", { name: /^Menteshat/ }).click();
   await page.getByRole("radio", { name: /Mentesha të dukshme/ }).click();
   await expect(panel.getByText(/^420,00\s€$/).first()).toBeVisible();
-  // Handles have no price and no standard yet: they cannot be chosen.
-  await expect(page.getByRole("button", { name: /^001/ })).toBeDisabled();
+  // Handles are sold separately, as their own offer line; none is picked here.
+  await page.getByRole("button", { name: /^Doreza dhe brava/ }).click();
+  await expect(panel.getByText(/Doreza shitet veç/)).toBeVisible();
 
   await panel.getByRole("button", { name: "Shto në ofertë" }).click();
   await panel.getByRole("link", { name: /Shiko shportën/ }).click();

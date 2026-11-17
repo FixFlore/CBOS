@@ -134,6 +134,20 @@
       "when": 1791375498609,
       "tag": "0018_door_spec",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1793370084796,
+      "tag": "0019_door_handles",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1793370090506,
+      "tag": "0020_door_handles_invariants",
+      "breakpoints": true
     }
   ]
 }

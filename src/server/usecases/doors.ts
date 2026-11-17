@@ -10,7 +10,6 @@ import {
   colorBlock,
   configProblem,
   normalize,
-  optionPriceMinor,
   priceDoor,
   standardConfig,
   type DoorConfig,
@@ -19,7 +18,6 @@ import {
 import { getDictionary, t, type MessageKey } from "@/lib/shared/i18n";
 import { NotFoundError, ValidationError } from "../errors";
 import {
-  currentOptionPrices,
   currentPrices,
   findPriceList,
   findProduct,
@@ -31,11 +29,16 @@ import {
   insertSellable,
   listActiveProducts,
   listOptionValues,
-  listProductDefaults,
   listSellables,
   setProductDefault,
+  updateProduct,
 } from "../repositories/catalog";
-import { findAssetById, listFolderAssetIds, listFolderGroups } from "../repositories/media";
+import {
+  findAssetById,
+  folderAssetsByFileName,
+  listFolderAssetIds,
+  listFolderGroups,
+} from "../repositories/media";
 import { recordAudit } from "./audit";
 import { coverOf, productPhotoIds, productSlug } from "./catalog";
 import { hiddenFor } from "./prototype-catalog";
@@ -260,7 +263,10 @@ function coverInfo(ctx: Context, id: number | null) {
 export function listDoorCatalog(ctx: Context): DoorCard[] {
   authorize(ctx, "products.view");
   authorize(ctx, "products.prices.view");
-  return doorCards(ctx, listActiveProducts(ctx.db, "door"));
+  return doorCards(
+    ctx,
+    listActiveProducts(ctx.db, "door").filter((p) => p.kind === "door"),
+  );
 }
 
 export type DoorOption = {
@@ -275,24 +281,134 @@ export type DoorOption = {
 const firstPhoto = (ctx: Context, folder: string | null) =>
   folder ? (listFolderAssetIds(ctx.db, folder, hiddenFor(ctx))[0] ?? null) : null;
 
-/** The handles (hinges are a rule now: concealed or visible). */
-function doorHandles(ctx: Context, productId: number): DoorOption[] {
-  const values = listOptionValues(ctx.db, "door").filter((v) => v.group === "handle");
-  const prices = currentOptionPrices(
+/** A handle's tile: its cut-out product shot (transparent image) when it has one, else the first photo. */
+function handlePhoto(ctx: Context, folder: string | null) {
+  if (!folder) return null;
+  const ids = listFolderAssetIds(ctx.db, folder, hiddenFor(ctx));
+  return ids.find((id) => findAssetById(ctx.db, id)?.hasAlpha) ?? ids[0] ?? null;
+}
+
+/**
+ * The handles: products of kind "handle", sold as their own offer line (owner, 2026-10-30) — the
+ * door's price does not include one. `id` is the handle's sellable.
+ */
+function doorHandles(ctx: Context): DoorOption[] {
+  const handles = listActiveProducts(ctx.db, "door").filter((p) => p.kind === "handle");
+  const sells = listSellables(
+    ctx.db,
+    handles.map((h) => h.id),
+  );
+  const prices = currentPrices(
     ctx.db,
     priceList(ctx.db).id,
-    values.map((v) => v.id),
+    sells.map((s) => s.id),
     nowIso(),
   );
-  const defaults = listProductDefaults(ctx.db, [productId]);
-  return values.map((v) => ({
-    id: v.id,
-    code: v.code,
-    label: { sq: v.labelSq, en: v.labelEn },
-    priceMinor: prices.get(v.id)?.amountMinor ?? null,
-    photoAssetId: firstPhoto(ctx, v.photoFolder),
-    standard: defaults.some((d) => d.group === "handle" && d.optionValueId === v.id),
-  }));
+  return handles
+    .map((h) => ({ h, s: sells.find((s) => s.productId === h.id) }))
+    .filter((x): x is { h: (typeof handles)[number]; s: (typeof sells)[number] } => !!x.s)
+    .sort((a, b) => a.s.position - b.s.position || a.h.id - b.h.id)
+    .map(({ h, s }) => ({
+      id: s.id,
+      code: s.sourceCode,
+      label: { sq: s.labelSq, en: s.labelEn },
+      priceMinor: prices.get(s.id)?.amountMinor ?? null,
+      photoAssetId: handlePhoto(ctx, h.photoFolder),
+      standard: false,
+    }));
+}
+
+// ---- door handles (sold separately; owner's list "Dorezat e Dyerve", 2026-10-30) -------------
+
+const handleSeed = z.object({
+  code: z.string().min(1), // as numbered in the owner's list
+  labelSq: z.string().min(1),
+  labelEn: z.string().min(1),
+  priceEur: z.number().nonnegative(),
+  photoFolder: z.string().nullable(),
+});
+const handlesSync = z.object({ sourceRef: z.string().min(1), handles: z.array(handleSeed) });
+export type HandlesSync = z.input<typeof handlesSync>;
+
+/**
+ * Owner: applies the handle list. New handles become products (kind "handle") with one sellable;
+ * changed prices are new dated rows (history kept); handles not in the list are archived.
+ */
+export function syncDoorHandles(ctx: Context, raw: HandlesSync) {
+  const p = authorize(ctx, "products.edit");
+  authorize(ctx, "products.prices.edit");
+  const parsed = handlesSync.safeParse(raw);
+  if (!parsed.success) throw new ValidationError("invalid handle list", parsed.error.issues);
+  const { sourceRef, handles } = parsed.data;
+  return ctx.db.transaction((tx) => {
+    const list = priceList(tx);
+    const now = nowIso();
+    const report = { created: [] as string[], prices: 0, archived: [] as string[] };
+    const keep = new Set<number>();
+    handles.forEach((h, i) => {
+      const name = `Doreza ${h.code}`;
+      let product = findProductByName(tx, name, "handle");
+      if (!product) {
+        const created = insertProduct(tx, {
+          category: "door",
+          kind: "handle",
+          name,
+          photoFolder: h.photoFolder,
+          sourceRef,
+          createdAt: now,
+          updatedAt: now,
+        });
+        product = findProduct(tx, created.id)!;
+        insertSellable(tx, {
+          productId: product.id,
+          kind: "variant",
+          labelSq: h.labelSq,
+          labelEn: h.labelEn,
+          sourceCode: h.code,
+          sourceCodeSearch: h.code.toLowerCase(),
+          unitCode: "piece",
+          position: i + 1,
+          sourceRef,
+          createdAt: now,
+          updatedAt: now,
+        });
+        report.created.push(name);
+      } else if (product.status !== "active" || product.photoFolder !== h.photoFolder) {
+        updateProduct(tx, product.id, product.version, {
+          status: "active",
+          photoFolder: h.photoFolder,
+          updatedAt: now,
+        });
+      }
+      keep.add(product.id);
+      const s = listSellables(tx, [product.id])[0]!;
+      const amount = Math.round(h.priceEur * 100);
+      if (currentPrices(tx, list.id, [s.id], now).get(s.id)?.amountMinor !== amount) {
+        insertPrice(tx, {
+          priceListId: list.id,
+          sellableId: s.id,
+          amountMinor: amount,
+          validFrom: now,
+          sourceRef,
+          createdBy: p.userId,
+          createdAt: now,
+        });
+        report.prices++;
+      }
+    });
+    for (const old of listActiveProducts(tx, "door")) {
+      if (old.kind !== "handle" || keep.has(old.id)) continue;
+      updateProduct(tx, old.id, old.version, { status: "archived", updatedAt: now });
+      report.archived.push(old.name);
+    }
+    recordAudit(tx, {
+      userId: p.userId,
+      action: "catalog.sync_handles",
+      entity: "catalog",
+      changes: { sourceRef, ...report },
+    });
+    return report;
+  });
 }
 
 /** The door's catalogue photo: its most upright photo (the door alone), else its cover. */
@@ -306,6 +422,40 @@ function catalogPhoto(ctx: Context, folder: string | null, cover: number | null)
   return best ? { id: best.id, doorOnly: best.ratio > 1.6 } : { id: cover, doorOnly: false };
 }
 
+/**
+ * 3D renders of a door as layers (owner pilot, 2026-10-28): "<photo folder>/3D" holds transparent
+ * PNGs of one size — leaf_<colour>.png, frame_<colour>.png, handle.png, hinges_visible.png,
+ * frame_shadow.png, handle_<handle code>.png (a catalogue handle on this door) — rendered with
+ * the hinges on the right. Null when the door has none.
+ */
+function doorLayers(ctx: Context, folder: string | null) {
+  if (!folder) return null;
+  const files = folderAssetsByFileName(ctx.db, `${folder}/3D`, hiddenFor(ctx));
+  const pick = (prefix: string) =>
+    Object.fromEntries(
+      [...files]
+        .filter(([f]) => f.startsWith(prefix) && f.endsWith(".png") && f !== "frame_shadow.png")
+        .map(([f, id]) => [f.slice(prefix.length, -4), id]),
+    ) as Record<string, number>;
+  const leaf = pick("leaf_");
+  if (!Object.keys(leaf).length) return null;
+  return {
+    leaf,
+    frame: pick("frame_"),
+    handle: files.get("handle.png") ?? null,
+    handles: pick("handle_"), // handle code → asset
+    hinges: files.get("hinges_visible.png") ?? null,
+    shadow: files.get("frame_shadow.png") ?? null,
+    // The opening film as frames (3D/open/open_000.jpg …), in order.
+    opening: [...folderAssetsByFileName(ctx.db, `${folder}/3D/open`, hiddenFor(ctx))]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, id]) => id),
+    hingeSide: "right" as const,
+    // The ambient room drawn behind the layers ("Ambient/room-plate.jpg", geometry in ROOM_PLATE).
+    room: folderAssetsByFileName(ctx.db, "Ambient", hiddenFor(ctx)).get("room-plate.jpg") ?? null,
+  };
+}
+
 export function getDoorProduct(ctx: Context, slug: string) {
   authorize(ctx, "products.view");
   authorize(ctx, "products.prices.view");
@@ -314,6 +464,7 @@ export function getDoorProduct(ctx: Context, slug: string) {
   if (
     !product ||
     product.category !== "door" ||
+    product.kind !== "door" ||
     product.status !== "active" ||
     productSlug(product) !== slug
   )
@@ -329,7 +480,8 @@ export function getDoorProduct(ctx: Context, slug: string) {
     photoIds: productPhotoIds(ctx, product),
     chosenCoverId: product.coverAssetId,
     catalogPhoto: catalogPhoto(ctx, product.photoFolder, card.coverAssetId),
-    handles: doorHandles(ctx, product.id),
+    handles: doorHandles(ctx),
+    layers: doorLayers(ctx, product.photoFolder),
     // Photos for the two hinge choices (H12 3D = concealed, H11 = visible).
     hingePhotos: {
       hidden: firstPhoto(ctx, hinges.find((h) => h.code === "H12")?.photoFolder ?? null),
@@ -398,7 +550,9 @@ export function priceDoorLine(
     throw new ValidationError("door without standard size", { reason: "no_price" });
   const spec = specOf(product);
   const std = { widthCm: sellable.widthMm / 10, heightCm: sellable.heightMm / 10 };
-  const { handleId, widthCm, heightCm, ...rest } = choice;
+  // handleId: older carts may still send one; the handle is its own line now.
+  const { handleId: _handle, widthCm, heightCm, ...rest } = choice;
+  void _handle;
   const chosen = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
   const cfg: DoorConfig = normalize(spec, {
     ...standardConfig(spec, std),
@@ -448,30 +602,10 @@ export function priceDoorLine(
       ),
     );
 
-  // Handle: an option value with its own price; the door's standard is included.
-  let handleMinor = 0;
-  const standardId =
-    listProductDefaults(db, [product.id]).find((x) => x.group === "handle")?.optionValueId ?? null;
-  const chosenId = handleId ?? standardId;
-  if (chosenId !== null) {
-    const v = listOptionValues(db, "door").find((x) => x.id === chosenId && x.group === "handle");
-    if (!v) throw new NotFoundError();
-    const prices = currentOptionPrices(db, priceList(db).id, [v.id], nowIso());
-    const add = optionPriceMinor(chosenId, standardId, prices.get(v.id)?.amountMinor ?? null);
-    if (add === null)
-      throw new ValidationError("option without price", { reason: "option_no_price" });
-    handleMinor = add;
-    options.push({
-      group: "handle",
-      code: v.code,
-      label: v.labelSq,
-      priceMinor: add,
-      standard: chosenId === standardId,
-    });
-  }
+  // The handle is not part of the door: it is sold as its own offer line (2026-10-30).
   options.push(opt("lock", t(d, `doors.lock_${cfg.lock}`)));
   return {
-    unitPriceMinor: lines.reduce((s, l) => s + l.minor, 0) + handleMinor,
+    unitPriceMinor: lines.reduce((s, l) => s + l.minor, 0),
     dimensionsText: sizeText,
     options,
   };

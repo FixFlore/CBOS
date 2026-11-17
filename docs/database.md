@@ -125,6 +125,13 @@ glass, veneer, entry, flush, top, origOnly, nat) filled for the 60 catalogue doo
 offer lines snapshot every choice in `offer_lines.options_json` (groups size, color, frame,
 side, wall, frame_ext, transom, core, hinge, handle, lock) with signed prices.
 
+## Implemented (door handles sold separately, 2026-10-30, ADR-030 amendment)
+
+Migration `0019_door_handles.sql` rebuilds `products` so `kind` allows `handle`;
+`0020_door_handles_invariants.sql` restores the `products_no_delete` trigger the rebuild dropped.
+A handle = product (`category door`, `kind handle`, name `Doreza <code>`) + one variant sellable
+(`source_code` = the owner's number) + dated `price_list_items`.
+
 ## Implemented (payments and invoice records, 2026-10-05, ADR-032)
 
 Migrations `0016_finance.sql` (generated: `payments`, `invoices`) and

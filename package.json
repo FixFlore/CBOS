@@ -26,6 +26,7 @@
     "catalog:import": "tsx --conditions=react-server scripts/import-sofas.ts",
     "catalog:sync": "tsx --conditions=react-server scripts/sync-sofas.ts",
     "catalog:import-doors": "tsx --conditions=react-server scripts/import-doors.ts",
+    "catalog:sync-handles": "tsx --conditions=react-server scripts/sync-handles.ts",
     "backup": "tsx --conditions=react-server scripts/backup.ts",
     "backup:restore": "tsx --conditions=react-server scripts/restore.ts",
     "backup:test": "vitest run tests/integration/backup.test.ts"

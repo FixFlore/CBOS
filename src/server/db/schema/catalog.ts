@@ -16,7 +16,8 @@ import { mediaAssets } from "./media";
 // more variant-only columns; sets are sellables of kind 'bundle' with `bundle_components`.
 
 export const PRODUCT_CATEGORIES = ["sofa", "door"] as const;
-export const PRODUCT_KINDS = ["sofa", "corner", "door"] as const;
+// "handle": a door handle sold as its own offer line (owner, 2026-10-30; ADR-030 amendment).
+export const PRODUCT_KINDS = ["sofa", "corner", "door", "handle"] as const;
 export const OPTION_GROUPS = ["handle", "hinge"] as const;
 export const CATALOG_STATUSES = ["active", "discontinued", "archived"] as const;
 export const SELLABLE_KINDS = ["variant", "bundle"] as const;
@@ -52,7 +53,7 @@ export const products = sqliteTable(
   },
   (t) => [
     check("products_category_check", sql`${t.category} IN ('sofa','door')`),
-    check("products_kind_check", sql`${t.kind} IN ('sofa','corner','door')`),
+    check("products_kind_check", sql`${t.kind} IN ('sofa','corner','door','handle')`),
     check("products_status_check", sql`${t.status} IN ('active','discontinued','archived')`),
     index("products_category_idx").on(t.category, t.status),
   ],
