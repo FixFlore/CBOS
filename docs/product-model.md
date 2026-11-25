@@ -205,3 +205,13 @@ draft ──send──▶ sent ──▶ accepted ──(owner)──▶ cancell
   `default_reservation_location` (C7), source = offer revision. Never blocked by shortfall.
 - On **cancel**: insert matching `release` movements.
 - Future delivery: `issue` (on_hand −) + `release` (reserved −) referencing an order/delivery.
+
+## Kitchen 3D configurator (catalogue only, owner 2026-11-25)
+
+Kitchens are shown, not sold, in BertoOS: `/catalog/kitchen-3d` lets staff show a kitchen design and
+adjust it roughly (front colour, wall units, worktop, handles; views front / with island / side).
+No prices, no offer lines, no catalog schema — the real kitchen is designed by the designers.
+Each option is a transparent render layer in the image library
+(`Kuzhina 3D/<design>/3D/<view>/<group>_<id>.png` over `bg.png`), produced in Blender
+(`Desktop\3D Test\Kitchen\configurator.py`). Options: `lib/shared/kitchen-options.ts`; designs:
+`KITCHEN_DESIGNS` in `server/usecases/kitchens.ts`.
