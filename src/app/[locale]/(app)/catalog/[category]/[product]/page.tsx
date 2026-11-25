@@ -29,6 +29,8 @@ import { getSofaProduct } from "@/server/usecases/catalog";
 import { listOffers } from "@/server/usecases/offers";
 import { getCatalogProduct } from "@/server/usecases/prototype-catalog";
 import { DoorView } from "./door-view";
+import { KitchenConfigurator } from "@/components/catalog/kitchen-configurator";
+import { findKitchenDesign } from "@/server/usecases/kitchens";
 
 /** Everything the product page shows, from the database (sofas) or the prototype (others). */
 type ViewModel = {
@@ -392,6 +394,8 @@ export default async function ProductPage({
     if (isAppError(e) && e.code === "not_found") notFound();
     throw e;
   }
+  // A kitchen with 3D renders: the configurator above its photos (catalogue only, 2026-11-25).
+  const kitchen3d = category === "kitchen" ? findKitchenDesign(ctx, product) : null;
   // Sofas from the database can go straight into a draft offer the user may edit.
   const role = ctx.principal?.role;
   const offerTarget: PanelOfferTarget | null =
@@ -421,6 +425,13 @@ export default async function ProductPage({
       />
       <PrototypeBanner text={vm.banner} />
       {flash}
+      {kitchen3d && (
+        <section className="mb-12">
+          <h2 className="eyebrow mb-1">{t(dict, "kitchens.title")}</h2>
+          <p className="mb-4 text-sm text-stone">{t(dict, "kitchens.banner")}</p>
+          <KitchenConfigurator name={vm.name} views={kitchen3d.views} L={dict.kitchens} />
+        </section>
+      )}
 
       <SelectionProvider>
         <div

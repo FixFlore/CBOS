@@ -1,7 +1,6 @@
 import { KITCHEN_VIEWS, type KitchenView } from "@/lib/shared/kitchen-options";
 import type { Context } from "../context";
 import { authorize } from "../auth/permissions";
-import { NotFoundError } from "../errors";
 import { folderAssetsByFileName } from "../repositories/media";
 import { hiddenFor } from "./prototype-catalog";
 
@@ -10,7 +9,8 @@ import { hiddenFor } from "./prototype-catalog";
 // byte-for-byte into the showroom folder below and ingested like any photo (ADR-025).
 // ponytail: one fixed list; a table when the designers start adding kitchens themselves.
 export const KITCHEN_DESIGNS = [
-  { slug: "showroom", name: "Showroom", folder: "Kuzhina 3D/Showroom" },
+  // slug = the kitchen's catalog product (catalog/kitchen/<slug>); renders of the showroom kitchen Nero.
+  { slug: "nero", name: "Nero", folder: "Kuzhina 3D/Showroom" },
 ] as const;
 
 export type KitchenViewLayers = { bg: number; layers: Record<string, number> };
@@ -52,11 +52,11 @@ export function listKitchenDesigns(ctx: Context) {
     }));
 }
 
-export function getKitchenDesign(ctx: Context, slug: string) {
+/** The 3D configurator of a kitchen product, or null when it has none. */
+export function findKitchenDesign(ctx: Context, slug: string) {
   authorize(ctx, "products.view");
   const d = KITCHEN_DESIGNS.find((x) => x.slug === slug);
-  if (!d) throw new NotFoundError();
+  if (!d) return null;
   const views = designViews(ctx, d.folder);
-  if (!Object.keys(views).length) throw new NotFoundError();
-  return { slug: d.slug, name: d.name, views };
+  return Object.keys(views).length ? { slug: d.slug, name: d.name, views } : null;
 }

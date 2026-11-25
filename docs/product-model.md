@@ -208,7 +208,8 @@ draft ──send──▶ sent ──▶ accepted ──(owner)──▶ cancell
 
 ## Kitchen 3D configurator (catalogue only, owner 2026-11-25)
 
-Kitchens are shown, not sold, in BertoOS: `/catalog/kitchen-3d` lets staff show a kitchen design and
+Kitchens are shown, not sold, in BertoOS: the kitchen product page (e.g. `/catalog/kitchen/nero`,
+button "Kuzhinat 3D" in the catalogue) shows its 3D configurator above the photos, so staff show it and
 adjust it roughly (front colour, wall units, worktop, handles; views front / with island / side).
 No prices, no offer lines, no catalog schema — the real kitchen is designed by the designers.
 Each option is a transparent render layer in the image library

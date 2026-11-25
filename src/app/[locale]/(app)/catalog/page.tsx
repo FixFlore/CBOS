@@ -11,7 +11,7 @@ export default async function CatalogPage({ params }: { params: Promise<{ locale
   const { ctx } = await requirePrincipal(locale);
   const dict = getDictionary(locale);
   const categories = listCategories(ctx);
-  const kitchens3d = listKitchenDesigns(ctx).length > 0;
+  const kitchens3d = listKitchenDesigns(ctx)[0]?.slug ?? null; // the button opens it
 
   return (
     <>
@@ -21,7 +21,7 @@ export default async function CatalogPage({ params }: { params: Promise<{ locale
         <div className="flex flex-wrap gap-2">
           {kitchens3d && (
             <a
-              href={`/${locale}/catalog/kitchen-3d`}
+              href={`/${locale}/catalog/kitchen/${kitchens3d}`}
               className="inline-flex min-h-11 items-center bg-ink px-5 text-sm tracking-wide text-ivory hover:bg-bronze-dark"
             >
               {t(dict, "kitchens.button")}
