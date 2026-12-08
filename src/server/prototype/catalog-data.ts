@@ -778,6 +778,127 @@ export const FACTS: Record<string, ProductFacts> = {
     setPriceEur: 3707,
     source: BEDROOM_PRICE_LIST,
   },
+  "Kids Bedroom/Indigo": {
+    variants: [
+      {
+        label: piece("Dollapi me varëse", "Wardrobe with hanging rail"),
+        code: null,
+        dimensionsText: "90x210",
+        priceEur: 310,
+      },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "80x200",
+        priceEur: 390,
+      },
+      {
+        label: piece("Tavolina e punës", "Desk"),
+        code: null,
+        dimensionsText: "77x110",
+        priceEur: 214,
+      },
+      {
+        label: piece("Dollapi me rafte", "Shelf cabinet"),
+        code: null,
+        dimensionsText: "80x200",
+        priceEur: 330,
+      },
+    ],
+    set: "i plotë",
+    setPriceEur: 1244,
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Kids Bedroom/Regina": {
+    variants: [
+      { label: piece("Dollapi", "Wardrobe"), code: null, dimensionsText: "154x215", priceEur: 480 },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "100x200",
+        priceEur: 630,
+      },
+      {
+        label: piece("Tavolina e punës", "Desk"),
+        code: null,
+        dimensionsText: "154x46",
+        priceEur: 276,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 96 },
+    ],
+    set: "i plotë",
+    setPriceEur: 1482,
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Kids Bedroom/Nina": {
+    variants: [
+      { label: piece("Dollapi", "Wardrobe"), code: null, dimensionsText: "150x210", priceEur: 600 },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "90x200",
+        priceEur: 434,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 248,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 101 },
+      { label: piece("Rafti", "Shelf"), code: null, priceEur: 190 },
+    ],
+    set: "i plotë",
+    setPriceEur: 1573,
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Kids Bedroom/Kanarine": {
+    variants: [
+      { label: piece("Dollapi", "Wardrobe"), code: null, dimensionsText: "139x200", priceEur: 456 },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "120x200",
+        priceEur: 515,
+      },
+      {
+        label: piece("Tavolina e punës", "Desk"),
+        code: null,
+        dimensionsText: "139x52x190",
+        priceEur: 312,
+      },
+      { label: piece("Komodina", "Night stand"), code: null, priceEur: 78 },
+      { label: piece("Komoda", "Chest of drawers"), code: null, priceEur: 238 },
+    ],
+    set: "i plotë",
+    setPriceEur: 1599,
+    notes: [piece("Në listën e çmimeve quhet “KANARINA”.", "Called “KANARINA” in the price list.")],
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Kids Bedroom/Ivo": {
+    variants: [
+      { label: piece("Dollapi", "Wardrobe"), code: null, dimensionsText: "135x200", priceEur: 275 },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "100x200",
+        priceEur: 522,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 148,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 90 },
+      {
+        label: piece("Raftet mbi tavolinën e punës", "Shelves above the desk"),
+        code: null,
+        priceEur: 114,
+      },
+    ],
+    set: "i plotë",
+    setPriceEur: 1149,
+    source: BEDROOM_PRICE_LIST,
+  },
   "Dinning Tabble/Asos": {
     variants: [{ label: piece("Tavolinë", "Table"), code: null, dimensionsText: "76x90x175" }],
     options: [
