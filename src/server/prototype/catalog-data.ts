@@ -236,6 +236,9 @@ export const DINING_CHAIRS: { name: string; code: string | null; priceEur: numbe
 const rooms = (first: number, chairs: string[]) =>
   Object.fromEntries(chairs.map((c, i) => [c, `Room ${String(first + i).padStart(2, "0")}.jpeg`]));
 
+/** Owner's bedroom price list (35 rooms; VAT-inclusive; the bed includes the Almero mattress). */
+const BEDROOM_PRICE_LIST = "Owner's price list “1)Katallogu i Dhomave.xlsx”, 2026-12-08";
+
 export const FACTS: Record<string, ProductFacts> = {
   "Door/Aspen": {
     variants: [{ label: piece("Derë", "Door"), code: "021", priceEur: 590 }],
@@ -607,6 +610,173 @@ export const FACTS: Record<string, ProductFacts> = {
     ],
     source:
       "Showroom price tag (Showroom/Dhoma Gjumi/Umbra/Price.jpeg), 2026-10-26; dimensions also in Bed.pdf, p. 1",
+  },
+  "Bedroom/Aspen": {
+    variants: [
+      {
+        label: piece("Dollapi", "Wardrobe"),
+        code: null,
+        dimensionsText: "270x230",
+        priceEur: 1378,
+      },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "160x200",
+        priceEur: 796,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 468,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 336 },
+    ],
+    set: "i plotë",
+    setPriceEur: 2978,
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Bedroom/Line": {
+    variants: [
+      {
+        label: piece("Dollapi", "Wardrobe"),
+        code: null,
+        dimensionsText: "270x230",
+        priceEur: 1257,
+      },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "160x200",
+        priceEur: 803,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 551,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 346 },
+    ],
+    set: "i plotë",
+    setPriceEur: 2957,
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Bedroom/Melisa": {
+    variants: [
+      { label: piece("Dollapi", "Wardrobe"), code: null, dimensionsText: "250x200", priceEur: 756 },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "160x200",
+        priceEur: 624,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 396,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 180 },
+    ],
+    set: "i plotë",
+    setPriceEur: 1956,
+    notes: [piece("Në listën e çmimeve quhet “MELISSA”.", "Called “MELISSA” in the price list.")],
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Bedroom/Oasis": {
+    variants: [
+      { label: piece("Dollapi", "Wardrobe"), code: null, dimensionsText: "250x220", priceEur: 860 },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "160x200",
+        priceEur: 580,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 320,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 330 },
+    ],
+    set: "i plotë",
+    setPriceEur: 2090,
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Bedroom/Relieve": {
+    variants: [
+      {
+        label: piece("Dollapi", "Wardrobe"),
+        code: null,
+        dimensionsText: "250x220",
+        priceEur: 1501,
+      },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "160x200",
+        priceEur: 765,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 318,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 270 },
+    ],
+    set: "i plotë",
+    setPriceEur: 2854,
+    notes: [piece("Në listën e çmimeve quhet “RELIEV”.", "Called “RELIEV” in the price list.")],
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Bedroom/Solo": {
+    variants: [
+      {
+        label: piece("Dollapi", "Wardrobe"),
+        code: null,
+        dimensionsText: "273x230",
+        priceEur: 1386,
+      },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "160x200",
+        priceEur: 1068,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 564,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 456 },
+    ],
+    set: "i plotë",
+    setPriceEur: 3474,
+    source: BEDROOM_PRICE_LIST,
+  },
+  "Bedroom/Zen": {
+    variants: [
+      {
+        label: piece("Dollapi", "Wardrobe"),
+        code: null,
+        dimensionsText: "250x230",
+        priceEur: 1367,
+      },
+      {
+        label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+        code: null,
+        dimensionsText: "160x200",
+        priceEur: 1176,
+      },
+      {
+        label: piece("Komoda me pasqyrë", "Chest of drawers with mirror"),
+        code: null,
+        priceEur: 708,
+      },
+      { label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"), code: null, priceEur: 456 },
+    ],
+    set: "i plotë",
+    setPriceEur: 3707,
+    source: BEDROOM_PRICE_LIST,
   },
   "Dinning Tabble/Asos": {
     variants: [{ label: piece("Tavolinë", "Table"), code: null, dimensionsText: "76x90x175" }],
