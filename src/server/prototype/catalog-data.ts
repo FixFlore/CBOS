@@ -239,6 +239,52 @@ const rooms = (first: number, chairs: string[]) =>
 /** Owner's bedroom price list (35 rooms; VAT-inclusive; the bed includes the Almero mattress). */
 const BEDROOM_PRICE_LIST = "Owner's price list “1)Katallogu i Dhomave.xlsx”, 2026-12-08";
 
+const CHEST_EN: Record<string, string> = {
+  "Komoda me pasqyrë": "Chest of drawers with mirror",
+  "Komoda e madhe": "Large chest of drawers",
+};
+
+/** A room from the price list: wardrobe, bed (Almero), chest, night stands (2 pcs), set total. */
+function bedroom(
+  [wardrobeSize, wardrobe]: [string, number],
+  bed: number,
+  [chestSq, chest, chestSize]: [string, number, string?],
+  nightStands?: number,
+  setPriceEur?: number,
+): ProductFacts {
+  const variants: Variant[] = [
+    {
+      label: piece("Dollapi", "Wardrobe"),
+      code: null,
+      dimensionsText: wardrobeSize,
+      priceEur: wardrobe,
+    },
+    {
+      label: piece("Shtrati me dyshek Almero", "Bed with Almero mattress"),
+      code: null,
+      dimensionsText: "160x200",
+      priceEur: bed,
+    },
+    {
+      label: piece(chestSq, CHEST_EN[chestSq]!),
+      code: null,
+      ...(chestSize ? { dimensionsText: chestSize } : {}),
+      priceEur: chest,
+    },
+  ];
+  if (nightStands)
+    variants.push({
+      label: piece("Komodinat (2 copë)", "Night stands (2 pcs)"),
+      code: null,
+      priceEur: nightStands,
+    });
+  return {
+    variants,
+    ...(setPriceEur ? { set: "i plotë", setPriceEur } : {}),
+    source: BEDROOM_PRICE_LIST,
+  };
+}
+
 export const FACTS: Record<string, ProductFacts> = {
   "Door/Aspen": {
     variants: [{ label: piece("Derë", "Door"), code: "021", priceEur: 590 }],
@@ -778,6 +824,34 @@ export const FACTS: Record<string, ProductFacts> = {
     setPriceEur: 3707,
     source: BEDROOM_PRICE_LIST,
   },
+  "Bedroom/Hera": bedroom(["254x230", 864], 588, ["Komoda me pasqyrë", 354], 204, 2010),
+  "Bedroom/Casone": {
+    ...bedroom(["225x230", 1166], 476, ["Komoda me pasqyrë", 451], 329, 2422),
+    notes: [
+      piece(
+        "Me dyshek Magniflex në vend të Almero: 3368 € (+946 €).",
+        "With a Magniflex mattress instead of Almero: 3368 € (+946 €).",
+      ),
+    ],
+  },
+  "Bedroom/Justinian": {
+    ...bedroom(["332x226", 864], 552, ["Komoda me pasqyrë", 312]),
+    notes: [
+      piece(
+        "Lista e çmimeve nuk jep çmim për setin; komodinat janë 0 € (nuk janë pjesë e setit).",
+        "The price list gives no set price; the night stands are 0 € (not part of the set).",
+      ),
+    ],
+  },
+  "Bedroom/Bora": bedroom(["230x270", 1297], 983, ["Komoda me pasqyrë", 707], 320, 3307),
+  "Bedroom/Theresa": bedroom(
+    ["250x230", 1128],
+    690,
+    ["Komoda me pasqyrë", 462, "100x50"],
+    192,
+    2472,
+  ),
+  "Bedroom/Ena": bedroom(["270x230", 1344], 670, ["Komoda e madhe", 478, "120x46"], 346, 2838),
   "Kids Bedroom/Indigo": {
     variants: [
       {
