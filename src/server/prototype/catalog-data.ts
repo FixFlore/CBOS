@@ -77,7 +77,13 @@ export const CATEGORIES: {
     showroomOnly: true,
     label: { sq: "Tavolina ngrënieje", en: "Dining tables" },
   },
-  { key: "coffee", folder: "Coffee Table", label: { sq: "Tavolina salloni", en: "Coffee tables" } },
+  {
+    key: "coffee",
+    folder: "Coffee Table",
+    showroom: "tavolina mesi",
+    showroomOnly: true,
+    label: { sq: "Tavolina salloni", en: "Coffee tables" },
+  },
   { key: "armchair", folder: "Armchair_", label: { sq: "Kolltukë", en: "Armchairs" } },
   { key: "tv", folder: "Tv Unit", label: { sq: "Njësi TV", en: "TV units" } },
 ];
@@ -285,7 +291,37 @@ function bedroom(
   };
 }
 
+/** Owner's coffee table price list (local prices, one per table; no dimensions printed). */
+const COFFEE_PRICE_LIST =
+  "Owner's price list “Tavolina Mesi Qmime Vendore.pdf” (Desktop/CIAO BERTO PRODUCTS/Tavoline Mesi), 2026-12-17";
+
+const coffee = (code: string, priceEur: number): ProductFacts => ({
+  variants: [{ label: piece("Tavolinë salloni", "Coffee table"), code, priceEur }],
+  source: COFFEE_PRICE_LIST,
+});
+
 export const FACTS: Record<string, ProductFacts> = {
+  // Photos: Showroom/tavolina mesi/<name> (Cover = AI room scene, Views = studio shots).
+  "Coffee Table/Blum": coffee("9953", 279),
+  "Coffee Table/Dora": coffee("157PL", 227),
+  "Coffee Table/Era Walnut": coffee("9909", 289),
+  "Coffee Table/Era Oak": coffee("9909", 289), // same code as Era Walnut, as printed
+  "Coffee Table/Giro": coffee("5034", 299),
+  "Coffee Table/Gaudi B": coffee("5033", 260),
+  "Coffee Table/Heritage": coffee("F11664", 359),
+  "Coffee Table/Line": coffee("9716", 330),
+  "Coffee Table/Lira": coffee("9956", 279),
+  "Coffee Table/Mea La Te": coffee("4505", 605),
+  "Coffee Table/Nero 100": coffee("49563", 675),
+  "Coffee Table/Odette": coffee("F21098", 340),
+  "Coffee Table/Oslo M-Gold": coffee("1404", 439),
+  "Coffee Table/Ria": coffee("9755", 315),
+  "Coffee Table/Rio-L": coffee("89770", 370),
+  "Coffee Table/Tiara": coffee("9892", 265),
+  "Coffee Table/Tifany": coffee("5025", 279),
+  "Coffee Table/Uma": coffee("6051", 370),
+  "Coffee Table/Unique": coffee("F21246", 462),
+  "Coffee Table/Wood": coffee("8149", 290),
   "Door/Aspen": {
     variants: [{ label: piece("Derë", "Door"), code: "021", priceEur: 590 }],
     source: "Door catalog with prices, p. 4 and p. 11",
@@ -1140,7 +1176,10 @@ export function slugOf(folder: string): string {
     .replace(/^-|-$/g, "");
 }
 
-/** Display name from the folder: "C,t Giro" → "Giro", "Walnut_" → "Walnut", "VenturA" → "Ventura". */
+/**
+ * Display name from the folder: "C,t Giro" → "Giro", "Walnut_" → "Walnut", "VenturA" → "Ventura",
+ * "Oslo M-Gold" → "Oslo M-Gold".
+ */
 export function nameOf(folder: string): string {
   const raw = (folder.split("/").pop() ?? folder)
     .replace(/^C,t\s+/i, "")
@@ -1148,6 +1187,6 @@ export function nameOf(folder: string): string {
     .trim();
   return raw
     .split(/\s+/)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .map((w) => w.toLowerCase().replace(/(^|-)\p{L}/gu, (c) => c.toUpperCase()))
     .join(" ");
 }

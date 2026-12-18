@@ -168,6 +168,8 @@ describe("prototype catalog (photo folders + verified facts)", () => {
     expect(nameOf("Coffee Table/C,t Giro")).toBe("Giro");
     expect(nameOf("Dinning Tabble/Walnut_")).toBe("Walnut");
     expect(nameOf("Door/VenturA")).toBe("Ventura");
+    expect(nameOf("Coffee Table/Oslo M-Gold")).toBe("Oslo M-Gold");
+    expect(nameOf("Coffee Table/Rio-L")).toBe("Rio-L");
     expect(slugOf("Coffee Table/C,t Giro")).toBe("c-t-giro");
     expect(slugOf("Sofa/Astana Sofa")).toBe("astana-sofa");
   });
