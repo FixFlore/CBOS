@@ -129,7 +129,7 @@ side, wall, frame_ext, transom, core, hinge, handle, lock) with signed prices.
 
 Migration `0021_company_settings.sql`: `company_settings` — one row (`id = 1`, CHECK), `data_json`
 validated by `src/server/domain/company.ts` (brand, legal details, banks, accent colour, logos as
-`data:image/...` URLs, sniffed by content), `version`, `updated_at`. No row = defaults ("BOLD OS").
+`data:image/...` URLs, sniffed by content), `version`, `updated_at`. No row = defaults ("BertoOS").
 Sent offers freeze the document part in their revision snapshot (ADR-013); revisions sent before
 0021 have no `signatureName` and use the current one. Ciao Berto's values:
 `scripts/seed/ciao-berto/company.json` (`npm run company:set`).

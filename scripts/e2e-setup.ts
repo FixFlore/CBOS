@@ -77,15 +77,15 @@ const r = await ingestFolder(ctx, { rootPath: libDir, mode: "reference" });
 // The real sofa data sheet (ADR-028), so e2e runs against the same catalog as the showroom.
 importCatalog(ctx, JSON.parse(fs.readFileSync("scripts/seed/sofas-2026-09-30.json", "utf8")));
 importDoors(ctx, JSON.parse(fs.readFileSync("scripts/seed/doors-2026-10-01.json", "utf8")));
-// A company other than Ciao Berto (ADR-035): the sample's company and logo.
-const company = JSON.parse(fs.readFileSync("scripts/sample/company.json", "utf8")) as {
+// Ciao Berto's company and logo (ADR-035), as on the live install.
+const company = JSON.parse(fs.readFileSync("scripts/seed/ciao-berto/company.json", "utf8")) as {
   images?: unknown;
 };
 delete company.images;
 updateCompanySettings(ctx, company);
 setCompanyImage(ctx, {
   field: "logo",
-  bytes: new Uint8Array(fs.readFileSync("scripts/sample/logo.svg")),
+  bytes: new Uint8Array(fs.readFileSync("scripts/seed/ciao-berto/logo.svg")),
 });
 db.$client.close();
 console.log(

@@ -17,8 +17,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // The BOLD OS sample (scripts/sample/dev.mjs) builds into its own directory.
-  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // Headless browser for server-side PDFs (ADR-033): loaded from node_modules, never bundled.
   serverExternalPackages: ["playwright-core"],

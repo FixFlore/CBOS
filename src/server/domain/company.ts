@@ -13,10 +13,10 @@ const image = z
   .default("");
 
 export const companySettingsSchema = z.object({
-  // Product name shown as the app name, e.g. "BertoOS" (Ciao Berto) or "BOLD OS" (others).
-  productName: z.string().trim().min(1).max(40).default("BOLD OS"),
+  // Product name shown as the app name.
+  productName: z.string().trim().min(1).max(40).default("BertoOS"),
   // Brand shown on the login screen, app shell and documents.
-  name: z.string().trim().min(1).max(80).default("BOLD OS"),
+  name: z.string().trim().min(1).max(80).default("BertoOS"),
   slogan: text(120),
   legalName: text(120),
   address: text(200),

@@ -206,11 +206,11 @@ describe("offer lifecycle (ADR-013, ADR-023)", () => {
 });
 
 describe("company settings (ADR-035)", () => {
-  it("a fresh install is BOLD OS; only the owner edits; the brand follows the settings", () => {
-    expect(getBrand(env)).toMatchObject({ productName: "BOLD OS", name: "BOLD OS", logo: "" });
+  it("a fresh install is BertoOS; only the owner edits; the brand follows the settings", () => {
+    expect(getBrand(env)).toMatchObject({ productName: "BertoOS", name: "BertoOS", logo: "" });
     expect(() => updateCompanySettings(as(sales), { name: "X" })).toThrow(ForbiddenError);
-    updateCompanySettings(as(owner), { productName: "BertoOS", name: "Demo Mobilieri" });
-    expect(getBrand(env)).toMatchObject({ productName: "BertoOS", name: "Demo Mobilieri" });
+    updateCompanySettings(as(owner), { productName: "BertoOS", name: "Ciao Berto" });
+    expect(getBrand(env)).toMatchObject({ productName: "BertoOS", name: "Ciao Berto" });
     expect(() => updateCompanySettings(as(owner), { accent: "red;}" })).toThrow(/invalid/i);
   });
 

@@ -30,9 +30,7 @@
     "backup": "tsx --conditions=react-server scripts/backup.ts",
     "backup:restore": "tsx --conditions=react-server scripts/restore.ts",
     "backup:test": "vitest run tests/integration/backup.test.ts",
-    "company:set": "tsx --conditions=react-server scripts/set-company.ts",
-    "sample:setup": "tsx --conditions=react-server scripts/sample/setup.ts",
-    "sample:dev": "node scripts/sample/dev.mjs"
+    "company:set": "tsx --conditions=react-server scripts/set-company.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.1",

@@ -70,10 +70,9 @@ test("sales adds a client, builds a draft offer with a leather set and a discoun
   await page.getByRole("link", { name: "Shiko / printo PDF" }).click();
   await expect(page).toHaveURL(/\/sq\/offer-print\/\d+$/);
   await expect(page.getByText(/nuk është ofertë e vlefshme/)).toBeVisible();
-  // The company of this install (e2e: the BOLD OS sample company, ADR-035), not Ciao Berto.
-  await expect(page.getByText("Demo Living Sh.p.k").first()).toBeVisible();
-  await expect(page.getByRole("img", { name: "Demo Living" })).toBeVisible();
-  await expect(page.getByText("810690372")).toHaveCount(0);
+  // The company of this install, from Settings → Company (ADR-035).
+  await expect(page.getByText("Berto SH.P.K").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Ciao Berto" })).toBeVisible();
   await expect(page.getByText(/Vlera për pagesë: 8004,00\s€/)).toBeVisible();
   await expect(page.getByText("(Nënshkrimi)")).toHaveCount(0);
 

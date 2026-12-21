@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // The company that runs this install (ADR-035): one row, validated by src/server/domain/company.ts.
-// Every install (BertoOS, BOLD OS customers) has its own; sent offers snapshot the document part.
+// Every install has its own; sent offers snapshot the document part.
 export const companySettings = sqliteTable(
   "company_settings",
   {
