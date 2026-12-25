@@ -83,6 +83,8 @@ tests/{unit,integration,e2e,helpers}
   state-changing handler verifies `Origin` exactly **and** a per-session CSRF token header.
 - PDFs and media: served by authorized route handlers with `Cache-Control: private, no-store`
   (PDFs) — never from `public/`.
+- `public/home/` holds only the Ciao Berto welcome film and its poster (already public on the
+  company website); it is served without sign-in. Nothing else goes into `public/`.
 
 ## Media storage and ingestion (ADR-025)
 

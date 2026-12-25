@@ -130,3 +130,48 @@
     }
   }
 }
+
+/* Home: the menu slides in item by item, then the welcome text is written over the film at 3 s. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateX(-1.25rem);
+  }
+}
+@keyframes welcome-write {
+  from {
+    opacity: 0;
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+}
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-in > li {
+      animation: menu-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(0.15s + var(--i, 0) * 0.12s) both;
+    }
+    .menu-in > li:nth-child(2) {
+      --i: 1;
+    }
+    .menu-in > li:nth-child(3) {
+      --i: 2;
+    }
+    .menu-in > li:nth-child(4) {
+      --i: 3;
+    }
+    .menu-in > li:nth-child(5) {
+      --i: 4;
+    }
+    .menu-in > li:nth-child(6) {
+      --i: 5;
+    }
+    .menu-in > li:nth-child(n + 7) {
+      --i: 6;
+    }
+    .welcome-write {
+      animation: welcome-write 1.8s cubic-bezier(0.6, 0, 0.3, 1) 3s both;
+    }
+  }
+}

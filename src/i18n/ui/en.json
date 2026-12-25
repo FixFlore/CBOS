@@ -30,7 +30,6 @@
   },
   "home": {
     "greeting": "Welcome",
-    "library_total": "Images in library",
     "new_for_review": "New, awaiting review",
     "pending_duplicates": "Duplicates to decide",
     "location_flagged": "With location data",

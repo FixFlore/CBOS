@@ -1,7 +1,8 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 import { CartCount } from "@/components/offers/cart-view";
 import { Wordmark } from "@/components/ui/primitives";
+import { HOME_FILM_COOKIE, parseFilmTime } from "@/lib/shared/home-film";
 import { getDictionary, isLocale, t, type Dictionary, type Locale } from "@/lib/shared/i18n";
 import { logoutAction } from "@/server/actions/auth";
 import { can } from "@/server/auth/permissions";
@@ -54,6 +55,9 @@ export default async function AppLayout({
   const me = getOwnAccount(ctx);
   const brand = getBrand(ctx);
   const pathname = (await headers()).get("x-pathname") ?? `/${locale}`;
+  const isHome = pathname === `/${locale}`;
+  const playIntro =
+    isHome && parseFilmTime((await cookies()).get(HOME_FILM_COOKIE)?.value) === null;
   const items = navItems(locale, dict, ctx);
   const otherLocale: Locale = locale === "sq" ? "en" : "sq";
   const switchHref = pathname.replace(/^\/(sq|en)(?=\/|$)/, `/${otherLocale}`);
@@ -82,7 +86,7 @@ export default async function AppLayout({
   );
 
   const nav = (
-    <ul className="flex flex-col gap-1">
+    <ul className={`flex flex-col gap-1 ${playIntro ? "menu-in" : ""}`}>
       {items.map((i) => (
         <li key={i.href}>
           <a
@@ -162,7 +166,12 @@ export default async function AppLayout({
         </details>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 lg:px-12 lg:py-12">
+      {/* Home is a full-bleed film; every other page keeps the reading width. */}
+      <main
+        className={
+          isHome ? "min-w-0" : "mx-auto w-full max-w-7xl px-4 py-8 md:px-8 lg:px-12 lg:py-12"
+        }
+      >
         {children}
       </main>
     </div>

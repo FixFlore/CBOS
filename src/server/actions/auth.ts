@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { HOME_FILM_COOKIE } from "@/lib/shared/home-film";
 import { isLocale } from "@/lib/shared/i18n";
 import { getRequestContext } from "../auth/request-context";
 import { SESSION_COOKIE } from "../auth/tokens";
@@ -21,7 +22,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       { email: formData.get("email"), password: formData.get("password") },
       { ip: ctx.ip },
     );
-    (await cookies()).set(SESSION_COOKIE, result.token, {
+    const jar = await cookies();
+    jar.delete(HOME_FILM_COOKIE); // every sign-in starts with the full welcome
+    jar.set(SESSION_COOKIE, result.token, {
       httpOnly: true,
       secure: true, // localhost counts as a secure context in browsers; production is HTTPS (ADR-011)
       sameSite: "lax",

@@ -211,14 +211,6 @@ export function getReviewQueue(ctx: Context) {
   };
 }
 
-export function getLibrarySummary(ctx: Context) {
-  authorize(ctx, "media.view");
-  const counts = libraryCounts(ctx.db);
-  return can(ctx, "media.hidden.view")
-    ? counts
-    : { total: listLibrary(ctx, { pageSize: 1 }).total };
-}
-
 /** Resolve a rendition file for streaming. Enforces the same visibility as the detail view. */
 export function getRenditionFile(ctx: Context, assetId: number, kind: string) {
   authorize(ctx, "media.view");

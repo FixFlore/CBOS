@@ -67,7 +67,11 @@ test("owner signs in with a hardened session cookie, sees the library and review
   const violations = collectCspViolations(page);
   await signIn(page, "owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD);
   await expect(page).toHaveURL(/\/sq$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Mirë se vini, Olta");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mirë se erdhët");
+  // The film really plays (muted autoplay, served without the locale redirect).
+  await expect
+    .poll(() => page.locator("main video").evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0);
 
   const cookie = (await context.cookies()).find((c) => c.name === "__Host-bertoos_session")!;
   expect(cookie).toBeDefined();
@@ -127,10 +131,38 @@ test("sales users see the library but not the review area or location data", asy
   await expect(page.locator('select[name="usageStatus"]')).toHaveCount(0);
 });
 
+test("a click anywhere on the home film opens the catalog", async ({ page }) => {
+  await signIn(page, "owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD);
+  await expect(page).toHaveURL(/\/sq$/);
+  await page.locator("main").click({ position: { x: 30, y: 30 } });
+  await expect(page).toHaveURL(/\/sq\/catalog$/);
+});
+
+test("the home film continues after the catalog and starts over at sign-in", async ({ page }) => {
+  const film = page.locator("main video");
+  const time = () => film.evaluate((v: HTMLVideoElement) => v.currentTime);
+  await signIn(page, "owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD);
+  await expect(page.locator(".welcome-write")).toHaveCount(1);
+  await film.evaluate((v: HTMLVideoElement) => void (v.currentTime = 20));
+  await expect.poll(time).toBeGreaterThan(20.5);
+  await page.locator("main").click({ position: { x: 30, y: 30 } });
+  await expect(page).toHaveURL(/\/sq\/catalog$/);
+  await page.getByRole("link", { name: "Ballina" }).first().click();
+  await expect(page).toHaveURL(/\/sq$/);
+  await expect.poll(time).toBeGreaterThan(20);
+  await expect(page.locator(".welcome-write, .menu-in")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Dil" }).first().click();
+  await expect(page).toHaveURL(/\/sq\/login$/);
+  await signIn(page, "owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD);
+  await expect(page.locator(".welcome-write")).toHaveCount(1);
+  await expect.poll(time).toBeLessThan(10);
+});
+
 test("language switch and sign out", async ({ page, context }) => {
   await signIn(page, "owner@e2e.test", E2E_ENV.E2E_OWNER_PASSWORD, "en");
   await expect(page).toHaveURL(/\/en$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Welcome, Olta");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome");
   await page.getByRole("button", { name: "Sign out" }).first().click();
   await expect(page).toHaveURL(/\/en\/login$/);
   expect(
