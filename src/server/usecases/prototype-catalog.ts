@@ -69,6 +69,7 @@ function productGroups(
   // The owner's showroom folder replaces the library photos of the same model.
   if (cat.showroom)
     for (const g of listFolderGroups(ctx.db, cat.showroom, hiddenFor(ctx))) {
+      if (g.folder.endsWith(`/${VIEWS_FOLDER}`)) continue; // part of its model, not a product
       const ids = galleryIds(ctx, g.folder);
       if (!ids.length) continue;
       const folder = `${topFolder}/${nameOf(g.folder)}`;
@@ -77,19 +78,27 @@ function productGroups(
   return [...own.values()].sort((a, b) => a.folder.localeCompare(b.folder));
 }
 
+/** The owner's sub-folder with a table's white-background views (Showroom/Tryezari/Lisa/New folder). */
+const VIEWS_FOLDER = "New folder";
+
 /** A showroom folder's photos: "Cover…" first; "price.JPG" and numbered files ("1.jpg") left out. */
 function galleryIds(ctx: Context, folder: string, page = false): number[] {
+  const folders = [folder, `${folder}/${VIEWS_FOLDER}`];
   const names = new Map(
-    [...folderAssetsByFileName(ctx.db, folder, hiddenFor(ctx))].map(([f, id]) => [id, f]),
+    folders
+      .flatMap((f) => [...folderAssetsByFileName(ctx.db, f, hiddenFor(ctx))])
+      .map(([f, id]) => [id, f]),
   );
   // Left out: the price-tag photo and the owner's numbered working files ("1.jpg", used elsewhere).
-  const ids = listFolderAssetIds(ctx.db, folder, hiddenFor(ctx)).filter(
-    (id) => !/price|^\d+\.[a-z]+$/i.test(names.get(id) ?? ""),
-  );
-  // Dining: "Room 00/01" is the table alone, later rooms show it with chairs. The card leads with
+  // Dining tables: numbered files are the room photos, and the tag may keep its phone name.
+  const leftOut = folder.startsWith("Tryezari/") ? /price|^IMG_\d+/i : /price|^\d+\.[a-z]+$/i;
+  const ids = folders
+    .flatMap((f) => listFolderAssetIds(ctx.db, f, hiddenFor(ctx)))
+    .filter((id) => !leftOut.test(names.get(id) ?? ""));
+  // Dining: "Room 00/01" (or "0.jpeg") is the table alone, later rooms show it with chairs. The card leads with
   // a random chair room; the product page with the table alone (chairs are chosen there).
   const rooms = ids
-    .filter((id) => /^room \d+/i.test(names.get(id) ?? ""))
+    .filter((id) => /^room \d+|^\d+\.[a-z]+$/i.test(names.get(id) ?? ""))
     .sort((a, b) => names.get(a)!.localeCompare(names.get(b)!, undefined, { numeric: true }));
   const withChairs = rooms.slice(1);
   const main = ids.find((id) => /cover|main/i.test(names.get(id) ?? ""));

@@ -100,6 +100,48 @@ describe("showroom folder of a category", () => {
   });
 });
 
+describe("dining tables with numbered room photos", () => {
+  it("Lisa: table alone, then its views; chairs by number; price tag and sub-folder left out", async () => {
+    const show = path.join(env.dir, "Showroom");
+    const lisa = path.join(show, "Tryezari", "Lisa");
+    const files = ["0.jpeg", "1.jpeg", "2.jpeg", "10.jpeg", "IMG_7924.JPG", "New folder/front.jpg"];
+    for (const [i, f] of files.entries()) await makeJpeg(path.join(lisa, f), { seed: 70 + i });
+    await ingestFolder(owner(), { rootPath: show });
+    const idOf = (file: string) =>
+      env.db
+        .select()
+        .from(mediaSources)
+        .all()
+        .find((x) => x.fileName === file)!.assetId;
+
+    const cards = listCatalogCategory(sales(), "dining").products;
+    expect(cards.map((c) => [c.name, c.photos, c.code, c.priceEur])).toEqual([
+      ["Lisa", 5, "F21491", 813],
+    ]);
+    expect(["1.jpeg", "2.jpeg", "10.jpeg"].map(idOf)).toContain(cards[0]!.coverAssetId);
+    const p = getCatalogProduct(sales(), "dining", "lisa");
+    expect(p.photoIds).toEqual([idOf("0.jpeg"), idOf("front.jpg")]);
+    const chair = (name: string) => p.chairs.find((c) => c.name === name)!.photoId;
+    expect([chair("Almira"), chair("Bruno"), chair("Pandora"), chair("Santa")]).toEqual([
+      idOf("1.jpeg"),
+      idOf("2.jpeg"),
+      idOf("10.jpeg"),
+      null,
+    ]);
+  });
+});
+
+describe("scan started from inside the category folder", () => {
+  it("still finds the models (the folder hint is only \"Nika\")", async () => {
+    const dining = path.join(env.dir, "Showroom", "Tryezari");
+    await makeJpeg(path.join(dining, "Nika", "0.jpeg"), { seed: 81 });
+    await makeJpeg(path.join(dining, "Nika", "New folder", "front.jpg"), { seed: 82 });
+    await ingestFolder(owner(), { rootPath: dining });
+    const cards = listCatalogCategory(sales(), "dining").products;
+    expect(cards.map((c) => [c.name, c.photos])).toEqual([["Nika", 2]]);
+  });
+});
+
 describe("real fabrics", () => {
   it("lists one swatch per sample photo, by collection and colour", async () => {
     const fabrics = path.join(env.dir, "Sofa Fabrics", "Davis - Coco");

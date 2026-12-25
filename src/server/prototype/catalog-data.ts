@@ -242,6 +242,10 @@ export const DINING_CHAIRS: { name: string; code: string | null; priceEur: numbe
 const rooms = (first: number, chairs: string[]) =>
   Object.fromEntries(chairs.map((c, i) => [c, `Room ${String(first + i).padStart(2, "0")}.jpeg`]));
 
+/** Room photos named only by number: "0.jpeg" is the table alone, "1.jpeg" on are the chairs. */
+const numbered = (chairs: string[]) =>
+  Object.fromEntries(chairs.map((c, i) => [c, `${i + 1}.jpeg`]));
+
 /** Owner's bedroom price list (35 rooms; VAT-inclusive; the bed includes the Almero mattress). */
 const BEDROOM_PRICE_LIST = "Owner's price list “1)Katallogu i Dhomave.xlsx”, 2026-12-08";
 
@@ -1138,6 +1142,120 @@ export const FACTS: Record<string, ProductFacts> = {
       { label: piece("Tavolinë", "Table"), code: "4504", dimensionsText: "90x180", priceEur: 1340 },
     ],
     source: "Showroom price tag (Showroom/Tryezari/Mea La Te/price.JPG), 2026-11-13",
+  },
+  "Dinning Tabble/Lisa": {
+    m2PriceEur: 406,
+    chairPhotos: numbered([
+      "Almira",
+      "Bruno",
+      "Hilton",
+      "Madam",
+      "Mara",
+      "Mona",
+      "Nirvana B",
+      "Ola",
+      "Olea",
+      "Pandora",
+      "Plyde",
+      "Polli",
+      "Riga",
+      "Santa",
+      "Style",
+      "Valerie",
+    ]),
+    variants: [
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F21491",
+        dimensionsText: "100x200",
+        priceEur: 813,
+      },
+    ],
+    options: [
+      {
+        group: piece("Pllaka", "Top"),
+        values: [piece("MDF", "MDF"), piece("QUARTZ", "QUARTZ"), piece("LAMINAM", "LAMINAM")],
+      },
+    ],
+    source:
+      "Showroom price tag (Showroom/Tryezari/Lisa/IMG_7924.JPG), 2026-12-25; top options from Dining Table Finale.pdf, p. 5",
+  },
+  "Dinning Tabble/Mondo": {
+    m2PriceEur: 827,
+    chairPhotos: numbered([
+      "Almira",
+      "Bruno",
+      "Hilton",
+      "Madam",
+      "Mara",
+      "Mona",
+      "Nirvana B",
+      "Ola",
+      "Olea",
+      "Pandora",
+      "Plyde",
+      "Riga",
+      "Santa",
+      "Style",
+      "Valerie",
+    ]),
+    variants: [
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "41063",
+        dimensionsText: "90x180",
+        priceEur: 1340,
+      },
+    ],
+    source: "Showroom price tag (Showroom/Tryezari/Mondo/IMG_7944.JPG), 2026-12-25",
+  },
+  "Dinning Tabble/Nika": {
+    m2PriceEur: 351,
+    chairPhotos: numbered([
+      "Bruno",
+      "Madam",
+      "Mara",
+      "Ola",
+      "Almira",
+      "Pandora",
+      "Riga",
+      "Style",
+      "Valerie",
+      "Nirvana B",
+      "Polli",
+      "Hilton",
+      "Olea",
+      "Plyde",
+      "Mona",
+      "Santa",
+    ]),
+    variants: [
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F11801",
+        dimensionsText: "90x160",
+        priceEur: 506,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F11801",
+        dimensionsText: "90x140",
+        priceEur: 442,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F11801",
+        dimensionsText: "90x180",
+        priceEur: 568,
+      },
+      {
+        label: piece("Tavolinë", "Table"),
+        code: "F11801",
+        dimensionsText: "100x200",
+        priceEur: 702,
+      },
+    ],
+    source: "Showroom price tag (Showroom/Tryezari/Nika/IMG_7948.JPG), 2026-12-25",
   },
   "Dinning Tabble/Valerie K": {
     m2PriceEur: 642,

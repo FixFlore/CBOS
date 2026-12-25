@@ -531,15 +531,24 @@ export function listFolderGroups(
       )})`
     : sql``;
   const escaped = topFolder.replace(/[\\%_]/g, (c) => `\\${c}`);
+  // A scan started from inside the top folder records "Lisa" instead of "Tryezari/Lisa" (immutable
+  // provenance); its real path still ends in "/Tryezari/Lisa/<file>".
+  const tail = sql`${`/${topFolder}/`} || s.folder_hint || '/' || s.file_name`;
   return db.all<{ folder: string; photos: number; coverId: number }>(
-    sql`SELECT s.folder_hint AS folder, count(DISTINCT a.id) AS photos,
-          (SELECT a2.id FROM media_sources s2 JOIN media_assets a2 ON a2.id = s2.asset_id
-            WHERE s2.folder_hint = s.folder_hint AND s2.status = 'present' AND a2.archived_at IS NULL
-            ORDER BY (a2.usage_status = 'post_ready') DESC, a2.id LIMIT 1) AS coverId
-        FROM media_sources s JOIN media_assets a ON a.id = s.asset_id
-        WHERE s.status = 'present' AND a.archived_at IS NULL
-          AND s.folder_hint LIKE ${escaped + "/%"} ESCAPE '\\'${hidden}
-        GROUP BY s.folder_hint ORDER BY s.folder_hint`,
+    sql`WITH f AS (
+          SELECT a.id, a.usage_status,
+            CASE WHEN s.folder_hint LIKE ${escaped + "/%"} ESCAPE '\\' THEN s.folder_hint
+              ELSE ${topFolder + "/"} || s.folder_hint END AS folder
+          FROM media_sources s JOIN media_assets a ON a.id = s.asset_id
+          WHERE s.status = 'present' AND a.archived_at IS NULL
+            AND (s.folder_hint LIKE ${escaped + "/%"} ESCAPE '\\'
+              OR (s.folder_hint <> ''
+                AND substr(replace(s.source_path, char(92), '/'), -length(${tail})) = ${tail})))
+        SELECT a.folder, count(DISTINCT a.id) AS photos,
+          (SELECT f2.id FROM f f2 WHERE f2.folder = a.folder
+            ORDER BY (f2.usage_status = 'post_ready') DESC, f2.id LIMIT 1) AS coverId
+        FROM f a WHERE 1 = 1${hidden}
+        GROUP BY a.folder ORDER BY a.folder`,
   );
 }
 
